@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node --experimental-strip-types scripts/check-env.ts",
+    "prebuild": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-env.ts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -14,6 +14,8 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "backup": "node --env-file-if-exists=.env.backup --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/backup.ts",
+    "restore": "node --env-file-if-exists=.env.restore --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/restore.ts",
     "seed:test": "node --env-file=.env.local --experimental-strip-types scripts/seed-test-users.ts",
     "seed:guides": "node --env-file=.env.local --experimental-strip-types scripts/seed-guides.ts",
     "art": "node --experimental-strip-types scripts/generate-art.ts",
