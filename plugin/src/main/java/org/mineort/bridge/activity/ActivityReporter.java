@@ -27,12 +27,14 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.mineort.bridge.BridgeHttp;
 import org.mineort.bridge.map.MapDimensions;
 
-/** Visits, vanilla statistics, explored regions and deaths. Everything goes through the journal. */
+/** Visits, vanilla statistics, explored regions, discoveries and deaths. Everything goes through the journal. */
 public final class ActivityReporter implements Listener, AutoCloseable {
     private static final int JOURNAL_LIMIT = 20_000;
     private static final int LOOK_TICKS = 5 * 20;
     private static final int SNAPSHOT_EVERY_LOOKS = 60; // five minutes
     private static final int REGIONS_PER_EVENT = 200;
+    /** The site refuses a message of a version it does not know, instead of misreading it. */
+    private static final int SCHEMA = 1;
     private static final List<Material> BLOCKS =
         Arrays.stream(Material.values()).filter(material -> !material.isLegacy() && material.isBlock()).toList();
 
@@ -41,6 +43,7 @@ public final class ActivityReporter implements Listener, AutoCloseable {
     private static final class Visit {
         final Set<Region> known = new HashSet<>();
         final Set<Region> fresh = new LinkedHashSet<>();
+        final Discoveries discoveries = new Discoveries();
         int looks;
     }
 
@@ -87,12 +90,14 @@ public final class ActivityReporter implements Listener, AutoCloseable {
                 visit = new Visit();
                 visits.put(id, visit);
                 sender.add(event("player.join", id));
+                tell(id, visit.discoveries.history(plugin.getServer(), player));
             }
             Location location = player.getLocation();
             String dim = dimensions.forWorld(location.getWorld());
             if (dim != null) {
                 Region region = new Region(dim, location.getBlockX() >> 9, location.getBlockZ() >> 9);
                 if (visit.known.add(region)) visit.fresh.add(region);
+                tell(id, visit.discoveries.around(location, bridge.now()));
             }
             // the first snapshot at once: it separates what was before from what is played now
             if (visit.looks++ % SNAPSHOT_EVERY_LOOKS == 0) {
@@ -103,6 +108,13 @@ public final class ActivityReporter implements Listener, AutoCloseable {
                 }, turn++);
             }
         }
+    }
+
+    private void tell(UUID player, JsonArray finds) {
+        if (finds.isEmpty()) return;
+        JsonObject event = event("player.discoveries", player);
+        event.add("finds", finds);
+        sender.add(event);
     }
 
     private void snapshot(Player player, Visit visit) {
@@ -143,6 +155,7 @@ public final class ActivityReporter implements Listener, AutoCloseable {
     private JsonObject event(String type, UUID player) {
         JsonObject event = new JsonObject();
         event.addProperty("event_id", UUID.randomUUID().toString());
+        event.addProperty("schema_version", SCHEMA);
         event.addProperty("type", type);
         event.addProperty("player_uuid", player.toString());
         event.addProperty("occurred_at", bridge.now().toString());

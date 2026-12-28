@@ -79,6 +79,7 @@ export type Profile = Member & {
   bio: string;
   title: AchievementCode | null;
   lastSeenAt: string | null;
+  show_discoveries?: boolean;
   /** Empty when the statistics are closed or there are none yet. */
   stats: { metric: string; label: string; text: string }[];
   achievements: { code: AchievementCode; earnedAt: string }[];

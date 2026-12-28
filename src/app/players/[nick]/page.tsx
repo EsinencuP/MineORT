@@ -6,13 +6,14 @@ import { FollowControl } from "@/components/social/thread-controls";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { discussionsEnabled, isFollowing } from "@/lib/community/discussions";
 import { getProfile } from "@/lib/community/profile";
-import { requireFlag } from "@/lib/flags";
+import { isEnabled, requireFlag } from "@/lib/flags";
 import { safeBack, withBack } from "@/lib/nav/back";
 import { safely } from "@/lib/safe";
 import { fullDate } from "@/lib/site/dates";
 import { buildsEnabled, buildTile, listBuilds } from "@/lib/social/builds";
 import { listPublicGallery } from "@/lib/social/gallery";
 import { getViewer } from "@/lib/social/viewer";
+import { discoveriesOf } from "@/lib/wiki/facts";
 
 export const dynamic = "force-dynamic";
 
@@ -44,7 +45,7 @@ export default async function PlayerPage({
     !profile.mine &&
     viewer.userId &&
     viewer.cls !== "restricted";
-  const [builds, shots, following] = await Promise.all([
+  const [builds, shots, following, discoveries] = await Promise.all([
     buildsEnabled()
       ? safely(
           "profile builds",
@@ -58,6 +59,9 @@ export default async function PlayerPage({
       null,
     ),
     canFollow ? isFollowing(viewer.userId!, "author", profile.userId) : false,
+    profile.show_discoveries && isEnabled("ff_community_wiki")
+      ? safely("profile discoveries", () => discoveriesOf(profile.userId), null)
+      : null,
   ]);
 
   return (
@@ -74,6 +78,7 @@ export default async function PlayerPage({
       <div className="mt-3">
         <ProfileView
           profile={profile}
+          discoveries={discoveries}
           works={(builds?.builds ?? []).map((b) =>
             buildTile(b, profile.nickname),
           )}

@@ -192,6 +192,25 @@
     gap: calc(var(--g) * 3);
     padding: calc(var(--g) * 3);
     background: rgba(0, 0, 0, 0.25);
+    /* never smaller than a finger, whatever the scale of the rest is */
+    --g: max(2px, var(--gui));
+    max-height: calc(100% - var(--g) * 6);
+    overflow-y: auto;
+    scrollbar-width: none;
+    touch-action: pan-y;
+  }
+  .atlas-toolbar > * {
+    flex: none;
+  }
+  @media (pointer: coarse) {
+    .atlas-text-btn {
+      height: max(calc(var(--g) * 16), 36px);
+    }
+    /* a small button is easy to miss, so it is pressed around its edges as well */
+    .atlas-hit {
+      position: absolute;
+      inset: min(0px, calc((var(--g) * var(--s, 20) - 44px) / 2));
+    }
   }
 
   /* a section heading in the settings: soft ink text and a faint rule */

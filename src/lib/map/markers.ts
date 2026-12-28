@@ -16,6 +16,8 @@ import {
   type MarkerViewer,
 } from "./marker-rules";
 import type { Dim } from "./dims";
+import { layerOf, type Layer } from "./layers";
+import { linkedMarkers } from "./marker-links-index";
 import { loadViewer } from "./viewer";
 import type { Vertex } from "./polygon";
 import { awardProgress } from "@/lib/community/progress";
@@ -41,6 +43,9 @@ export type MarkerDto = {
   /** Percent of the route that already works, for the route of a project. */
   done?: number;
   bookmarked?: boolean;
+  layer: Layer;
+  /** The article of the encyclopedia about this place. */
+  wiki?: string;
   id: string;
   kind: MarkerRow["kind"];
   dim: Dim;
@@ -74,26 +79,6 @@ export async function getMarkerViewer(): Promise<MarkerViewer> {
   };
 }
 
-/** How much of these routes is ready, for the routes that belong to a project. */
-async function routesDone(ids: string[]) {
-  const done = new Map<string, number>();
-  if (!ids.length || !isEnabled("ff_p1a")) return done;
-  const { data, error } = await db()
-    .from("projects")
-    .select("route_marker_id, route_done")
-    .not("route_marker_id", "is", null)
-    .gt("route_done", 0)
-    .neq("status", "cancelled")
-    .limit(1000);
-  // the map stays usable without it
-  if (error) console.error("project routes:", error.message);
-  const wanted = new Set(ids);
-  for (const row of data ?? [])
-    if (wanted.has(row.route_marker_id))
-      done.set(row.route_marker_id, row.route_done);
-  return done;
-}
-
 async function toDtos(
   v: MarkerViewer,
   rows: MarkerRow[],
@@ -101,9 +86,9 @@ async function toDtos(
   const bookmarkEnabled = Boolean(
     v.userId && (v.member || v.moderator) && isEnabled("ff_social_comments"),
   );
-  const [authors, done, bookmarks] = await Promise.all([
+  const [authors, linked, bookmarks] = await Promise.all([
     authorsOf([...new Set(rows.map((r) => r.author_id))]),
-    routesDone(rows.filter((r) => r.geometry).map((r) => r.id)),
+    linkedMarkers(v),
     bookmarkEnabled
       ? db()
           .from("community_bookmarks")
@@ -125,7 +110,9 @@ async function toDtos(
     z: m.z,
     ...(m.boundary ? { boundary: m.boundary } : {}),
     ...(m.geometry ? { geometry: m.geometry } : {}),
-    ...(done.has(m.id) ? { done: done.get(m.id) } : {}),
+    ...(linked.done.has(m.id) ? { done: linked.done.get(m.id) } : {}),
+    ...(m.wiki_code ? { wiki: m.wiki_code } : {}),
+    layer: layerOf(m, linked.layer.get(m.id)),
     ...(bookmarkEnabled && saved ? { bookmarked: saved.has(m.id) } : {}),
     ...(v.staff ? { y: m.y } : {}),
     name: m.name,
@@ -277,6 +264,7 @@ export async function createMarker(v: MarkerViewer, input: MarkerInput) {
       description: input.description,
       icon: input.icon,
       color: input.color,
+      ...(input.wiki ? { wiki_code: input.wiki } : {}),
       ...(input.boundary ? { boundary: input.boundary } : {}),
       visibility: input.kind === "label" ? "public" : input.visibility,
       guild_id: guildId,
@@ -321,6 +309,9 @@ export async function updateMarker(
       description: input.description,
       icon: input.icon,
       color: input.color,
+      ...(input.wiki !== undefined && (row.wiki_code || input.wiki)
+        ? { wiki_code: input.wiki }
+        : {}),
       ...(input.boundary !== undefined && (row.boundary || input.boundary)
         ? { boundary: input.boundary }
         : {}),

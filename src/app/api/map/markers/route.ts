@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { isEnabled } from "@/lib/flags";
 import { isDim } from "@/lib/map/dims";
 import { parseMarkerInput } from "@/lib/map/marker-rules";
 import { validPolygon } from "@/lib/map/polygon";
@@ -26,6 +27,7 @@ export async function GET(req: NextRequest) {
         canLabel: v.staff,
         canModerate: v.moderator,
         inGuild: !!v.guildId,
+        wiki: isEnabled("ff_community_wiki"),
       },
     };
   }, req);

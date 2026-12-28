@@ -44,6 +44,8 @@ export function parseGameEvent(
     !UUID.test(e.event_id) ||
     typeof e.player_uuid !== "string" ||
     !UUID.test(e.player_uuid) ||
+    // servers of the first version do not name it
+    (e.schema_version ?? 1) !== 1 ||
     !(at > now - OLDEST_MS && at < now + FUTURE_MS)
   )
     return null;

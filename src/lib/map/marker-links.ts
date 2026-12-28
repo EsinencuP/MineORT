@@ -4,6 +4,9 @@ import { STATUS_LABEL } from "@/lib/projects/store";
 import { projectsAtMarker, type StageStatus } from "@/lib/projects/work";
 import { buildsAtMarker, buildsEnabled } from "@/lib/social/builds";
 import { getViewer } from "@/lib/social/viewer";
+import { wikiEntry } from "@/lib/wiki/catalogue";
+import { wikiFacts, type WikiFacts } from "@/lib/wiki/facts";
+import { WIKI_TEXTS } from "@/lib/wiki/texts";
 import { db } from "@/lib/supabase-admin";
 import type { MarkerViewer } from "./marker-rules";
 import { getVisibleMarkerRow, MarkerError } from "./markers";
@@ -24,12 +27,20 @@ export type MarkerLinks = {
     needs: { title: string; amount: string }[];
   }[];
   events: { id: string; title: string; startsAt: string }[];
+  /** The article of the encyclopedia the author connected the marker with. */
+  wiki: {
+    code: string;
+    name: string;
+    about: string;
+    take: string;
+    facts: WikiFacts | null;
+  } | null;
   /** The marker is the viewer's own, so they may tell about what they built here. */
   canAddBuild: boolean;
 };
 
 /** Events to come at this marker, out of those the viewer may see. */
-async function eventsAt(markerId: string) {
+export async function eventsAt(markerId: string) {
   if (!isEnabled("ff_community_events") || !isEnabled("ff_p1b_social"))
     return [];
   const viewer = await getViewer();
@@ -47,16 +58,29 @@ async function eventsAt(markerId: string) {
   );
 }
 
+async function articleAt(code: string | null | undefined) {
+  const entry = isEnabled("ff_community_wiki") ? wikiEntry(code) : null;
+  if (!entry) return null;
+  const facts = await wikiFacts(await getViewer(), [entry]);
+  return {
+    code: entry.code,
+    name: entry.name,
+    ...WIKI_TEXTS[entry.code],
+    facts: facts.get(entry.code) ?? null,
+  };
+}
+
 export async function markerLinks(
   v: MarkerViewer,
   id: string,
 ): Promise<MarkerLinks> {
   const marker = await getVisibleMarkerRow(v, id);
   if (!marker) throw new MarkerError("marker_not_found");
-  const [builds, projects, events] = await Promise.all([
+  const [builds, projects, events, wiki] = await Promise.all([
     buildsEnabled() ? buildsAtMarker(id) : [],
     isEnabled("ff_p1a") ? projectsAtMarker(id) : [],
     eventsAt(id),
+    articleAt(marker.wiki_code),
   ]);
   return {
     builds: builds.map(({ id, title, authors, image }) => ({
@@ -67,6 +91,7 @@ export async function markerLinks(
     })),
     projects: projects.map((p) => ({ ...p, status: STATUS_LABEL[p.status] })),
     events,
+    wiki,
     canAddBuild: buildsEnabled() && v.member && v.userId === marker.author_id,
   };
 }

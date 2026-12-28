@@ -4,6 +4,7 @@
 
 import { worldToScreen, type Camera, type Viewport } from "../camera";
 import type { Dim } from "@/lib/map/dims";
+import type { Layer } from "@/lib/map/layers";
 import type { Vertex } from "@/lib/map/polygon";
 import type { MarkerKind } from "@/lib/map/marker-rules";
 import type { TrailPoint } from "@/lib/map/trail-geometry";
@@ -13,6 +14,8 @@ export type MapMarker = {
   geometry?: TrailPoint[][];
   done?: number;
   bookmarked?: boolean;
+  layer: Layer;
+  wiki?: string | null;
   id: string;
   kind: MarkerKind;
   dim: Dim;

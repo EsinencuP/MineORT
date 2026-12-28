@@ -68,6 +68,7 @@ export function IconButton({
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src ?? toolIcon(theme, icon)} alt="" draggable={false} />
+      <i className="atlas-hit" />
     </button>
   );
 }

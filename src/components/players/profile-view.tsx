@@ -18,6 +18,8 @@ export type Work = {
 
 export type ProfileViewProps = {
   profile: Profile;
+  /** Absent when the player keeps them private or the encyclopedia is off. */
+  discoveries?: { biomes: string | null; structures: string | null } | null;
   works: Work[];
   shots: Work[];
   /** Follow button; absent for a guest and on the own profile. */
@@ -97,12 +99,19 @@ export function WorkGrid({ works }: { works: Work[] }) {
 /** Profile of a player (approved screen A). A closed block is left out without a word. */
 export function ProfileView({
   profile: p,
+  discoveries,
   works,
   shots,
   follow,
 }: ProfileViewProps) {
   const numbers = [
     ...p.stats.map((s) => ({ label: s.label, text: s.text })),
+    ...(discoveries?.biomes
+      ? [{ label: "Открыто биомов", text: discoveries.biomes }]
+      : []),
+    ...(discoveries?.structures
+      ? [{ label: "Найдено строений", text: discoveries.structures }]
+      : []),
     ...(p.projects ? [{ label: "Проекты", text: String(p.projects) }] : []),
   ];
   const empty = Object.keys(ACHIEVEMENTS).length - p.achievements.length;

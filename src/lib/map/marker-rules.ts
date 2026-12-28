@@ -1,5 +1,6 @@
 // Who sees and changes a marker (R13, R18), and what a valid marker is. Pure, so it is tested alone.
 import icons from "@/components/map/icons.json";
+import { wikiEntry } from "@/lib/wiki/catalogue";
 import { isDim, type Dim } from "./dims";
 import { validPolygon, type Vertex } from "./polygon";
 import type { TrailPoint } from "./trail-geometry";
@@ -41,6 +42,8 @@ export type MarkerRow = {
   description: string;
   icon: string;
   color: string | null;
+  /** The article of the encyclopedia this place belongs to. */
+  wiki_code?: string | null;
   visibility: Visibility;
   guild_id: string | null;
   moderation_status: ModerationStatus;
@@ -60,6 +63,8 @@ export type MarkerInput = {
   description: string;
   icon: string;
   color: string | null;
+  /** Undefined leaves the article as it is, null takes the marker out of it. */
+  wiki?: string | null;
   visibility: Visibility;
 };
 
@@ -142,6 +147,7 @@ export function parseMarkerInput(
     !ICON_IDS.has(r.icon) ||
     color === undefined ||
     !isDim(r.dim) ||
+    (r.wiki != null && wikiEntry(r.wiki)?.dim !== r.dim) ||
     (r.visibility !== "public" &&
       r.visibility !== "guild" &&
       r.visibility !== "private") ||
@@ -165,6 +171,7 @@ export function parseMarkerInput(
     description,
     icon: r.icon,
     color,
+    ...(r.wiki !== undefined ? { wiki: r.wiki as string | null } : {}),
     visibility: r.visibility,
   };
 }

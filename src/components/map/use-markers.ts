@@ -12,6 +12,8 @@ type Me = {
   canLabel: boolean;
   canModerate: boolean;
   inGuild: boolean;
+  /** The site has an encyclopedia, and markers can be connected with its articles. */
+  wiki: boolean;
 };
 const NO_ONE: Me = {
   signedIn: false,
@@ -19,6 +21,7 @@ const NO_ONE: Me = {
   canLabel: false,
   canModerate: false,
   inGuild: false,
+  wiki: false,
 };
 
 /** The markers of the map: what the site has, the card or editor that is open, what is hidden here. */
@@ -155,6 +158,7 @@ export function useMarkers(repaint: () => void) {
       description: "",
       icon: "pin",
       color: null,
+      wiki: null,
       visibility: "private",
     });
     setPanel("edit");
@@ -174,6 +178,7 @@ export function useMarkers(repaint: () => void) {
       description: m.description,
       icon: m.icon,
       color: m.color,
+      wiki: m.wiki ?? null,
       visibility: m.visibility,
       boundary: m.boundary,
       geometry: m.geometry,

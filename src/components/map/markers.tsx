@@ -13,6 +13,7 @@ import { MarkerLinks } from "./marker-links";
 import { MarkerMedia } from "./marker-media";
 import { DIM_NAMES, type Dim } from "@/lib/map/dims";
 import { routeLength } from "@/lib/map/route-geometry";
+import { WIKI, WIKI_GROUPS } from "@/lib/wiki/catalogue";
 import type { MapMarker } from "./render/markers";
 
 type IconInfo = { id: string; ru: string; en: string };
@@ -142,6 +143,8 @@ export function sortMarkers(
 export function MarkerList(props: {
   theme: AtlasTheme;
   g: number;
+  /** the left edge and the width, in GUI pixels */
+  left: number;
   width: number;
   total: number;
   markers: MapMarker[];
@@ -166,7 +169,7 @@ export function MarkerList(props: {
       role="region"
       aria-label="Список меток"
       style={{
-        left: u(g, 6 + 20 + 8),
+        left: u(g, props.left),
         top: u(g, 6),
         bottom: u(g, 6),
         width: u(g, props.width),
@@ -318,6 +321,8 @@ export function MarkerCard(props: {
 }) {
   const { theme, g, marker: m } = props;
   const date = new Date(m.createdAt).toLocaleDateString("ru-RU");
+  // two buttons in a row have no room for icons on a narrow card
+  const icon = (name: string) => (props.width < 175 ? undefined : name);
   return (
     <Panel
       className="flex flex-col"
@@ -413,12 +418,12 @@ export function MarkerCard(props: {
       <div className="grid grid-cols-2" style={{ gap: u(g, 4) }}>
         <TextButton
           theme={theme}
-          icon={props.hiddenForMe ? "eye" : "eye_off"}
+          icon={icon(props.hiddenForMe ? "eye" : "eye_off")}
           onClick={props.onToggleHidden}
         >
           {props.hiddenForMe ? "Показать" : "Скрыть"}
         </TextButton>
-        <TextButton theme={theme} icon="target" onClick={props.onGoto}>
+        <TextButton theme={theme} icon={icon("target")} onClick={props.onGoto}>
           На карте
         </TextButton>
         {m.bookmarked !== undefined && (
@@ -437,14 +442,18 @@ export function MarkerCard(props: {
           </form>
         )}
         {m.canDelete && (
-          <TextButton theme={theme} icon="trash" onClick={props.onDelete}>
+          <TextButton
+            theme={theme}
+            icon={icon("trash")}
+            onClick={props.onDelete}
+          >
             Удалить
           </TextButton>
         )}
         {m.canEdit && (
           <TextButton
             theme={theme}
-            icon="gear"
+            icon={icon("gear")}
             title="Изменить название, иконку, описание и видимость"
             onClick={props.onEdit}
           >
@@ -483,6 +492,8 @@ export type Draft = {
   description: string;
   icon: string;
   color: string | null;
+  /** The article of the encyclopedia about this place. */
+  wiki: string | null;
   visibility: "public" | "guild" | "private";
 };
 
@@ -493,6 +504,7 @@ export function MarkerEditor(props: {
   draft: Draft;
   canLabel: boolean;
   inGuild: boolean;
+  hasWiki: boolean;
   busy: boolean;
   error: string | null;
   onChange: (d: Draft) => void;
@@ -661,6 +673,45 @@ export function MarkerEditor(props: {
             </TextButton>
           )}
 
+        {props.hasWiki && d.kind === "point" && (
+          <>
+            <label
+              style={{ color: "var(--ink-soft)", marginTop: u(g, 4) }}
+              htmlFor="marker-wiki"
+            >
+              Статья энциклопедии
+            </label>
+            <span
+              className="atlas-inset flex flex-none"
+              style={{ height: u(g, 16), padding: `0 ${u(g, 2)}` }}
+            >
+              <select
+                id="marker-wiki"
+                className="atlas-input"
+                value={d.wiki ?? ""}
+                onChange={(e) => set({ wiki: e.target.value || null })}
+              >
+                <option value="">Не связана</option>
+                {Object.entries(WIKI_GROUPS).map(([group, title]) => {
+                  const entries = WIKI.filter(
+                    (e) => e.group === group && e.dim === d.dim,
+                  );
+                  return (
+                    entries.length > 0 && (
+                      <optgroup key={group} label={title}>
+                        {entries.map((e) => (
+                          <option key={e.code} value={e.code}>
+                            {e.name}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )
+                  );
+                })}
+              </select>
+            </span>
+          </>
+        )}
         <label
           style={{ color: "var(--ink-soft)", marginTop: u(g, 4) }}
           htmlFor="marker-desc"

@@ -8,6 +8,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DIM_NAMES, type Dim } from "@/lib/map/dims";
+import { isLayer, type Layer } from "@/lib/map/layers";
 import { routeStart } from "@/lib/map/route-geometry";
 import type { TrailHistory } from "@/lib/map/trail-geometry";
 import "./atlas.css";
@@ -45,6 +46,7 @@ import {
   DimsMenu,
   DRAW_BAR_W,
   DrawBar,
+  LayersMenu,
   SettingsDialog,
   StatusBar,
   type MapPrefs,
@@ -66,11 +68,13 @@ import { Sketch, type View } from "./sketch";
 import { TileStore } from "./tiles";
 import { MapToolbar, toolbarItems, type Action } from "./toolbar";
 import { useMarkers } from "./use-markers";
+import { WikiPanel } from "./wiki-panel";
 import { whileVisible } from "./while-visible";
 
 type Overlay =
   | "none"
   | "dims"
+  | "layers"
   | "settings"
   | "confirm"
   | "icons"
@@ -92,6 +96,12 @@ const NICE = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
 /** Minecraft's GUI scale for this window: 3 on a large screen, 2 on a usual one, 1.5 on a phone. */
 const guiScale = (w: number, h: number) =>
   w >= 1600 && h >= 900 ? 3 : w >= 640 ? 2 : 1.5;
+
+/** the buttons are never drawn smaller than this scale: 40 pixels and a gap of 6 */
+const BAR_SCALE = 2;
+
+const inLayers = (prefs: MapPrefs, m: MapMarker) =>
+  prefs.markers && !prefs.off.includes(m.layer);
 
 const px = (n: number) => `${n}px`;
 
@@ -175,10 +185,13 @@ export function MapView({
     players: true,
     drawings: true,
     markers: true,
+    off: [],
   });
   const [scaleInfo, setScaleInfo] = useState({ px: 40, blocks: 20 });
   const [measured, setMeasured] = useState("");
-  const [listOpen, setListOpen] = useState(false);
+  // the panel on the left: one at a time
+  const [side, setSide] = useState<"none" | "list" | "wiki">("none");
+  const [article, setArticle] = useState<string | null>(null);
   const [sort, setSort] = useState<SortId>("name");
   const [query, setQuery] = useState("");
   const [colorFor, setColorFor] = useState<string | null>(null);
@@ -226,7 +239,7 @@ export function MapView({
   const isShown = (m: MapMarker) =>
     m.dim === dimRef.current &&
     (m.id === liveMarkers.current.selected ||
-      (prefsRef.current.markers && !liveMarkers.current.hidden.has(m.id)));
+      (inLayers(prefsRef.current, m) && !liveMarkers.current.hidden.has(m.id)));
 
   const paint = () => {
     const ctx = canvas.current?.getContext("2d");
@@ -265,6 +278,7 @@ export function MapView({
         ...edited,
         id: edited.id ?? "draft",
         status: "approved",
+        layer: "mine",
         author: "",
         mine: true,
         canEdit: true,
@@ -536,7 +550,11 @@ export function MapView({
           typeof p.players === "boolean" &&
           typeof p.drawings === "boolean"
         ) {
-          const next = { markers: true, ...p };
+          const next = {
+            markers: true,
+            ...p,
+            off: Array.isArray(p.off) ? p.off.filter(isLayer) : [],
+          };
           prefsRef.current = next;
           setPrefs(next);
         }
@@ -645,7 +663,7 @@ export function MapView({
   /** MapScreen.openView: the card of a marker, the map centred on it when asked. */
   const openView = (m: MapMarker, centre: boolean) => {
     markers.open(m);
-    if (size.current.width / gRef.current < 420) setListOpen(false);
+    if (size.current.width / gRef.current < 420) setSide("none");
     if (!centre) return;
     if (m.dim !== dimRef.current) showDim(m.dim);
     cam.current = { ...cam.current, x: m.x + 0.5, z: m.z + 0.5 };
@@ -658,6 +676,17 @@ export function MapView({
       setTool("none");
   };
 
+  const openById = (id: string) => {
+    void fetch(`/api/map/markers/${encodeURIComponent(id)}`, {
+      cache: "no-store",
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((body: { marker: MapMarker } | null) => {
+        if (body) openLinked.current(body.marker);
+      })
+      .catch(() => {});
+  };
+
   // /map?m=<id> opens the map on a marker once the map is there (a link from moderation or a chat)
   const linked = useRef(false);
   const openLinked = useRef<(m: MapMarker) => void>(() => {});
@@ -667,16 +696,15 @@ export function MapView({
   useEffect(() => {
     if (linked.current || (status !== "ready" && status !== "empty")) return;
     linked.current = true;
-    const id = new URLSearchParams(window.location.search).get("m");
-    if (!id) return;
-    void fetch(`/api/map/markers/${encodeURIComponent(id)}`, {
-      cache: "no-store",
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((body: { marker: MapMarker } | null) => {
-        if (body) openLinked.current(body.marker);
-      })
-      .catch(() => {});
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get("m");
+    if (id) openById(id);
+    const code = params.get("wiki");
+    if (code)
+      setTimeout(() => {
+        setSide("wiki");
+        setArticle(code);
+      });
   }, [status]);
 
   // ------------------------------------------------------------------ pointer input
@@ -864,6 +892,7 @@ export function MapView({
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (
       e.target instanceof HTMLInputElement ||
+      e.target instanceof HTMLSelectElement ||
       e.target instanceof HTMLTextAreaElement
     )
       return;
@@ -914,14 +943,39 @@ export function MapView({
     [viewMid],
   );
   const listed = useMemo(
-    () => (listOpen ? sortMarkers(dimMarkers, sort, query, listFrom) : []),
-    [listOpen, dimMarkers, sort, query, listFrom],
+    () =>
+      side === "list"
+        ? sortMarkers(
+            dimMarkers.filter((m) => !prefs.off.includes(m.layer)),
+            sort,
+            query,
+            listFrom,
+          )
+        : [],
+    [side, dimMarkers, prefs.off, sort, query, listFrom],
   );
+  const layerCounts = useMemo(() => {
+    const counts: Partial<Record<Layer, number>> = {};
+    for (const m of dimMarkers) counts[m.layer] = (counts[m.layer] ?? 0) + 1;
+    return counts;
+  }, [dimMarkers]);
 
   const gw = width / g; // the window width in GUI pixels
+  // the buttons keep the size of a finger when the rest of the screen is drawn smaller
+  const barRight = (6 + TB) * Math.max(1, BAR_SCALE / g);
   const listW = Math.max(130, Math.min(180, gw / 4));
-  const panelW = Math.max(150, Math.min(190, gw / 3));
-  const freeLeft = 6 + TB + 8 + (listOpen ? listW + 4 : 0);
+  const sideW =
+    side === "wiki"
+      ? Math.min(200, gw - barRight - 14)
+      : side === "list"
+        ? listW
+        : 0;
+  // a phone has no room for the map and a card side by side, so the card takes what the buttons leave
+  const phone = gw < 300;
+  const panelW = phone
+    ? Math.min(210, gw - barRight - 14)
+    : Math.max(150, Math.min(190, gw / 3));
+  const freeLeft = barRight + 8 + (sideW ? sideW + 4 : 0);
   const freeRight = panel !== "none" ? gw - panelW - 10 : gw - 6;
   const midX = ((freeLeft + freeRight) / 2) * g;
   const u = (n: number) => px(n * g);
@@ -934,19 +988,22 @@ export function MapView({
   };
 
   const run = (action: Action) => {
-    if (action === "list") setListOpen(!listOpen);
-    else if (action === "place") {
+    if (action === "list" || action === "wiki") {
+      setSide(side === action ? "none" : action);
+      // a phone has room for one panel
+      if (side !== action && gw < 420) markers.close();
+    } else if (action === "place") {
       const placing = tool !== "marker";
       setTool(placing ? "marker" : "none");
       if (placing) {
         markers.close();
-        if (gw < 420) setListOpen(false);
+        if (gw < 420) setSide("none");
         root.current?.focus();
       }
     } else if (action === "ruler" || action === "draw")
       setTool(tool === action ? "none" : action);
-    else if (action === "markers" || action === "drawings")
-      savePrefs({ ...prefs, [action]: !prefs[action] });
+    else if (action === "drawings")
+      savePrefs({ ...prefs, drawings: !prefs.drawings });
     else if (action === "center") center();
     else if (action === "in") zoomBy(1.5);
     else if (action === "out") zoomBy(1 / 1.5);
@@ -955,12 +1012,21 @@ export function MapView({
   const toolbar = toolbarItems({
     tool,
     overlay,
-    listOpen,
+    listOpen: side === "list",
+    wikiOpen: me.wiki ? side === "wiki" : undefined,
     canCreate: me.canCreate,
     drawings: prefs.drawings,
     markers: prefs.markers,
   });
-  const globeAt = toolbar.findIndex((b) => b.action === "dims");
+  /** the top of a menu, next to its button */
+  const besideButton = (action: Action) =>
+    Math.max(
+      6,
+      6 +
+        toolbar.findIndex((b) => b.action === action) *
+          (TB + 3) *
+          Math.max(1, BAR_SCALE / g),
+    );
 
   const { selectedId, hidden } = markers;
   const selectedMarker = markers.list.find((x) => x.id === selectedId) ?? null;
@@ -970,7 +1036,13 @@ export function MapView({
       ref={root}
       tabIndex={0}
       onKeyDown={onKeyDown}
-      style={{ ...themeVars(theme), "--g": px(g) } as React.CSSProperties}
+      style={
+        {
+          ...themeVars(theme),
+          "--g": px(g),
+          "--gui": px(g),
+        } as React.CSSProperties
+      }
       data-ornate={theme.ornate}
       className="atlas"
     >
@@ -1004,7 +1076,8 @@ export function MapView({
                 m.boundary &&
                 m.dim === dim &&
                 m.id !== draft?.id &&
-                (m.id === selectedId || (prefs.markers && !hidden.has(m.id))),
+                (m.id === selectedId ||
+                  (inLayers(prefs, m) && !hidden.has(m.id))),
             )
             .map((m) => (
               <AreaTarget
@@ -1136,7 +1209,7 @@ export function MapView({
       {/* MapScreen.drawStatus: the cursor position (staff only on this site) and the scale bar */}
       <StatusBar
         g={g}
-        left={6 + TB + 10 + (listOpen ? listW + 4 : 0)}
+        left={barRight + 10 + (sideW ? sideW + 4 : 0)}
         staff={staff}
         cursorRef={cursorText}
         scalePx={scaleInfo.px}
@@ -1158,27 +1231,41 @@ export function MapView({
         }}
       />
 
-      <MapNotes
-        g={g}
-        gw={gw}
-        right={panel !== "none" ? panelW + 12 : 6}
-        status={status}
-        feed={markers.known && !me.signedIn ? "guest" : feedState}
-        onRetry={() => void refresh(true)}
-      />
+      {!(phone && (panel !== "none" || side !== "none")) && (
+        <MapNotes
+          g={g}
+          gw={gw}
+          right={panel !== "none" ? panelW + 12 : 6}
+          status={status}
+          feed={markers.known && !me.signedIn ? "guest" : feedState}
+          onRetry={() => void refresh(true)}
+        />
+      )}
 
       {/* MapScreen.drawDims */}
       {overlay === "dims" && (
         <DimsMenu
           g={g}
-          left={6 + TB + 8}
-          top={Math.max(6, 6 + globeAt * (TB + 3))}
+          left={barRight + 8}
+          top={besideButton("dims")}
           dim={dim}
           onClose={() => setOverlay("none")}
           onPick={(d) => {
             showDim(d);
             setOverlay("none");
           }}
+        />
+      )}
+
+      {overlay === "layers" && (
+        <LayersMenu
+          g={g}
+          left={barRight + 8}
+          top={besideButton("layers")}
+          prefs={prefs}
+          counts={layerCounts}
+          onPrefs={savePrefs}
+          onClose={() => setOverlay("none")}
         />
       )}
 
@@ -1199,12 +1286,26 @@ export function MapView({
       {area.open && <AreaEditorPanel area={areaState} gap={u(3)} />}
 
       {/* MapScreen.drawList */}
-      {listOpen && (
+      {side === "wiki" && (
+        <WikiPanel
+          theme={theme}
+          g={g}
+          left={barRight + 8}
+          width={sideW}
+          dim={dim}
+          code={article}
+          onCode={setArticle}
+          onPlace={openById}
+          onClose={() => setSide("none")}
+        />
+      )}
+      {side === "list" && (
         <MarkerList
           theme={theme}
           g={g}
+          left={barRight + 8}
           width={listW}
-          total={dimMarkers.length}
+          total={listed.length}
           markers={listed}
           selected={selectedId}
           hidden={hidden}
@@ -1260,6 +1361,7 @@ export function MapView({
           draft={draft}
           canLabel={me.canLabel}
           inGuild={me.inGuild}
+          hasWiki={me.wiki}
           busy={markers.busy}
           error={markers.error}
           onChange={markers.setDraft}

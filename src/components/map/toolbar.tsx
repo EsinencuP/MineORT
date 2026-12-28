@@ -9,7 +9,8 @@ export type Action =
   | "ruler"
   | "draw"
   | "drawings"
-  | "markers"
+  | "layers"
+  | "wiki"
   | "center"
   | "in"
   | "out"
@@ -29,6 +30,8 @@ export function toolbarItems(state: {
   tool: string;
   overlay: string;
   listOpen: boolean;
+  /** undefined when the site has no encyclopedia */
+  wikiOpen?: boolean;
   canCreate: boolean;
   drawings: boolean;
   markers: boolean;
@@ -70,12 +73,23 @@ export function toolbarItems(state: {
       pressed: !drawings,
     },
     {
-      action: "markers",
+      action: "layers",
       icon: "pin",
       src: "/map/ui/markers/pin.png",
-      label: markers ? "Скрыть метки на карте" : "Показать метки на карте",
-      pressed: !markers,
+      label: "Слои меток",
+      pressed: overlay === "layers" || !markers,
     },
+    ...(state.wikiOpen === undefined
+      ? []
+      : [
+          {
+            action: "wiki" as const,
+            icon: "book",
+            src: "/map/ui/markers/book.png",
+            label: "Энциклопедия",
+            pressed: state.wikiOpen,
+          },
+        ]),
     { action: "center", icon: "map", label: "К середине карты" },
     { action: "in", icon: "zoom_in", label: "Приблизить [+ / колесо]" },
     { action: "out", icon: "zoom_out", label: "Отдалить [- / колесо]" },
@@ -126,6 +140,7 @@ export function MapToolbar(props: {
       ))}
       <a
         href={props.backHref}
+        onKeyDown={(e) => e.stopPropagation()}
         className="atlas-btn"
         aria-label="Закрыть карту"
         title="Закрыть карту"

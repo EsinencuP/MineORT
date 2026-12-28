@@ -6,7 +6,7 @@ import { getMarkerViewer } from "@/lib/map/markers";
 import { toPlace } from "@/lib/social/builds";
 import type { Viewer } from "@/lib/social/viewer";
 import { db } from "@/lib/supabase-admin";
-import { wikiKind, type WikiEntry } from "./catalogue";
+import { WIKI, wikiKind, type WikiEntry } from "./catalogue";
 
 export type WikiFacts = {
   visitors: number;
@@ -65,4 +65,15 @@ export async function wikiPlaces(code: string) {
     .filter((m) => canSee(v, m))
     .slice(0, 6)
     .map(toPlace);
+}
+
+/** How many biomes and structures a player has been to. The caller checks who may know it. */
+export async function discoveriesOf(userId: string) {
+  const mine = await wikiFacts({ userId, cls: "user" } as Viewer, WIKI);
+  const count = (kind: string) => {
+    const all = WIKI.filter((e) => wikiKind(e) === kind);
+    const found = all.filter((e) => mine.get(e.code)?.mineAt).length;
+    return found ? `${found} из ${all.length}` : null;
+  };
+  return { biomes: count("biome"), structures: count("structure") };
 }

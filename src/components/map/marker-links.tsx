@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import type { MarkerLinks as Links } from "@/lib/map/marker-links";
 import { shortDate } from "@/lib/site/dates";
+import { WikiFactLines } from "./wiki-panel";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -152,6 +153,27 @@ export function MarkerLinks({ id }: { id: string }) {
               note={shortDate(e.startsAt)}
             />
           ))}
+        </Section>
+      )}
+      {links.wiki && (
+        <Section title="Энциклопедия">
+          <Line
+            href={`/wiki/${links.wiki.code}${back}`}
+            title={links.wiki.name}
+          />
+          <p style={{ marginTop: "calc(var(--g) * 3)" }}>{links.wiki.about}</p>
+          <h4
+            style={{
+              color: "var(--ink-soft)",
+              marginTop: "calc(var(--g) * 3)",
+            }}
+          >
+            Что взять
+          </h4>
+          <p style={{ marginBottom: "calc(var(--g) * 3)" }}>
+            {links.wiki.take}
+          </p>
+          <WikiFactLines facts={links.wiki.facts} />
         </Section>
       )}
       {links.canAddBuild && links.builds.length === 0 && (

@@ -364,6 +364,7 @@ test.describe("map with the atlas flag on", () => {
       visibility: "public",
       status: "approved",
       author: "Player",
+      layer: "places",
       mine: false,
       canEdit: false,
       canDelete: false,

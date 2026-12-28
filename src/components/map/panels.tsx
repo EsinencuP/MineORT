@@ -9,12 +9,15 @@ import type { Ref } from "react";
 import { THEMES, toolIcon, type AtlasTheme } from "./atlas-theme";
 import { IconButton, Panel } from "./atlas-ui";
 import { DIM_NAMES, DIMS, type Dim } from "@/lib/map/dims";
+import { LAYERS, type Layer } from "@/lib/map/layers";
 import { DRAW_TOOLS, PALETTE, WIDTHS, type DrawTool } from "./drawing";
 
 export type MapPrefs = {
   players: boolean;
   drawings: boolean;
   markers: boolean;
+  /** Kinds of markers that are switched off. */
+  off: Layer[];
 };
 
 const px = (n: number) => `${n}px`;
@@ -246,6 +249,93 @@ export function DimsMenu(props: {
   );
 }
 
+/* ------------------------------------------------------------------ layers */
+
+/** Which kinds of markers are on the map. The choice stays in this browser. */
+export function LayersMenu(props: {
+  g: number;
+  left: number;
+  top: number;
+  prefs: MapPrefs;
+  /** how many markers of this world each kind has */
+  counts: Partial<Record<Layer, number>>;
+  onPrefs: (p: MapPrefs) => void;
+  onClose: () => void;
+}) {
+  const u = at(props.g);
+  const { prefs } = props;
+  const row = (on: boolean, label: string, count: number, flip: () => void) => (
+    <button
+      key={label}
+      type="button"
+      role="checkbox"
+      aria-checked={on}
+      className="atlas-row flex items-center text-left"
+      style={{ gap: u(4), minHeight: u(16), padding: `0 ${u(2)}` }}
+      onClick={flip}
+    >
+      <span
+        aria-hidden="true"
+        className="atlas-inset grid flex-none place-items-center"
+        style={{ width: u(11), height: u(11) }}
+      >
+        {on && (
+          <span
+            style={{ width: u(5), height: u(5), background: "var(--ink)" }}
+          />
+        )}
+      </span>
+      <span className="flex-1">{label}</span>
+      <span style={{ color: "var(--ink-soft)" }}>{count || ""}</span>
+    </button>
+  );
+  return (
+    <>
+      <div className="atlas-dim" onClick={props.onClose} />
+      <Panel
+        role="group"
+        aria-label="Слои меток"
+        className="atlas-scroll"
+        style={{
+          left: u(props.left),
+          top: `min(${u(props.top)}, calc(100% - ${u(190)}))`,
+          width: u(165),
+          maxHeight: `calc(100% - ${u(12)})`,
+          padding: `${u(5)} ${u(7)} ${u(7)}`,
+        }}
+      >
+        <div className="atlas-title" style={{ marginBottom: u(4) }}>
+          Слои меток
+        </div>
+        <div className="flex flex-col" style={{ gap: u(1) }}>
+          {row(
+            prefs.markers,
+            "Все метки",
+            Object.values(props.counts).reduce((sum, n) => sum + n, 0),
+            () => props.onPrefs({ ...prefs, markers: !prefs.markers }),
+          )}
+          <div className="atlas-sep" style={{ margin: `${u(3)} 0` }} />
+          {(Object.keys(LAYERS) as Layer[]).map((layer) => {
+            const on = prefs.markers && !prefs.off.includes(layer);
+            return row(on, LAYERS[layer], props.counts[layer] ?? 0, () =>
+              props.onPrefs({
+                ...prefs,
+                markers: true,
+                // with everything hidden a click shows this kind alone
+                off: !prefs.markers
+                  ? (Object.keys(LAYERS) as Layer[]).filter((l) => l !== layer)
+                  : on
+                    ? [...prefs.off, layer]
+                    : prefs.off.filter((l) => l !== layer),
+              }),
+            );
+          })}
+        </div>
+      </Panel>
+    </>
+  );
+}
+
 /* ------------------------------------------------------------------ settings */
 
 /** SettingsScreen: the eight designs, what the map shows, and the author credit. */
@@ -266,7 +356,7 @@ export function SettingsDialog(props: {
   const twoCols = width >= 380;
   const colW = twoCols ? (width - 30) / 2 : width - 20;
   const tileW = (colW - 4) / 2;
-  const toggle = (key: keyof MapPrefs, label: string) => (
+  const toggle = (key: "players" | "markers" | "drawings", label: string) => (
     <button
       type="button"
       className="atlas-text-btn"

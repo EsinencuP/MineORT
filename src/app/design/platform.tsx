@@ -19,6 +19,8 @@ import type { StageStatus } from "@/lib/projects/work";
 import { DEFAULT_PRIVACY } from "@/lib/community/privacy";
 import type { Profile } from "@/lib/community/profile";
 import { Card } from "@/components/ui/card";
+import { WikiArticle, WikiIndex } from "@/components/wiki/wiki-view";
+import { WIKI, wikiEntry } from "@/lib/wiki/catalogue";
 
 // Screens of the platform on demonstration data: the same components as on the real pages.
 
@@ -419,7 +421,53 @@ const eventPage = (e: Event): EventViewProps => ({
   back: "/social/calendar",
 });
 
+const wikiDemo = () =>
+  new Map(
+    WIKI.slice(0, 19).map((e, n) => [
+      e.code,
+      {
+        visitors: 1 + ((n * 5) % 13),
+        firstAt: inDays(-30 + n),
+        finder: n % 3 ? "SunnyDay" : null,
+        mineAt: n % 2 ? null : inDays(-10),
+      },
+    ]),
+  );
+
 export const platformScreens: Record<string, () => React.ReactNode> = {
+  wiki: () => <WikiIndex facts={wikiDemo()} />,
+  "wiki-article": () => (
+    <WikiArticle
+      entry={wikiEntry("cherry_grove")!}
+      facts={wikiDemo()}
+      places={[
+        {
+          id: "demo",
+          name: "Розовый склон",
+          icon: "flower",
+          dim: "overworld",
+          x: 120,
+          z: 40,
+        },
+      ]}
+      nearby={[
+        {
+          id: "1",
+          href: "/design/platform/build",
+          title: "Чайный дом у водопада",
+          note: "Постройка, SunnyDay",
+        },
+        {
+          id: "2",
+          href: "/design/platform/event",
+          title: "Прогулка за лепестками",
+          note: "Событие, 3 января",
+        },
+      ]}
+      here="/design/platform/wiki-article"
+      hasMap
+    />
+  ),
   events: () => calendar("month"),
   "events-week": () => calendar("week"),
   event: () => (

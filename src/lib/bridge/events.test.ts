@@ -12,7 +12,9 @@ const parse = (over: Record<string, unknown>) =>
 
 describe("events of the game server", () => {
   it("keeps the known fields only", () => {
-    expect(parse({ type: "player.join", ip: "1.2.3.4" })).toEqual({
+    expect(
+      parse({ type: "player.join", schema_version: 1, ip: "1.2.3.4" }),
+    ).toEqual({
       event_id: base.event_id.toLowerCase(),
       player_uuid: base.player_uuid,
       occurred_at: "2026-12-28T11:59:00.000Z",
@@ -24,6 +26,7 @@ describe("events of the game server", () => {
     for (const bad of [
       { type: "evil.type" },
       { type: "player.join", event_id: "1" },
+      { type: "player.join", schema_version: 2 },
       { type: "player.join", player_uuid: null },
       { type: "player.join", occurred_at: "yesterday" },
       { type: "player.join", occurred_at: "2026-12-28T12:10:00Z" },

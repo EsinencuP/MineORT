@@ -37,6 +37,8 @@ const STATES: Record<string, string[]> = {
     "event",
     "event-joined",
     "event-done",
+    "wiki",
+    "wiki-article",
   ],
   "admin-bridge": ["empty", "full"],
 };
