@@ -20,6 +20,7 @@ import {
   mutedScopes,
   notificationsEnabled,
 } from "@/lib/community/notifications";
+import { capsFor, levelInGuild } from "@/lib/guilds/store";
 import { getViewer } from "@/lib/social/viewer";
 
 export const metadata = { title: "Обсуждение MineOrt" };
@@ -29,10 +30,12 @@ function CommentForm({
   type,
   id,
   parent,
+  canPin = false,
 }: {
   type: string;
   id: string;
   parent?: string;
+  canPin?: boolean;
 }) {
   return (
     <form action={addCommentAction} className="flex flex-col items-start gap-2">
@@ -49,10 +52,9 @@ function CommentForm({
           className={TEXTAREA}
         />
       </label>
-      {type === "guild" && !parent && (
+      {canPin && !parent && (
         <label className="text-sm">
-          <input type="checkbox" name="pinned" /> Закрепить (руководство
-          гильдии)
+          <input type="checkbox" name="pinned" /> Закрепить на доске гильдии
         </label>
       )}
       <PendingButton>{parent ? "Ответить" : "Опубликовать"}</PendingButton>
@@ -79,6 +81,12 @@ export default async function DiscussionPage({
     viewer.userId && notificationsEnabled()
       ? await mutedScopes(viewer.userId)
       : null;
+  // The database checks the rank again; here it only decides whether to offer the choice.
+  const level =
+    type === "guild" && viewer.userId
+      ? await levelInGuild(id, viewer.userId)
+      : null;
+  const canPin = level !== null && capsFor(level).isLeader;
   const unread = viewer.userId
     ? thread.comments.filter((comment) => comment.unread).length
     : 0;
@@ -126,7 +134,7 @@ export default async function DiscussionPage({
       </div>
       {viewer.canPublish && (
         <Card>
-          <CommentForm type={type} id={id} />
+          <CommentForm type={type} id={id} canPin={canPin} />
         </Card>
       )}
       {thread.comments.length === 0 && (
