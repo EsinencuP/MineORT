@@ -46,6 +46,27 @@ describe("events of the game server", () => {
     ).toBeNull();
   });
 
+  it("accepts biomes and structures with the day of the visit", () => {
+    const find = {
+      kind: "biome",
+      code: "cherry_grove",
+      at: "2024-05-01T10:00:00Z",
+    };
+    expect(
+      parse({ type: "player.discoveries", finds: [{ ...find, x: 120, z: 40 }] })
+        ?.finds,
+    ).toEqual([{ ...find, at: "2024-05-01T10:00:00.000Z" }]);
+    for (const bad of [
+      { ...find, kind: "player" },
+      { ...find, code: "minecraft:plains" },
+      { ...find, at: "2026-12-29T12:00:00Z" },
+      { ...find, at: null },
+      null,
+    ])
+      expect(parse({ type: "player.discoveries", finds: [bad] })).toBeNull();
+    expect(parse({ type: "player.discoveries" })).toBeNull();
+  });
+
   it("accepts whole counters and regions, nothing else", () => {
     expect(
       parse({

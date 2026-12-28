@@ -6,14 +6,21 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const OLDEST_MS = 80 * 86_400_000;
 const FUTURE_MS = 5 * 60_000;
 const COUNTER_LIMIT = 1e12;
+const FIRST_MINECRAFT = Date.parse("2009-01-01T00:00:00Z");
 
 export type GameEvent = {
   event_id: string;
-  type: "player.join" | "player.quit" | "player.stats" | "player.death";
+  type:
+    | "player.join"
+    | "player.quit"
+    | "player.stats"
+    | "player.death"
+    | "player.discoveries";
   player_uuid: string;
   occurred_at: string;
   values?: Record<string, number>;
   regions?: { dim: string; rx: number; rz: number }[];
+  finds?: { kind: "biome" | "structure"; code: string; at: string }[];
   dim?: string;
   x?: number;
   y?: number;
@@ -89,6 +96,27 @@ export function parseGameEvent(
         values: Object.fromEntries(counters),
         regions: regions.map(({ dim, rx, rz }) => ({ dim, rx, rz })),
       };
+    }
+    case "player.discoveries": {
+      if (!Array.isArray(e.finds) || e.finds.length > 200) return null;
+      const finds = e.finds.map((f) => {
+        // the first message of a player also carries what the game remembers from years ago
+        const seen = typeof f?.at === "string" ? Date.parse(f.at) : NaN;
+        return (f?.kind === "biome" || f?.kind === "structure") &&
+          typeof f.code === "string" &&
+          /^[a-z0-9_]{1,60}$/.test(f.code) &&
+          seen > FIRST_MINECRAFT &&
+          seen < now + FUTURE_MS
+          ? {
+              kind: f.kind as "biome" | "structure",
+              code: f.code as string,
+              at: new Date(seen).toISOString(),
+            }
+          : null;
+      });
+      return finds.every((f) => f !== null)
+        ? { ...base, type: e.type, finds }
+        : null;
     }
     default:
       return null;
