@@ -350,17 +350,18 @@ export async function moderateMedia(
   const note = reason.trim();
   if (action !== "unhide" && note.length < 3)
     throw new SocialError("reason_too_short");
-  const { data: m } = await db()
+  const { data: m, error: lookupError } = await db()
     .from("media")
     .select("id")
     .eq("id", mediaId)
     .is("deleted_at", null)
     .maybeSingle();
+  if (lookupError) throw new Error(`media lookup: ${lookupError.message}`);
   if (!m) throw new SocialError("media_not_found");
   if (action === "delete") {
     await removeEverywhere(mediaId);
   } else {
-    await db()
+    const { error } = await db()
       .from("media")
       .update(
         action === "hide"
@@ -371,6 +372,7 @@ export async function moderateMedia(
           : { moderation_status: "approved", moderation_reason: null },
       )
       .eq("id", mediaId);
+    if (error) throw new Error(`media moderation: ${error.message}`);
   }
   await writeAudit(
     viewer.userId,

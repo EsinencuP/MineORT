@@ -459,13 +459,14 @@ export async function createPost(viewer: Viewer, input: NewPost) {
 }
 
 async function loadPost(id: string) {
-  const { data } = await db()
+  const { data, error } = await db()
     .from("posts")
     .select(
       "id, author_id, kind, visibility, moderation_status, deleted_at, pinned",
     )
     .eq("id", id)
     .maybeSingle();
+  if (error) throw new Error(`post lookup: ${error.message}`);
   return data as {
     id: string;
     author_id: string;
@@ -490,10 +491,11 @@ export async function deletePost(
   if (!own && !viewer.canModerate) throw new SocialError("post_not_found"); // no hint that it exists
   if (!own && (reason ?? "").trim().length < 3)
     throw new SocialError("reason_too_short");
-  await db()
+  const { error } = await db()
     .from("posts")
     .update({ deleted_at: new Date().toISOString(), pinned: false })
     .eq("id", postId);
+  if (error) throw new Error(`post deletion: ${error.message}`);
   const { data: atts } = await db()
     .from("media_attachments")
     .select("media_id")
@@ -522,7 +524,11 @@ export async function setPinned(
   const post = await loadPost(postId);
   if (!post || post.deleted_at || post.kind !== "news")
     throw new SocialError("post_not_found");
-  await db().from("posts").update({ pinned }).eq("id", postId);
+  const { error } = await db()
+    .from("posts")
+    .update({ pinned })
+    .eq("id", postId);
+  if (error) throw new Error(`post pin: ${error.message}`);
   await writeAudit(viewer.userId, pinned ? "post.pinned" : "post.unpinned", {
     post_id: postId,
   });
@@ -769,7 +775,11 @@ export async function listOpenReports() {
   });
 }
 
-/** Decision on a report: hide, delete or keep (dismiss). Same target = all its open reports are closed. */
+/**
+ * Decision on a report: hide, delete or keep (dismiss). Same target = all its open reports are closed.
+ * The content is dealt with first and every step must succeed: a report is never closed as actioned
+ * while its target is still visible. A failed decision leaves the report open and can be repeated.
+ */
 export async function decideReport(
   viewer: Viewer,
   reportId: string,
@@ -780,11 +790,12 @@ export async function decideReport(
   const reason = note.trim();
   if (decision !== "dismiss" && reason.length < 3)
     throw new SocialError("reason_too_short");
-  const { data: rep } = await db()
+  const { data: rep, error: reportError } = await db()
     .from("moderation_reports")
     .select("id, target_type, target_id, status")
     .eq("id", reportId)
     .maybeSingle();
+  if (reportError) throw new Error(`report lookup: ${reportError.message}`);
   if (!rep) throw new SocialError("report_not_found");
   if (rep.status !== "open") throw new SocialError("report_closed");
   const targetType = rep.target_type as
@@ -810,8 +821,8 @@ export async function decideReport(
         throw new Error(`stop reported message delivery: ${error.message}`);
     }
   } else if (targetType === "marker") {
-    if (decision !== "dismiss")
-      await db()
+    if (decision !== "dismiss") {
+      const { error } = await db()
         .from("map_markers")
         .update(
           decision === "hide"
@@ -822,6 +833,8 @@ export async function decideReport(
               },
         )
         .eq("id", targetId);
+      if (error) throw new Error(`moderate marker: ${error.message}`);
+    }
   } else if (targetType === "media") {
     if (decision !== "dismiss")
       await moderateMedia(viewer, targetId, decision, reason).catch((e) => {
@@ -829,7 +842,7 @@ export async function decideReport(
           throw e;
       });
   } else if (decision === "hide") {
-    await db()
+    const { error } = await db()
       .from("posts")
       .update({
         moderation_status: "hidden",
@@ -837,12 +850,13 @@ export async function decideReport(
         pinned: false,
       })
       .eq("id", targetId);
+    if (error) throw new Error(`hide post: ${error.message}`);
   } else if (decision === "delete") {
     await deletePost(viewer, targetId, reason).catch((e) => {
       if (!(e instanceof SocialError && e.code === "post_not_found")) throw e;
     });
   }
-  await db()
+  const { error: closeError } = await db()
     .from("moderation_reports")
     .update({
       status: decision === "dismiss" ? "dismissed" : "actioned",
@@ -853,6 +867,7 @@ export async function decideReport(
     .eq("target_type", targetType)
     .eq("target_id", targetId)
     .eq("status", "open");
+  if (closeError) throw new Error(`close report: ${closeError.message}`);
   await writeAudit(viewer.userId, `report.${decision}`, {
     report_id: reportId,
     target_type: targetType,
