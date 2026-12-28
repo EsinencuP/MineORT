@@ -52,7 +52,7 @@ test("an unknown address gets our own 404 page with a way back", async ({
   await expect(
     page.getByRole("heading", { name: "Страница не найдена" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "На главную" }).click();
+  await page.getByRole("link", { name: "На главную", exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
 });
 
