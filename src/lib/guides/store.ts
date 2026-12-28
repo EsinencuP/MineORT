@@ -4,7 +4,7 @@ import { writeAudit } from "@/lib/audit";
 
 export const CATEGORIES = [
   { id: "install", title: "Установка и вход" },
-  { id: "mods", title: "Моды и сборка" },
+  { id: "mods", title: "Клиент игры" },
   { id: "plugins", title: "Плагины" },
   { id: "map-guilds", title: "Карта и гильдии" },
   { id: "troubleshooting", title: "Решение ошибок" },
@@ -169,12 +169,12 @@ export async function saveArticle(
   return data.id as string;
 }
 
-// ---- site settings (server address, versions, client build) ----
+// ---- site settings (server address, game version, launcher) ----
+// The server needs no mods (decision of 14.11.2026), so there is no client build to publish. The
+// key `client_build_url` keeps its name in the database and now holds the link to a launcher.
 export const SETTING_KEYS = [
   "server_address",
   "minecraft_version",
-  "client_build_version",
-  "client_build_checksum",
   "client_build_url",
   "support_contact",
 ] as const;
@@ -215,13 +215,4 @@ export async function saveSettings(
   await writeAudit(actorId, "settings.updated", {
     keys: rows.map((r) => r.key),
   });
-}
-
-/** The user's build is outdated when it differs from the current build version (when one is set). */
-export function isBuildOutdated(current: string, mine: string): boolean {
-  return (
-    current.trim() !== "" &&
-    mine.trim() !== "" &&
-    current.trim() !== mine.trim()
-  );
 }

@@ -499,8 +499,8 @@ export function OnboardingView(p: OnboardingProps) {
                 Как зайти на сервер
               </ButtonLink>
               <p className="text-ink-muted max-w-xl text-sm">
-                После первого входа в Minecraft подтвердим, что ник
-                действительно твой: понадобится одноразовый код из игры.
+                Заходи под тем же ником, который указан здесь: доступ на сервер
+                открыт только для него.
               </p>
             </div>
           )}

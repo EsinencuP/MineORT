@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { safely } from "@/lib/safe";
-import { getSettings, isBuildOutdated } from "@/lib/guides/store";
+import { getSettings } from "@/lib/guides/store";
 import { CAN_CONNECT, ctaFor } from "@/lib/onboarding/stage";
 import { getStageForUser } from "@/lib/onboarding/server";
 import { ButtonLink } from "@/components/ui/button";
@@ -36,15 +36,12 @@ function Step({
  * Connection wizard. Open to everyone (OD-03), but the server address and "you can connect"
  * appear only when the whitelist entry is applied (applied_state = applied).
  */
-export default async function StartPage({ searchParams }: PageProps<"/start">) {
-  const sp = await searchParams;
+export default async function StartPage() {
   const [user, settings] = await Promise.all([
     safely("session", getCurrentUser, null),
     safely("settings", getSettings, {
       server_address: "",
       minecraft_version: "",
-      client_build_version: "",
-      client_build_checksum: "",
       client_build_url: "",
       support_contact: "",
     }),
@@ -59,16 +56,14 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
     : "guest";
   const canConnect = CAN_CONNECT.has(stage);
   const cta = ctaFor(stage);
-  const mine = typeof sp.my_build === "string" ? sp.my_build.slice(0, 40) : "";
-  const outdated = isBuildOutdated(settings.client_build_version, mine);
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-8">
       <h1 className="mb-2 text-2xl font-bold">Установка и подключение</h1>
       <p className="text-ink-muted mb-6">
         Версия Minecraft:{" "}
-        <strong>{settings.minecraft_version || "уточняется"}</strong> · сборка:{" "}
-        <strong>{settings.client_build_version || "уточняется"}</strong>
+        <strong>{settings.minecraft_version || "уточняется"}</strong> · моды не
+        нужны
       </p>
 
       {!canConnect && (
@@ -83,28 +78,22 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
       )}
 
       <Step n={1} title="Установите игру">
-        {settings.client_build_url ? (
-          <p>
+        <p>
+          Нужен обычный Minecraft Java Edition
+          {settings.minecraft_version
+            ? ` версии ${settings.minecraft_version}`
+            : ""}
+          . Моды и сборки ставить не нужно.
+        </p>
+        {settings.client_build_url && (
+          <p className="mt-2">
             <a
               className="text-brand-700 underline"
               href={settings.client_build_url}
               rel="noopener noreferrer"
             >
-              Скачать клиент {settings.client_build_version}
+              Скачать лаунчер
             </a>
-            {settings.client_build_checksum && (
-              <span className="text-ink-muted mt-1 block font-mono text-xs break-all">
-                SHA-256: {settings.client_build_checksum}
-              </span>
-            )}
-          </p>
-        ) : (
-          <p>
-            Модов на сервере нет: достаточно обычного Minecraft Java Edition
-            {settings.minecraft_version
-              ? ` версии ${settings.minecraft_version}`
-              : ""}
-            .
           </p>
         )}
         <p className="mt-2">
@@ -113,35 +102,6 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
             Как играть
           </Link>
         </p>
-        <form className="mt-3 flex flex-wrap items-end gap-2" method="get">
-          <label className="flex flex-col gap-1 text-sm">
-            Моя версия сборки
-            <input
-              name="my_build"
-              defaultValue={mine}
-              className="border-line bg-paper text-ink min-h-11 rounded-lg border px-3"
-              autoComplete="off"
-            />
-          </label>
-          <button
-            type="submit"
-            className="border-line min-h-11 rounded-lg border px-4 font-medium"
-          >
-            Проверить
-          </button>
-        </form>
-        {mine && (
-          <p className="mt-2" role="status">
-            {outdated ? (
-              <StatusBadge tone="warn">
-                Ваша сборка {mine} устарела. Актуальная:{" "}
-                {settings.client_build_version}. Обновите её.
-              </StatusBadge>
-            ) : (
-              <StatusBadge tone="ok">Версия сборки актуальна</StatusBadge>
-            )}
-          </p>
-        )}
       </Step>
 
       <Step n={2} title="Подключитесь к серверу">
@@ -168,15 +128,15 @@ export default async function StartPage({ searchParams }: PageProps<"/start">) {
         )}
       </Step>
 
-      <Step n={3} title="Подтвердите первый вход">
+      <Step n={3} title="Заходите под своим ником">
         <p className="text-ink-muted">
-          При первом входе в игре вы получите код. Введите его в личном
-          кабинете, чтобы подтвердить, что ник ваш.
+          Доступ на сервер открыт только для ника, который вы указали на сайте.
+          В лаунчере должен быть точно такой же.
         </p>
         {canConnect && (
           <p className="mt-2">
             <Link className="text-brand-700 underline" href="/dashboard">
-              Открыть личный кабинет
+              Проверить ник в личном кабинете
             </Link>
           </p>
         )}

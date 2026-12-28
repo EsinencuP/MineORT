@@ -44,6 +44,41 @@ test("flagged routes are 404 when waves are off", async ({ request }) => {
   }
 });
 
+test("an unknown address gets our own 404 page with a way back", async ({
+  page,
+}) => {
+  const res = await page.goto("/no-such-page");
+  expect(res?.status()).toBe(404);
+  await expect(
+    page.getByRole("heading", { name: "Страница не найдена" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "На главную" }).click();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test("every answer carries the security headers", async ({ request }) => {
+  for (const path of ["/", "/login", "/no-such-page", "/api/map/regions"]) {
+    const headers = (await request.get(path)).headers();
+    expect(headers["content-security-policy"], path).toContain(
+      "frame-ancestors 'none'",
+    );
+    expect(headers["x-frame-options"], path).toBe("DENY");
+    expect(headers["x-content-type-options"], path).toBe("nosniff");
+    expect(headers["referrer-policy"], path).toBe(
+      "strict-origin-when-cross-origin",
+    );
+    expect(headers["x-powered-by"], path).toBeUndefined();
+  }
+});
+
+test("search engines are kept out of anything but production", async ({
+  request,
+}) => {
+  const robots = await request.get("/robots.txt");
+  expect(await robots.text()).toMatch(/Disallow: \/\s*$/);
+  expect((await request.get("/favicon.ico")).status()).toBe(200);
+});
+
 test("no horizontal scroll at 320 px on public pages", async ({
   page,
 }, info) => {

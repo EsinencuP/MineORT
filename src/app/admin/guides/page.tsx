@@ -27,7 +27,7 @@ export default async function AdminGuidesPage({
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold">Гайдбук и сборка</h1>
+      <h1 className="mb-4 text-2xl font-bold">Гайдбук и подключение</h1>
       <Notice
         error={sp.error}
         ok={sp.ok}
@@ -39,7 +39,7 @@ export default async function AdminGuidesPage({
 
       <section aria-labelledby="settings" className="mb-8">
         <h2 id="settings" className="mb-3 text-xl font-semibold">
-          Версии, сборка и адрес сервера
+          Версия игры и адрес сервера
         </h2>
         <Card>
           <form
@@ -52,19 +52,10 @@ export default async function AdminGuidesPage({
               defaultValue={settings.minecraft_version}
             />
             <Field
-              name="client_build_version"
-              label="Версия сборки"
-              defaultValue={settings.client_build_version}
-            />
-            <Field
               name="client_build_url"
-              label="Ссылка на сборку"
+              label="Ссылка на лаунчер"
+              hint="Необязательно. Показывается на странице «Установка и подключение»"
               defaultValue={settings.client_build_url}
-            />
-            <Field
-              name="client_build_checksum"
-              label="SHA-256 сборки"
-              defaultValue={settings.client_build_checksum}
             />
             <Field
               name="server_address"

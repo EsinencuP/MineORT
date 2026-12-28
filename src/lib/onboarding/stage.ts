@@ -121,7 +121,7 @@ export function ctaFor(stage: OnboardingStage): Cta {
         secondary: { label: "Статус в кабинете", href: "/dashboard" },
       };
     case "ready_to_install":
-      return { label: "Установить сборку и подключиться", href: "/start" };
+      return { label: "Подключиться к серверу", href: "/start" };
     case "first_login_pending":
       return {
         label: "Подтвердить первый вход",

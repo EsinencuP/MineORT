@@ -240,7 +240,7 @@ test("server address and 'can connect' appear only after the whitelist is applie
   await expect(carol.getByText(ADDRESS)).toBeVisible();
   await carol.goto("/");
   await expect(
-    carol.getByRole("link", { name: "Установить сборку и подключиться" }),
+    carol.getByRole("link", { name: "Подключиться к серверу" }),
   ).toBeVisible();
 
   // drift drops the player back to "preparing" and hides the address again
@@ -250,17 +250,6 @@ test("server address and 'can connect' appear only after the whitelist is applie
     .eq("user_id", id);
   await carol.goto("/start");
   expect(await carol.content()).not.toContain(ADDRESS);
-});
-
-test("a player is warned when the build is outdated", async ({ page }) => {
-  await db
-    .from("site_settings")
-    .upsert([{ key: "client_build_version", value: "2.0.0" }]);
-  await page.goto("/start?my_build=1.0.0");
-  await expect(page.getByText(/Ваша сборка 1.0.0 устарела/)).toBeVisible();
-  await page.goto("/start?my_build=2.0.0");
-  await expect(page.getByText("Версия сборки актуальна")).toBeVisible();
-  await db.from("site_settings").delete().eq("key", "client_build_version");
 });
 
 test("Guidebook: categories, search, 'not found' and a real 404", async ({
@@ -274,11 +263,11 @@ test("Guidebook: categories, search, 'not found' and a real 404", async ({
   await page.getByLabel("Поиск по Гайдбуку").fill("установить");
   await page.getByRole("button", { name: "Найти" }).click();
   await expect(
-    page.getByRole("link", { name: /Как установить сборку/ }),
+    page.getByRole("link", { name: /Как установить игру/ }),
   ).toBeVisible();
-  await page.getByRole("link", { name: /Как установить сборку/ }).click();
+  await page.getByRole("link", { name: /Как установить игру/ }).click();
   await expect(
-    page.getByRole("heading", { name: "Как установить сборку" }),
+    page.getByRole("heading", { name: "Как установить игру" }),
   ).toBeVisible();
 
   await page.goto("/guide?q=zzzнетакого");
@@ -317,10 +306,10 @@ test("an admin edits the Guidebook without a code release; a draft is a 404; edi
   await expect(reader.getByText("Проверено: 01.12.2026")).toBeVisible();
 
   await admin.goto("/admin/guides");
-  await admin.getByLabel("Версия сборки").fill("9.9.9");
+  await admin.getByLabel("Ссылка на лаунчер").fill("https://example.com/");
   await admin.getByRole("button", { name: "Сохранить настройки" }).click();
   await expect(admin.getByText("Настройки сохранены.")).toBeVisible();
-  await db.from("site_settings").delete().eq("key", "client_build_version");
+  await db.from("site_settings").delete().eq("key", "client_build_url");
 
   await admin.goto("/admin/audit");
   await expect(admin.getByText("guide.created").first()).toBeVisible();

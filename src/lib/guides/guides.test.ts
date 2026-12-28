@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { effectiveStatus } from "../site/server-status";
-import {
-  isBuildOutdated,
-  sanitizeQuery,
-  validateArticle,
-  type ArticleInput,
-} from "./store";
+import { sanitizeQuery, validateArticle, type ArticleInput } from "./store";
 
 const ok: ArticleInput = {
   slug: "install-client",
@@ -36,13 +31,6 @@ describe("guides", () => {
     ]) {
       expect(() => validateArticle({ ...ok, ...bad })).toThrow();
     }
-  });
-
-  it("flags a build as outdated only when both versions are known and differ", () => {
-    expect(isBuildOutdated("1.2.0", "1.1.0")).toBe(true);
-    expect(isBuildOutdated("1.2.0", "1.2.0")).toBe(false);
-    expect(isBuildOutdated("", "1.1.0")).toBe(false);
-    expect(isBuildOutdated("1.2.0", "")).toBe(false);
   });
 });
 
