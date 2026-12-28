@@ -270,6 +270,19 @@ async function canReadAttachment(
     if (error) throw new Error(`media build audience: ${error.message}`);
     if (count) return true;
   }
+  for (const eventId of idsOf("event")) {
+    // the pictures of an event have the audience of the event
+    const { userId, canModerate } = await viewer();
+    const { data, error } = await db()
+      .rpc("read_events", {
+        p_user: userId,
+        p_staff: canModerate,
+        p_id: eventId,
+      })
+      .select("id");
+    if (error) throw new Error(`media event audience: ${error.message}`);
+    if ((data as unknown[]).length) return true;
+  }
   const postIds = idsOf("post");
   if (postIds.length === 0) return false;
   const { data: posts, error } = await db()

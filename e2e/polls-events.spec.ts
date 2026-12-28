@@ -73,12 +73,6 @@ const iso = (days: number, hour = 12) => {
 };
 const localInput = (days: number, hour = 18) => iso(days, hour).slice(0, 16);
 
-async function fillEventTime(page: Page, days: number) {
-  await page.getByLabel("Начало").fill(localInput(days));
-  if (process.env.FF_COMMUNITY_EVENTS === "true")
-    await page.getByLabel("Окончание").fill(localInput(days, 19));
-}
-
 test.beforeAll(async () => {
   for (const who of Object.keys(TG) as Who[]) {
     const { data } = await db
@@ -110,8 +104,6 @@ test.afterAll(async () => {
 
 const pollCard = (page: Page, text: string) =>
   page.locator("[data-poll-id]", { hasText: text });
-const eventCard = (page: Page, text: string) =>
-  page.locator("[data-event-id]", { hasText: text });
 
 test("an admin creates a poll, a member votes once, a player without admission cannot", async ({
   browser,
@@ -376,41 +368,48 @@ test("poll validation: one option and a deadline in the past are refused", async
   ).toBeVisible();
 });
 
+const eventId = async (title: string) =>
+  (await db.from("events").select("id").eq("title", `${title} ${TAG}`).single())
+    .data!.id as string;
+const openEvent = async (page: Page, title: string) =>
+  page.goto(`/social/calendar/${await eventId(title)}`);
+/** What the page of an event says about signing up. */
+const signUp = (page: Page) => page.locator("#sign-up");
+
 test("a member creates an event; an outsider cannot join; the last seat goes to one person only", async ({
   browser,
 }) => {
   const bob = await asUser(browser, "bob");
   await bob.goto("/social/calendar");
-  await bob.getByText("＋ Создать событие").click();
+  await bob.getByRole("link", { name: "Создать событие", exact: true }).click();
   await bob.getByLabel("Название").fill(`Стройка ${TAG}`);
-  await fillEventTime(bob, 3);
-  await bob.getByLabel("Лимит мест (необязательно)").fill("2");
-  await bob.getByLabel("Место").fill("Спавн");
+  await bob.getByLabel("Начало").fill(localInput(3));
+  await bob.getByLabel("Сколько мест, по желанию").fill("2");
+  await bob.getByLabel("Место словами").fill("Спавн");
+  await bob.getByLabel("Правила, по желанию").fill("Без лавы\nС кирками");
   await bob.getByRole("button", { name: "Создать событие" }).click();
-  await expect(bob.getByText("Событие создано.")).toBeVisible();
-  const card = eventCard(bob, `Стройка ${TAG}`);
-  await expect(card.getByText("Вы записаны")).toBeVisible();
-  await expect(card.getByText("записалось 1 из 2")).toBeVisible();
+  await expect(bob.getByText(/Событие создано/)).toBeVisible();
+  await expect(signUp(bob).getByText("Вы записаны.")).toBeVisible();
+  await expect(signUp(bob).getByText("1 из 2 мест занято")).toBeVisible();
   await expect(
-    card
-      .getByRole("time")
-      .first()
-      .getByText(/ваше время, UTC[+-−]?\d/),
+    bob.getByRole("listitem").filter({ hasText: "С кирками" }),
   ).toBeVisible();
+  await expect(bob.getByText(/ваше время, UTC[+-−]?\d/).first()).toBeVisible();
 
   const carol = await asUser(browser, "carol");
-  await carol.goto("/social/calendar");
-  await expect(eventCard(carol, `Стройка ${TAG}`)).toBeVisible();
+  await carol.goto("/social/calendar?view=list");
+  await carol.getByRole("link", { name: new RegExp(`Стройка ${TAG}`) }).click();
   await expect(
-    eventCard(carol, `Стройка ${TAG}`).getByRole("button", {
-      name: "Записаться",
-    }),
-  ).toHaveCount(0);
+    signUp(carol).getByText("Записаться могут участники сервера."),
+  ).toBeVisible();
+  await expect(carol.getByRole("button", { name: "Записаться" })).toHaveCount(
+    0,
+  );
   await expect(
-    eventCard(carol, `Стройка ${TAG}`).getByRole("button", {
-      name: "Перенести",
-    }),
+    carol.getByRole("link", { name: "Настроить событие" }),
   ).toHaveCount(0);
+  const id = await eventId("Стройка");
+  expect((await carol.goto(`/social/calendar/${id}/edit`))?.status()).toBe(404);
 
   // two members race for the one remaining seat
   await db.from("access_memberships").insert({
@@ -418,115 +417,112 @@ test("a member creates an event; an outsider cannot join; the last seat goes to 
     status: "approved",
     decided_at: new Date().toISOString(),
   });
-  const { data: ev } = await db
-    .from("events")
-    .select("id")
-    .like("title", `%${TAG}%`)
-    .single();
   const race = await Promise.all([
-    db.rpc("join_event", { p_user: ids.alice, p_event: ev!.id }),
-    db.rpc("join_event", { p_user: ids.carol, p_event: ev!.id }),
+    db.rpc("join_event", { p_user: ids.alice, p_event: id }),
+    db.rpc("join_event", { p_user: ids.carol, p_event: id }),
   ]);
   expect(race.filter((r) => !r.error).length).toBe(1);
   expect(race.find((r) => r.error)!.error!.message).toBe("event_full");
   const { count } = await db
     .from("event_attendees")
     .select("user_id", { count: "exact", head: true })
-    .eq("event_id", ev!.id);
+    .eq("event_id", id);
   expect(count).toBe(2);
-  const again = await db.rpc("join_event", {
-    p_user: ids.bob,
-    p_event: ev!.id,
-  });
+  const again = await db.rpc("join_event", { p_user: ids.bob, p_event: id });
   expect(again.error?.message).toBe("event_already_joined");
 });
 
-test("the organizer reschedules and cancels; others cannot; a cancelled event takes no sign-ups", async ({
+test("the organizer reschedules and cancels; a cancelled event takes no sign-ups", async ({
   browser,
 }) => {
   const bob = await asUser(browser, "bob");
-  await bob.goto("/social/calendar");
-  await eventCard(bob, `Стройка ${TAG}`)
-    .locator("summary", { hasText: "Перенести" })
-    .click();
-  await eventCard(bob, `Стройка ${TAG}`)
-    .getByLabel("Новое время")
-    .fill(localInput(5));
-  await eventCard(bob, `Стройка ${TAG}`)
-    .getByRole("button", { name: "Перенести" })
-    .last()
-    .click();
-  await expect(bob.getByText("Событие перенесено.")).toBeVisible();
-  await expect(
-    eventCard(bob, `Стройка ${TAG}`).getByText("Перенесено"),
-  ).toBeVisible();
+  await openEvent(bob, "Стройка");
+  await bob.getByRole("link", { name: "Настроить событие" }).click();
+  await bob.getByLabel("Новое время").fill(localInput(5));
+  await bob.getByRole("button", { name: "Перенести" }).click();
+  await expect(bob.getByText(/Событие перенесено/)).toBeVisible();
+  await openEvent(bob, "Стройка");
+  await expect(bob.getByText(/Перенесено, раньше/)).toBeVisible();
 
-  const carol = await asUser(browser, "carol");
-  await carol.goto("/social/calendar");
-  await expect(
-    eventCard(carol, `Стройка ${TAG}`).locator("summary", {
-      hasText: "Перенести",
-    }),
-  ).toHaveCount(0);
+  await bob.getByRole("link", { name: "Настроить событие" }).click();
+  await bob.getByLabel("Причина").fill("Сервер на обновлении");
+  await bob.getByRole("button", { name: "Отменить событие" }).click();
+  await expect(signUp(bob).getByText("Событие отменено")).toBeVisible();
+  await expect(signUp(bob).getByText(/Сервер на обновлении/)).toBeVisible();
 
-  await eventCard(bob, `Стройка ${TAG}`)
-    .locator("summary", { hasText: "Отменить событие" })
-    .click();
-  await eventCard(bob, `Стройка ${TAG}`)
-    .getByLabel("Причина")
-    .fill("Сервер на обновлении");
-  await eventCard(bob, `Стройка ${TAG}`)
-    .getByRole("button", { name: "Отменить событие" })
-    .last()
-    .click();
-  await expect(bob.getByText("Событие отменено.")).toBeVisible();
-  await expect(
-    eventCard(bob, `Стройка ${TAG}`).getByText(/✕\s*Отменено/),
-  ).toBeVisible();
-
-  const { data: ev } = await db
-    .from("events")
-    .select("id")
-    .like("title", `%${TAG}%`)
-    .single();
   const join = await db.rpc("join_event", {
     p_user: ids.alice,
-    p_event: ev!.id,
+    p_event: await eventId("Стройка"),
   });
   expect(join.error?.message).toBe("event_cancelled");
 });
 
+test("the results of a finished event show the winners", async ({
+  browser,
+}) => {
+  const { data } = await db
+    .from("events")
+    .insert({
+      organizer_id: ids.bob,
+      title: `Итоги ${TAG}`,
+      starts_at: iso(-1),
+      organizer_tz: "UTC",
+    })
+    .select("id")
+    .single();
+  await db
+    .from("event_attendees")
+    .insert(
+      [ids.alice, ids.bob].map((user_id) => ({ event_id: data!.id, user_id })),
+    );
+  const bob = await asUser(browser, "bob");
+  await openEvent(bob, "Итоги");
+  await bob.getByRole("link", { name: "Подвести итоги" }).click();
+  await bob.getByLabel("Игрок").first().selectOption(ids.alice);
+  await bob.getByLabel("За что").first().fill("Лучший маяк");
+  await bob.getByLabel("Рассказ").fill("Спасибо всем");
+  await bob.getByRole("button", { name: "Опубликовать итоги" }).click();
+  await expect(bob.getByText("Итоги опубликованы.")).toBeVisible();
+  await expect(bob.getByText("Лучший маяк")).toBeVisible();
+  await expect(bob.getByText("Спасибо всем")).toBeVisible();
+});
+
 test("an event in the past is refused", async ({ browser }) => {
   const bob = await asUser(browser, "bob");
-  await bob.goto("/social/calendar");
-  await bob.getByText("＋ Создать событие").click();
+  await bob.goto("/social/calendar/new");
   await bob.getByLabel("Название").fill(`Вчера ${TAG}`);
-  await fillEventTime(bob, -1);
+  await bob.getByLabel("Начало").fill(localInput(-1));
   await bob.getByRole("button", { name: "Создать событие" }).click();
   await expect(bob.getByText("Дата и время уже прошли.")).toBeVisible();
 });
 
-test("time is shown in each viewer's own zone with the offset spelled out", async ({
+test("time and the day in the calendar are those of the viewer's own zone", async ({
   browser,
 }) => {
   await db.from("events").insert({
     organizer_id: ids.bob,
     title: `Зоны ${TAG}`,
-    starts_at: "2027-01-15T12:00:00.000Z",
+    starts_at: "2027-03-15T20:00:00.000Z",
     organizer_tz: "UTC",
   });
-  for (const [tz, label] of [
-    ["Asia/Tokyo", "UTC+9"],
-    ["America/New_York", "UTC-5"],
+  for (const [tz, label, hour, day] of [
+    ["Asia/Tokyo", "UTC+9", "05:00", "16 марта"],
+    ["America/New_York", "UTC-4", "16:00", "15 марта"],
   ] as const) {
     const page = await asUser(browser, "bob", { timezoneId: tz });
-    await page.goto("/social/calendar?m=2027-01");
-    const card = eventCard(page, `Зоны ${TAG}`);
-    const start = card.getByRole("time").first();
-    await expect(start.getByText(`ваше время, ${label}`)).toBeVisible();
-    await expect(start).toHaveAttribute("title", "2027-01-15 12:00 UTC");
+    await openEvent(page, "Зоны");
+    const start = page.getByRole("time").first();
+    await expect(start).toContainText(`ваше время, ${label}`);
+    await expect(start).toContainText(hour);
+    await expect(start).toHaveAttribute("title", "2027-03-15 20:00 UTC");
+    await page.goto("/social/calendar?d=2027-03-15");
+    await page
+      .getByRole("button", { name: new RegExp(`^${day}, 1 событие`) })
+      .click();
+    await expect(
+      page
+        .getByRole("region", { name: new RegExp(day) })
+        .getByRole("link", { name: new RegExp(`Зоны ${TAG}`) }),
+    ).toBeVisible();
   }
-  const page = await asUser(browser, "bob", { timezoneId: "Asia/Tokyo" });
-  await page.goto("/social/calendar?m=2027-01");
-  await expect(eventCard(page, `Зоны ${TAG}`).getByText(/21:00/)).toBeVisible();
 });

@@ -1,87 +1,103 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { inviteEventPlayerAction } from "@/app/actions/social";
-import { EventCard } from "@/components/social/event-card";
+import { cache } from "react";
+import { EventView } from "@/components/events/event-view";
 import { RaidContributions } from "@/components/social/raid-contributions";
-import { ThreadLink } from "@/components/social/thread-controls";
-import { PendingButton } from "@/components/social/pending-button";
-import { discussionsEnabled } from "@/lib/community/discussions";
-import { ButtonLink } from "@/components/ui/button";
+import { Thread } from "@/components/social/thread";
+import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Notice } from "@/components/ui/notice";
-import { isEnabled } from "@/lib/flags";
-import { getMarker, getMarkerViewer } from "@/lib/map/markers";
-import { calendarEnabled, eventPath, getEvent } from "@/lib/social/events";
+import { requireFlag } from "@/lib/flags";
+import { placeOf } from "@/lib/social/builds";
+import {
+  calendarEnabled,
+  EVENT_ID,
+  eventPath,
+  eventProject,
+  getEvent,
+  getEventResults,
+} from "@/lib/social/events";
 import { getViewer } from "@/lib/social/viewer";
 
-export const metadata = { title: "Событие MineOrt" };
+export const dynamic = "force-dynamic";
+
+const OK_TEXTS = {
+  created: "Событие создано. Вы записаны как организатор.",
+  saved: "Событие сохранено.",
+  joined: "Вы записаны.",
+  left: "Запись отменена.",
+  waitlist: "Вы в листе ожидания.",
+  confirm: "Место подтверждено.",
+  leave_waitlist: "Вы вышли из очереди.",
+  rescheduled: "Событие перенесено.",
+  cancelled: "Событие отменено.",
+  results: "Итоги опубликованы.",
+  contribution: "Вклад сохранён.",
+  comment_deleted: "Комментарий удалён.",
+};
+
+// The metadata and the page need the same event: read it once per request.
+const loadEvent = cache(async (id: string) => getEvent(await getViewer(), id));
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/social/calendar/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const e = EVENT_ID.test(id) ? await loadEvent(id).catch(() => null) : null;
+  return { title: e?.title ?? "Событие" };
+}
 
 export default async function EventPage({
   params,
   searchParams,
 }: PageProps<"/social/calendar/[id]">) {
-  if (!calendarEnabled()) notFound();
-  const [{ id }, viewer, feedback] = await Promise.all([
+  await requireFlag("ff_p1b_social");
+  const [{ id }, sp, viewer] = await Promise.all([
     params,
-    getViewer(),
     searchParams,
+    getViewer(),
   ]);
-  const event = await getEvent(viewer, id);
+  const event = EVENT_ID.test(id) ? await loadEvent(id) : null;
   if (!event) notFound();
-  const marker =
-    event.markerId && isEnabled("ff_p1c_atlas")
-      ? await getMarker(await getMarkerViewer(), event.markerId)
-      : null;
+  const here = eventPath(id);
+  const [place, project, results] = await Promise.all([
+    placeOf(event.markerId),
+    eventProject(event),
+    event.hasResults ? getEventResults(event) : null,
+  ]);
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6 sm:px-8 sm:py-10">
-      <h1 className="sr-only">{event.title}</h1>
-      <div>
-        <ButtonLink href="/social/calendar" variant="ghost">
-          ← События
-        </ButtonLink>
-      </div>
-      <Notice
-        error={feedback.error}
-        ok={feedback.ok}
-        okTexts={{
-          contribution: "Вклад сохранён.",
-          invited: "Приглашение отправлено.",
-        }}
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8">
+      <Breadcrumbs
+        items={[
+          { label: "События", href: "/social/calendar" },
+          { label: event.title },
+        ]}
       />
-      <EventCard
+      <div className="mt-3 mb-4 empty:hidden">
+        <Notice error={sp.error} ok={sp.ok} okTexts={OK_TEXTS} />
+      </div>
+      <EventView
         event={event}
-        viewer={viewer}
-        back={eventPath(id)}
-        advanced
-        detail
-        mapHref={
-          marker
-            ? `/map?m=${marker.id}&back=${encodeURIComponent(eventPath(id))}`
-            : undefined
+        viewer={{
+          signedIn: !!viewer.userId,
+          canPublish: viewer.canPublish,
+          organizer: viewer.userId === event.organizerId,
+        }}
+        advanced={calendarEnabled()}
+        place={place}
+        project={project}
+        results={results}
+        back={here}
+        extra={<RaidContributions event={event} viewer={viewer} />}
+        comments={
+          <Thread
+            viewer={viewer}
+            type="event"
+            id={id}
+            back={here}
+            focus={typeof sp.focus === "string" ? sp.focus : undefined}
+          />
         }
       />
-      {discussionsEnabled() && <ThreadLink type="event" id={id} />}
-      {viewer.canPublish &&
-        viewer.userId === event.organizerId &&
-        !event.cancelled &&
-        !event.started && (
-          <form
-            action={inviteEventPlayerAction}
-            className="flex flex-wrap items-end gap-2"
-          >
-            <input type="hidden" name="event_id" value={id} />
-            <input type="hidden" name="return_to" value={eventPath(id)} />
-            <label className="flex min-w-0 flex-col gap-1 text-sm">
-              Ник игрока
-              <input
-                name="nick"
-                required
-                pattern="[A-Za-z0-9_]{3,16}"
-                className="border-line bg-paper min-h-11 min-w-0 rounded-xl border px-3"
-              />
-            </label>
-            <PendingButton>Пригласить</PendingButton>
-          </form>
-        )}
-      <RaidContributions event={event} viewer={viewer} />
     </div>
   );
 }

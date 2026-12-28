@@ -1,19 +1,24 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { COMMUNITY_TZ } from "@/lib/site/dates";
 
-const COMMUNITY_TZ = "Europe/Chisinau";
 const subscribe = () => () => {};
 const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-function utcLabel(d: Date, tz: string) {
+/** The time zone of the browser; null until it is known, that is in the page the server sends. */
+export const useBrowserZone = () =>
+  useSyncExternalStore<string | null>(subscribe, zone, () => null);
+
+/** "ваше время, UTC+2" */
+export function zoneLabel(d: Date, browserTz: string | null) {
   const part = new Intl.DateTimeFormat("en", {
-    timeZone: tz,
+    timeZone: browserTz ?? COMMUNITY_TZ,
     timeZoneName: "shortOffset",
   })
     .formatToParts(d)
     .find((p) => p.type === "timeZoneName")?.value;
-  return (part ?? "GMT").replace("GMT", "UTC") || "UTC";
+  return `${browserTz ? "ваше время" : "время сообщества"}, ${(part ?? "GMT").replace("GMT", "UTC")}`;
 }
 
 /**
@@ -27,8 +32,7 @@ export function LocalTime({
   iso: string;
   className?: string;
 }) {
-  const browserTz = useSyncExternalStore(subscribe, zone, () => null);
-  const tz = browserTz ?? COMMUNITY_TZ;
+  const browserTz = useBrowserZone();
   const d = new Date(iso);
   const text = new Intl.DateTimeFormat("ru-RU", {
     day: "numeric",
@@ -36,11 +40,8 @@ export function LocalTime({
     weekday: "short",
     hour: "2-digit",
     minute: "2-digit",
-    timeZone: tz,
+    timeZone: browserTz ?? COMMUNITY_TZ,
   }).format(d);
-  const label = browserTz
-    ? `ваше время, ${utcLabel(d, tz)}`
-    : `время сообщества, ${utcLabel(d, tz)}`;
   return (
     <time
       dateTime={iso}
@@ -48,7 +49,7 @@ export function LocalTime({
       className={className}
       suppressHydrationWarning
     >
-      {text} <span className="text-ink-muted">({label})</span>
+      {text} <span className="text-ink-muted">({zoneLabel(d, browserTz)})</span>
     </time>
   );
 }

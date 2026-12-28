@@ -240,14 +240,8 @@ export async function postLink(
       : null;
   }
   if (!(await threadVisible(viewer, type, id))) return null;
-  if (type === "event") {
-    return {
-      href: isEnabled("ff_community_events")
-        ? `/social/calendar/${id}`
-        : `/social/calendar#e-${id}`,
-      label: "Открыть событие",
-    };
-  }
+  if (type === "event")
+    return { href: `/social/calendar/${id}`, label: "Открыть событие" };
   if (type === "build")
     return { href: `/social/builds/${id}`, label: "Открыть постройку" };
   return { href: `/social/projects/${id}`, label: "Помочь стройке" };

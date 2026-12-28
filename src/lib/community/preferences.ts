@@ -15,6 +15,7 @@ export const NOTIFICATION_TYPES = {
   event_rescheduled: ["events", "Перенос"],
   event_cancelled: ["events", "Отмена"],
   event_seat: ["events", "Место из очереди"],
+  event_results: ["events", "Итоги события"],
   sms: ["game", "Личное сообщение"],
   comment_reply: ["social", "Ответ или упоминание"],
   post_reactions: ["social", "Реакции"],

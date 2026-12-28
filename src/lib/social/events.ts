@@ -3,16 +3,24 @@ import { writeAudit } from "@/lib/audit";
 import { getMarker, getMarkerViewer } from "@/lib/map/markers";
 import { isEnabled } from "@/lib/flags";
 import { db } from "@/lib/supabase-admin";
+import { authorsOf } from "./authors";
+import { call } from "./call";
 import { SocialError } from "./errors";
+import {
+  EVENT_AUDIENCE,
+  EVENT_CATEGORIES,
+  MAX_EVENT_IMAGES,
+  MAX_WINNERS,
+  type EventCategory,
+  type EventVisibility,
+} from "./event-rules";
+import {
+  detachMedia,
+  discardUnpublishedMedia,
+  ingestUploads,
+  type MediaRow,
+} from "./media";
 import type { Viewer } from "./viewer";
-
-export const EVENT_CATEGORIES = {
-  build: "Стройка",
-  meetup: "Встреча",
-  contest: "Конкурс",
-  other: "Другое",
-} as const;
-export type EventCategory = keyof typeof EVENT_CATEGORIES;
 
 const RPC_ERRORS = new Set([
   "event_not_found",
@@ -40,6 +48,7 @@ export type EventView = {
   joined: boolean;
   organizerId: string;
   organizerName: string;
+  organizerNick: string | null;
   organizerTz: string;
   cancelled: boolean;
   cancelReason: string | null;
@@ -56,10 +65,12 @@ export type EventView = {
   reserved: number;
   waiting: boolean;
   offeredUntil: string | null;
+  rules: string;
+  coverMediaId: string | null;
+  results: string;
+  hasResults: boolean;
 };
 
-export type EventVisibility = "public" | "signed_in" | "guild" | "private";
-const VISIBILITIES = new Set(["public", "signed_in", "guild", "private"]);
 export const EVENT_ID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const eventPath = (id: string) => `/social/calendar/${id}`;
@@ -71,19 +82,22 @@ export function seatHoldSeconds() {
     : 900;
 }
 
-export type NewEvent = {
+export type EventInput = {
   title: string;
   description: string;
+  rules: string;
   startsAt: string;
   tz: string;
   durationMinutes: number;
   place: string;
   category: string;
   seatsLimit: number | null;
-  endsAt?: string;
-  visibility?: string;
-  markerId?: string;
-  projectId?: string;
+  visibility: string;
+  markerId: string;
+  projectId: string;
+  /** A new cover, or none; `dropCover` takes the present one away. */
+  upload?: string;
+  dropCover?: boolean;
 };
 
 async function within(key: string, windowSeconds: number, limit: number) {
@@ -106,100 +120,157 @@ function validZone(tz: string) {
   }
 }
 
-export async function createEvent(viewer: Viewer, input: NewEvent) {
+/** The active guild of the player; null when there is none. */
+export async function guildOf(userId: string) {
+  const { data, error } = await db()
+    .from("guild_members")
+    .select("guild_id, guilds!inner(status)")
+    .eq("user_id", userId)
+    .eq("status", "active")
+    .eq("guilds.status", "active")
+    .maybeSingle();
+  if (error) throw new Error(`event guild lookup: ${error.message}`);
+  return (data?.guild_id as string | undefined) ?? null;
+}
+
+/** Creates an event (id is null) or changes the viewer's own one. Its time is changed by rescheduling. */
+export async function saveEvent(
+  viewer: Viewer,
+  id: string | null,
+  input: EventInput,
+) {
   if (!viewer.userId || !viewer.canPublish)
     throw new SocialError("event_forbidden");
-  const title = input.title.trim();
-  const start = Date.parse(input.startsAt);
-  const duration = input.endsAt
-    ? (Date.parse(input.endsAt) - start) / 60_000
-    : Math.trunc(input.durationMinutes);
-  if (title.length < 3 || title.length > 120)
-    throw new SocialError("event_invalid");
-  if (input.description.length > 2000 || input.place.length > 120)
-    throw new SocialError("event_invalid");
-  if (!Number.isInteger(duration) || duration < 15 || duration > 1440)
-    throw new SocialError("event_invalid");
-  if (!Number.isFinite(start)) throw new SocialError("event_invalid");
-  if (start <= Date.now()) throw new SocialError("event_past_date");
-  const category: EventCategory = Object.hasOwn(
-    EVENT_CATEGORIES,
-    input.category,
+  const old = id ? await getEvent(viewer, id, false) : null;
+  if (id && old?.organizerId !== viewer.userId)
+    throw new SocialError("event_not_found");
+  const { durationMinutes: duration, seatsLimit: seats } = input;
+  if (
+    input.title.length < 3 ||
+    input.title.length > 120 ||
+    input.description.length > 2000 ||
+    input.rules.length > 1000 ||
+    input.place.length > 120 ||
+    !Number.isInteger(duration) ||
+    duration < 15 ||
+    duration > 1440 ||
+    (seats !== null && (!Number.isInteger(seats) || seats < 1 || seats > 500))
   )
-    ? (input.category as EventCategory)
-    : "other";
-  const seats = input.seatsLimit;
-  if (seats !== null && (!Number.isInteger(seats) || seats < 1 || seats > 500))
     throw new SocialError("event_invalid");
-  if (!(await within(`event:${viewer.userId}`, 3600, 10)))
-    throw new SocialError("post_rate_limited");
+  const start = Date.parse(old?.startsAt ?? input.startsAt);
+  if (!Number.isFinite(start)) throw new SocialError("event_invalid");
+  if (!old && start <= Date.now()) throw new SocialError("event_past_date");
+
   const advanced = calendarEnabled();
-  const visibility =
-    advanced && input.visibility ? input.visibility : "signed_in";
-  if (!VISIBILITIES.has(visibility)) throw new SocialError("event_invalid");
-  let guildId: string | null = null;
-  if (visibility === "guild") {
-    const { data, error } = await db()
-      .from("guild_members")
-      .select("guild_id, guilds!inner(status)")
-      .eq("user_id", viewer.userId)
-      .eq("status", "active")
-      .eq("guilds.status", "active")
-      .maybeSingle();
-    if (error) throw new Error(`event guild lookup: ${error.message}`);
-    if (!data) throw new SocialError("event_invalid");
-    guildId = data.guild_id;
-  }
-  const markerInput = advanced ? input.markerId : "";
-  let markerId: string | null = markerInput || null;
-  if (markerInput && !EVENT_ID.test(markerInput)) {
-    const link = URL.parse(markerInput, "https://mineort.invalid");
-    markerId = link?.pathname === "/map" ? link.searchParams.get("m") : null;
-    if (!markerId) throw new SocialError("event_invalid");
-  }
+  const visibility = (advanced && input.visibility) || "signed_in";
+  if (!Object.hasOwn(EVENT_AUDIENCE, visibility))
+    throw new SocialError("event_invalid");
+  const guild = visibility === "guild" ? await guildOf(viewer.userId) : null;
+  if (visibility === "guild" && !guild) throw new SocialError("event_no_guild");
+  const markerId = (advanced && input.markerId) || null;
   if (
     markerId &&
+    markerId !== old?.markerId &&
     (!EVENT_ID.test(markerId) ||
       !isEnabled("ff_p1c_atlas") ||
       !(await getMarker(await getMarkerViewer(), markerId)))
   )
-    throw new SocialError("event_invalid");
+    throw new SocialError("event_marker_invalid");
+  const projectId = (advanced && input.projectId) || null;
+  if (projectId && !EVENT_ID.test(projectId))
+    throw new SocialError("event_project_forbidden");
+  if (!id && !(await within(`event:${viewer.userId}`, 3600, 10)))
+    throw new SocialError("post_rate_limited");
 
-  const args = {
-    p_user: viewer.userId,
-    p_title: title,
-    p_description: input.description.trim(),
-    p_starts_at: new Date(start).toISOString(),
-    p_duration: duration,
-    p_tz: validZone(input.tz),
-    p_place: input.place.trim(),
-    p_category: category,
-    p_seats: seats,
-    p_visibility: visibility,
-    p_guild: guildId,
-    p_marker: markerId,
-  };
-  const projectUrl =
-    advanced && isEnabled("ff_community_progress") && input.projectId
-      ? URL.parse(input.projectId, "https://mineort.invalid")
-      : null;
-  const projectId = projectUrl
-    ? /^\/social\/projects\/([a-f0-9-]+)$/i.exec(projectUrl.pathname)?.[1]
-    : null;
+  let uploaded: MediaRow[] = [];
+  try {
+    if (input.upload)
+      uploaded = await ingestUploads(viewer.userId, [input.upload], "public");
+    const cover =
+      uploaded[0]?.id ?? (input.dropCover ? null : (old?.coverMediaId ?? null));
+    const saved = (await call("event_save", {
+      p_user: viewer.userId,
+      p_event: id,
+      p_title: input.title,
+      p_description: input.description,
+      p_rules: input.rules,
+      p_starts_at: new Date(start).toISOString(),
+      p_duration: duration,
+      p_tz: validZone(input.tz),
+      p_place: input.place,
+      p_category: Object.hasOwn(EVENT_CATEGORIES, input.category)
+        ? input.category
+        : "other",
+      p_seats: seats,
+      p_visibility: visibility,
+      p_guild: guild,
+      p_marker: markerId,
+      p_project: projectId,
+      p_cover: cover,
+      p_hold_seconds: seatHoldSeconds(),
+    })) as string;
+    if (old?.coverMediaId && old.coverMediaId !== cover)
+      await detachMedia("event", saved, old.coverMediaId);
+    return saved;
+  } catch (e) {
+    await discardUnpublishedMedia(uploaded);
+    throw e;
+  }
+}
+
+export async function saveEventResults(
+  viewer: Viewer,
+  id: string,
+  input: {
+    text: string;
+    winners: { user: string; place: number; note: string }[];
+    uploads: string[];
+  },
+) {
+  if (!viewer.userId || !viewer.canPublish)
+    throw new SocialError("event_forbidden");
+  if (!EVENT_ID.test(id)) throw new SocialError("event_not_found");
   if (
-    advanced &&
-    isEnabled("ff_community_progress") &&
-    input.projectId &&
-    (!projectId || !EVENT_ID.test(projectId))
+    input.text.length > 2000 ||
+    input.winners.length > MAX_WINNERS ||
+    input.winners.some(
+      (w) =>
+        !EVENT_ID.test(w.user) ||
+        !Number.isInteger(w.place) ||
+        w.place < 1 ||
+        w.place > MAX_WINNERS ||
+        w.note.length > 120,
+    )
   )
-    throw new SocialError("event_invalid");
-  const { data, error } = projectId
-    ? await db().rpc("create_raid_event", { ...args, p_project: projectId })
-    : await db().rpc("create_calendar_event", args);
-  if (error?.message === "event_project_forbidden")
-    throw new SocialError(error.message);
-  if (error || !data) throw new Error(`event insert: ${error?.message}`);
-  return data as string;
+    throw new SocialError("event_winner_invalid");
+  if (input.uploads.length > MAX_EVENT_IMAGES)
+    throw new SocialError("too_many_images");
+  let uploaded: MediaRow[] = [];
+  try {
+    if (input.uploads.length)
+      uploaded = await ingestUploads(viewer.userId, input.uploads, "public");
+    await call("event_results_save", {
+      p_user: viewer.userId,
+      p_event: id,
+      p_text: input.text,
+      p_winners: input.winners,
+      p_media: uploaded.map((m) => m.id),
+    });
+  } catch (e) {
+    await discardUnpublishedMedia(uploaded);
+    throw e;
+  }
+}
+
+export async function removeEventImage(
+  viewer: Viewer,
+  id: string,
+  mediaId: string,
+) {
+  const e = await getEvent(viewer, id, false);
+  if (!e || e.organizerId !== viewer.userId || mediaId === e.coverMediaId)
+    throw new SocialError("event_not_found");
+  await detachMedia("event", id, mediaId);
 }
 
 type Row = Record<string, unknown>;
@@ -207,12 +278,9 @@ type Row = Record<string, unknown>;
 async function hydrate(rows: Row[], viewer: Viewer): Promise<EventView[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((r) => r.id as string);
-  const [{ data: signups, error }, { data: orgs }] = await Promise.all([
+  const [{ data: signups, error }, organizers] = await Promise.all([
     db().rpc("event_signup_summary", { p_ids: ids, p_user: viewer.userId }),
-    db()
-      .from("users")
-      .select("id, display_name")
-      .in("id", [...new Set(rows.map((r) => r.organizer_id as string))]),
+    authorsOf([...new Set(rows.map((r) => r.organizer_id as string))]),
   ]);
   if (error) throw new Error(`event attendance: ${error.message}`);
   const attendance = new Map<
@@ -225,12 +293,6 @@ async function hydrate(rows: Row[], viewer: Viewer): Promise<EventView[]> {
       offered_until: string | null;
     }
   >(signups.map((row: { event_id: string }) => [row.event_id, row]));
-  const orgName = new Map(
-    (orgs ?? []).map((o) => [
-      o.id as string,
-      (o.display_name as string | null) ?? "Организатор",
-    ]),
-  );
   const now = Date.now();
   return rows.map((r) => {
     const signup = attendance.get(r.id as string);
@@ -249,7 +311,9 @@ async function hydrate(rows: Row[], viewer: Viewer): Promise<EventView[]> {
       attendees: signup?.attendees ?? 0,
       joined: signup?.joined ?? false,
       organizerId: r.organizer_id as string,
-      organizerName: orgName.get(r.organizer_id as string) ?? "Организатор",
+      organizerName:
+        organizers.get(r.organizer_id as string)?.name ?? "Организатор",
+      organizerNick: organizers.get(r.organizer_id as string)?.nick ?? null,
       organizerTz: r.organizer_tz as string,
       cancelled: r.cancelled_at !== null,
       cancelReason: (r.cancel_reason as string | null) ?? null,
@@ -265,6 +329,10 @@ async function hydrate(rows: Row[], viewer: Viewer): Promise<EventView[]> {
       reserved: signup?.reserved ?? 0,
       waiting: signup?.waiting ?? false,
       offeredUntil: signup?.offered_until ?? null,
+      rules: r.rules as string,
+      coverMediaId: r.cover_media_id as string | null,
+      results: r.results as string,
+      hasResults: r.results_at !== null,
     };
   });
 }
@@ -335,6 +403,91 @@ export async function listUpcoming(viewer: Viewer, limit = 50) {
   if (error) throw new Error(`events: ${error.message}`);
   const all = await hydrate(data ?? [], viewer);
   return all.filter((e) => !e.past).slice(0, limit);
+}
+
+/** The latest events that are over, newest first. */
+export async function listPast(viewer: Viewer, limit: number) {
+  const { data, error } = await eventQuery(viewer, { to: new Date() })
+    .is("cancelled_at", null)
+    .order("starts_at", { ascending: false })
+    .limit(limit + 5);
+  if (error) throw new Error(`past events: ${error.message}`);
+  const all = await hydrate(data ?? [], viewer);
+  return all.filter((e) => e.past).slice(0, limit);
+}
+
+/** The project the players gather for, while it is still open to see. */
+export async function eventProject(e: EventView) {
+  if (!e.projectId || !isEnabled("ff_p1a")) return null;
+  const { data, error } = await db()
+    .from("projects")
+    .select("id, title")
+    .eq("id", e.projectId)
+    .neq("status", "cancelled")
+    .maybeSingle();
+  if (error) throw new Error(`event project: ${error.message}`);
+  return data as { id: string; title: string } | null;
+}
+
+export type EventResults = {
+  winners: {
+    userId: string;
+    place: number;
+    name: string;
+    nick: string | null;
+    note: string;
+  }[];
+  images: string[];
+};
+
+/** Places and pictures of a finished event. The caller has checked that the viewer sees the event. */
+export async function getEventResults(e: EventView): Promise<EventResults> {
+  const [places, pictures] = await Promise.all([
+    db()
+      .from("event_results")
+      .select("user_id, place, note")
+      .eq("event_id", e.id)
+      .order("place")
+      .order("user_id"),
+    db()
+      .from("media_attachments")
+      .select("media_id, media!inner(id)")
+      .eq("target_type", "event")
+      .eq("target_id", e.id)
+      .eq("media.moderation_status", "approved")
+      .is("media.deleted_at", null)
+      .order("position"),
+  ]);
+  if (places.error || pictures.error)
+    throw new Error(
+      `event results: ${(places.error ?? pictures.error)!.message}`,
+    );
+  const names = await authorsOf(places.data.map((r) => r.user_id));
+  return {
+    winners: places.data.map((r) => ({
+      userId: r.user_id,
+      place: r.place,
+      note: r.note,
+      name: names.get(r.user_id)?.name ?? "Игрок",
+      nick: names.get(r.user_id)?.nick ?? null,
+    })),
+    images: pictures.data
+      .map((r) => r.media_id as string)
+      .filter((id) => id !== e.coverMediaId),
+  };
+}
+
+/** Who signed up. For the organizer only: others see just the number. */
+export async function attendeesOf(viewer: Viewer, e: EventView) {
+  if (e.organizerId !== viewer.userId) return [];
+  const { data, error } = await db()
+    .from("event_attendees")
+    .select("user_id")
+    .eq("event_id", e.id)
+    .order("created_at")
+    .limit(500);
+  if (error) throw new Error(`event attendees: ${error.message}`);
+  return [...(await authorsOf(data.map((r) => r.user_id as string))).values()];
 }
 
 export async function nextEvent(viewer: Viewer) {

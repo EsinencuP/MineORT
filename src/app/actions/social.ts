@@ -19,11 +19,14 @@ import {
 import {
   cancelEvent,
   changeEventSignup,
-  createEvent,
+  eventPath,
   joinEvent,
   inviteEventPlayer,
   leaveEvent,
+  removeEventImage,
   rescheduleEvent,
+  saveEvent,
+  saveEventResults,
 } from "@/lib/social/events";
 import { castVote, closePoll, createPoll } from "@/lib/social/polls";
 import { run, str, strs } from "./run";
@@ -233,26 +236,72 @@ export async function closePollAction(formData: FormData) {
   );
 }
 
-export async function createEventAction(formData: FormData) {
+/** Creates an event, or changes the one named by `event_id`. */
+export async function saveEventAction(formData: FormData) {
+  const id = str(formData.get("event_id")) || null;
   return run(
     formData,
-    "/social/calendar",
-    "created",
+    id ? `/social/calendar/${id}/edit` : "/social/calendar/new",
+    id ? "saved" : "created",
     (viewer) =>
-      createEvent(viewer, {
+      saveEvent(viewer, id, {
         title: str(formData.get("title")),
         description: str(formData.get("description")),
+        rules: str(formData.get("rules")),
         startsAt: str(formData.get("starts_at")),
         tz: str(formData.get("tz")),
         durationMinutes: num(formData.get("duration")) ?? 60,
         place: str(formData.get("place")),
         category: str(formData.get("category")),
         seatsLimit: num(formData.get("seats")),
-        endsAt: str(formData.get("ends_at")),
         visibility: str(formData.get("visibility")),
         markerId: str(formData.get("marker_id")),
         projectId: str(formData.get("project_id")),
+        upload: strs(formData, "upload")[0],
+        dropCover: formData.get("drop_cover") === "on",
       }),
+    P1B,
+    eventPath,
+  );
+}
+
+export async function saveEventResultsAction(formData: FormData) {
+  const id = str(formData.get("event_id"));
+  const notes = formData.getAll("winner_note").map(String);
+  const places = formData.getAll("winner_place").map(Number);
+  return run(
+    formData,
+    `/social/calendar/${id}/edit`,
+    "results",
+    (viewer) =>
+      saveEventResults(viewer, id, {
+        text: str(formData.get("results")),
+        // every row is sent; those without a player are empty
+        winners: formData.getAll("winner").flatMap((user, n) =>
+          user
+            ? [
+                {
+                  user: String(user),
+                  place: places[n],
+                  note: (notes[n] ?? "").trim(),
+                },
+              ]
+            : [],
+        ),
+        uploads: strs(formData, "upload"),
+      }),
+    P1B,
+    () => eventPath(id),
+  );
+}
+
+export async function removeEventImageAction(formData: FormData) {
+  const id = str(formData.get("event_id"));
+  return run(
+    formData,
+    `/social/calendar/${id}/edit`,
+    "image_removed",
+    (viewer) => removeEventImage(viewer, id, str(formData.get("media_id"))),
     P1B,
   );
 }

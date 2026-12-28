@@ -1,456 +1,245 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { createEventAction } from "@/app/actions/social";
-import { EventCard } from "@/components/social/event-card";
-import { LocalDateTimeInput } from "@/components/social/local-datetime-input";
-import { PendingButton } from "@/components/social/pending-button";
+import {
+  EventCalendar,
+  type CalendarEvent,
+} from "@/components/events/calendar";
+import { EventTile } from "@/components/events/event-tile";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Notice } from "@/components/ui/notice";
 import { EmptyState, ErrorState } from "@/components/ui/states";
-import { isEnabled, requireFlag } from "@/lib/flags";
+import { requireFlag } from "@/lib/flags";
 import { safely } from "@/lib/safe";
+import { eventState } from "@/lib/social/event-rules";
 import {
   calendarEnabled,
-  EVENT_CATEGORIES,
   listEventsBetween,
+  listPast,
   listUpcoming,
   type EventView,
 } from "@/lib/social/events";
 import { getViewer } from "@/lib/social/viewer";
+import {
+  dayIn,
+  isDay,
+  monthGrid,
+  monthTitle,
+  shiftDays,
+  shiftMonth,
+  weekOf,
+  weekTitle,
+} from "@/lib/site/calendar";
+import { COMMUNITY_TZ } from "@/lib/site/dates";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "События" };
 
-const OK_TEXTS = {
-  created: "Событие создано.",
-  joined: "Вы записаны.",
-  left: "Запись отменена.",
-  rescheduled: "Событие перенесено.",
-  cancelled: "Событие отменено.",
-  waitlist: "Вы в листе ожидания.",
-  confirm: "Место подтверждено.",
-  leave_waitlist: "Вы вышли из очереди.",
+const VIEWS = { month: "Месяц", week: "Неделя", list: "Список" } as const;
+type View = keyof typeof VIEWS;
+
+/** Only what the calendar draws goes to the browser. */
+const forCalendar = (e: EventView): CalendarEvent => ({
+  id: e.id,
+  title: e.title,
+  startsAt: e.startsAt,
+  endsAt: e.endsAt,
+  place: e.place,
+  category: e.category,
+  joined: e.joined,
+  cancelled: e.cancelled,
+  past: e.past,
+  state: eventState(e).text,
+});
+
+const href = (view: View, day?: string) => {
+  const q = new URLSearchParams();
+  if (view !== "month") q.set("view", view);
+  if (day) q.set("d", day);
+  return `/social/calendar${q.size ? `?${q}` : ""}`;
 };
-const COMMUNITY_TZ = "Europe/Chisinau";
-const MONTHS = [
-  "Январь",
-  "Февраль",
-  "Март",
-  "Апрель",
-  "Май",
-  "Июнь",
-  "Июль",
-  "Август",
-  "Сентябрь",
-  "Октябрь",
-  "Ноябрь",
-  "Декабрь",
-];
 
-/** Calendar day of an instant in the community zone, as YYYY-MM-DD. */
-const dayKey = (d: Date) =>
-  new Intl.DateTimeFormat("sv-SE", { timeZone: COMMUNITY_TZ }).format(d);
-
-function parseMonth(raw: unknown): { y: number; m: number } {
-  const now = new Date();
-  const fallback = {
-    y: Number(dayKey(now).slice(0, 4)),
-    m: Number(dayKey(now).slice(5, 7)),
-  };
-  if (typeof raw !== "string") return fallback;
-  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(raw);
-  return match ? { y: Number(match[1]), m: Number(match[2]) } : fallback;
-}
-
-function MonthGrid({
-  y,
-  m,
-  events,
-}: {
-  y: number;
-  m: number;
-  events: EventView[];
-}) {
-  const first = new Date(Date.UTC(y, m - 1, 1));
-  const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const offset = (first.getUTCDay() + 6) % 7; // Monday first
-  const byDay = new Map<string, EventView[]>();
-  for (const e of events) {
-    const k = dayKey(new Date(e.startsAt));
-    byDay.set(k, [...(byDay.get(k) ?? []), e]);
-  }
-  const today = dayKey(new Date());
-  const cells: (number | null)[] = [
-    ...Array<null>(offset).fill(null),
-    ...Array.from({ length: days }, (_, i) => i + 1),
-  ];
-  return (
-    <div
-      className="border-line hidden overflow-hidden rounded-2xl border sm:block"
-      role="grid"
-      aria-label={`${MONTHS[m - 1]} ${y}`}
-    >
-      <div
-        role="row"
-        className="bg-surface grid grid-cols-7 text-center text-xs font-semibold"
-      >
-        {["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"].map((d) => (
-          <div key={d} role="columnheader" className="text-ink-muted py-2">
-            {d}
-          </div>
-        ))}
-      </div>
-      <div className="grid grid-cols-7">
-        {cells.map((day, i) => {
-          const key = day
-            ? `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`
-            : "";
-          const list = day ? (byDay.get(key) ?? []) : [];
-          return (
-            <div
-              key={i}
-              role="gridcell"
-              className={`border-line min-h-24 border-t border-l p-1.5 text-xs first:border-l-0 [&:nth-child(7n+1)]:border-l-0 ${
-                day ? "" : "bg-surface/50"
-              }`}
-            >
-              {day && (
-                <>
-                  <span
-                    className={`inline-flex size-6 items-center justify-center rounded-md font-semibold ${
-                      key === today
-                        ? "bg-brand-600 text-on-brand"
-                        : "text-ink-muted"
-                    }`}
-                  >
-                    {day}
-                  </span>
-                  <ul className="mt-1 flex flex-col gap-1">
-                    {list.slice(0, 3).map((e) => (
-                      <li key={e.id}>
-                        <a
-                          href={`#e-${e.id}`}
-                          className={`bg-brand-50 text-brand-700 block truncate rounded px-1.5 py-0.5 font-medium ${e.cancelled ? "line-through opacity-70" : ""}`}
-                        >
-                          {e.title}
-                        </a>
-                      </li>
-                    ))}
-                    {list.length > 3 && (
-                      <li className="text-ink-muted px-1.5">
-                        ещё {list.length - 3}
-                      </li>
-                    )}
-                  </ul>
-                </>
-              )}
-            </div>
-          );
-        })}
-      </div>
-      <p className="text-ink-muted border-line border-t px-3 py-2 text-xs">
-        Дни в сетке даны по времени сообщества ({COMMUNITY_TZ}); время в
-        карточках — по вашему часовому поясу.
-      </p>
-    </div>
-  );
-}
+const arrow =
+  "hover:bg-well rounded-btn inline-flex size-11 items-center justify-center text-lg";
 
 export default async function CalendarPage({
   searchParams,
 }: PageProps<"/social/calendar">) {
   await requireFlag("ff_p1b_social");
-  const sp = await searchParams;
-  const viewer = await getViewer();
+  const [sp, viewer] = await Promise.all([searchParams, getViewer()]);
   const advanced = calendarEnabled();
-  const month = sp.m !== undefined;
-  const { y, m } = parseMonth(sp.m);
-  const events =
-    !advanced && viewer.cls === "guest"
-      ? []
-      : await safely(
-          "events",
-          () =>
-            month
+  const view: View =
+    sp.view === "week" || sp.view === "list" ? sp.view : "month";
+  const today = dayIn(COMMUNITY_TZ);
+  const day = isDay(sp.d) ? sp.d : today;
+  const board = view !== "list";
+  const days = view === "week" ? weekOf(day) : monthGrid(day);
+
+  const closed = !advanced && viewer.cls === "guest";
+  const data = closed
+    ? null
+    : await safely(
+        "events",
+        async () => {
+          const [shown, upcoming, past] = await Promise.all([
+            // a day more on both sides: the reader's zone can be ahead or behind
+            board
               ? listEventsBetween(
                   viewer,
-                  new Date(Date.UTC(y, m - 1, 1) - 86_400_000),
-                  new Date(Date.UTC(y, m, 1) + 86_400_000),
-                ).then((l) =>
-                  l.filter((e) =>
-                    dayKey(new Date(e.startsAt)).startsWith(
-                      `${y}-${String(m).padStart(2, "0")}`,
-                    ),
-                  ),
+                  new Date(shiftDays(days[0], -1)),
+                  new Date(shiftDays(days.at(-1)!, 2)),
                 )
-              : listUpcoming(viewer),
-          null,
-        );
-  const prev = new Date(Date.UTC(y, m - 2, 1));
-  const next = new Date(Date.UTC(y, m, 1));
-  const ym = (d: Date) =>
-    `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-  const back = month
-    ? `/social/calendar?m=${ym(new Date(Date.UTC(y, m - 1, 1)))}`
-    : "/social/calendar";
-  const tab = (active: boolean) =>
-    `inline-flex min-h-11 items-center rounded-btn px-4 text-sm font-semibold transition-colors ${
-      active
-        ? "bg-brand-600 text-on-brand"
-        : "border-line hover:bg-brand-50 border"
-    }`;
+              : [],
+            view === "week" ? [] : listUpcoming(viewer, board ? 4 : 50),
+            view === "week" ? [] : listPast(viewer, board ? 1 : 12),
+          ]);
+          return { shown: shown.map(forCalendar), upcoming, past };
+        },
+        null,
+      );
+  const step = (n: number) =>
+    href(view, view === "week" ? shiftDays(day, n * 7) : shiftMonth(day, n));
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-8 sm:py-10">
-      <p className="eyebrow">Сообщество</p>
-      <h1 className="mt-2 text-[clamp(1.9rem,5vw,2.8rem)] leading-tight">
-        События
-      </h1>
-      <p className="text-ink-muted mt-2">
-        Стройки, встречи и конкурсы. Время показывается в вашем часовом поясе.
-      </p>
-
-      <nav
-        aria-label="Вид календаря"
-        className="mt-5 flex flex-wrap items-center gap-2"
-      >
-        <Link
-          href="/social/calendar"
-          aria-current={!month ? "page" : undefined}
-          className={tab(!month)}
-        >
-          Список
-        </Link>
-        <Link
-          href={`/social/calendar?m=${ym(new Date(Date.UTC(y, m - 1, 1)))}`}
-          aria-current={month ? "page" : undefined}
-          className={tab(month)}
-        >
-          Месяц
-        </Link>
-        {month && (
-          <span className="ml-auto flex items-center gap-1">
-            <Link
-              href={`/social/calendar?m=${ym(prev)}`}
-              aria-label="Предыдущий месяц"
-              className="hover:bg-brand-50 rounded-btn inline-flex size-11 items-center justify-center"
-            >
-              ←
-            </Link>
-            <span className="min-w-32 text-center font-semibold">
-              {MONTHS[m - 1]} {y}
-            </span>
-            <Link
-              href={`/social/calendar?m=${ym(next)}`}
-              aria-label="Следующий месяц"
-              className="hover:bg-brand-50 rounded-btn inline-flex size-11 items-center justify-center"
-            >
-              →
-            </Link>
-          </span>
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-[clamp(1.5rem,4vw,2.1rem)] leading-tight">
+          События
+        </h1>
+        {viewer.canPublish && (
+          <ButtonLink href="/social/calendar/new">Создать событие</ButtonLink>
         )}
+      </header>
+      <nav aria-label="Вид календаря" className="my-5 flex flex-wrap gap-2">
+        {Object.entries(VIEWS).map(([id, name]) => (
+          <Link
+            key={id}
+            href={href(id as View, isDay(sp.d) ? day : undefined)}
+            aria-current={view === id ? "page" : undefined}
+            className="border-line hover:bg-well aria-[current]:border-brand-500 aria-[current]:bg-ok-bg rounded-btn inline-flex min-h-11 items-center border px-4 font-medium"
+          >
+            {name}
+          </Link>
+        ))}
       </nav>
+      <div className="mb-4 empty:hidden">
+        <Notice error={sp.error} ok={sp.ok} />
+      </div>
 
-      <div className="mt-5 flex flex-col gap-4">
-        <Notice error={sp.error} ok={sp.ok} okTexts={OK_TEXTS} />
-        {advanced && viewer.userId && (
+      {closed ? (
+        <Card className="flex flex-col items-start gap-3">
+          <p>Календарь виден вошедшим игрокам.</p>
+          <ButtonLink href="/login">Войти через Telegram</ButtonLink>
+        </Card>
+      ) : !data ? (
+        <ErrorState
+          title="Не удалось загрузить события"
+          description="Обновите страницу через минуту."
+        />
+      ) : (
+        <div
+          className={
+            view === "month"
+              ? "grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_300px]"
+              : "grid gap-7"
+          }
+        >
+          {board && (
+            <Card className="min-w-0 p-3 sm:p-4">
+              <div className="mb-3 flex items-center gap-1">
+                <Link
+                  href={step(-1)}
+                  aria-label={
+                    view === "week" ? "Предыдущая неделя" : "Предыдущий месяц"
+                  }
+                  className={arrow}
+                >
+                  ←
+                </Link>
+                <h2 className="min-w-0 flex-1 text-center text-lg">
+                  {view === "week" ? weekTitle(day) : monthTitle(day)}
+                </h2>
+                {!days.includes(today) ||
+                (view === "month" && today.slice(0, 7) !== day.slice(0, 7)) ? (
+                  <Link
+                    href={href(view)}
+                    className="hover:bg-well rounded-btn inline-flex min-h-11 items-center px-3"
+                  >
+                    Сегодня
+                  </Link>
+                ) : null}
+                <Link
+                  href={step(1)}
+                  aria-label={
+                    view === "week" ? "Следующая неделя" : "Следующий месяц"
+                  }
+                  className={arrow}
+                >
+                  →
+                </Link>
+              </div>
+              <EventCalendar
+                key={`${view}:${day}`}
+                view={view}
+                day={day}
+                events={data.shown}
+                canCreate={viewer.canPublish}
+              />
+            </Card>
+          )}
+          {view !== "week" && (
+            <div className="grid min-w-0 gap-4">
+              {data.upcoming.length === 0 ? (
+                <EmptyState
+                  title="Впереди событий нет"
+                  description={
+                    viewer.canPublish
+                      ? "Создайте первое: соберите игроков на стройку, поход или конкурс."
+                      : "Как только появятся, они будут здесь."
+                  }
+                />
+              ) : (
+                <section aria-labelledby="ahead">
+                  <h2 id="ahead" className="mb-3 text-lg">
+                    Впереди
+                  </h2>
+                  <ul className={`grid gap-3 ${board ? "" : "sm:grid-cols-2"}`}>
+                    {data.upcoming.map((e) => (
+                      <li key={e.id}>
+                        <EventTile event={e} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {data.past.length > 0 && (
+                <section aria-labelledby="past">
+                  <h2 id="past" className="mb-3 text-lg">
+                    {board ? "Прошло недавно" : "Прошли"}
+                  </h2>
+                  <ul className={`grid gap-3 ${board ? "" : "sm:grid-cols-2"}`}>
+                    {data.past.map((e) => (
+                      <li key={e.id}>
+                        <EventTile event={e} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+      {advanced && viewer.userId && (
+        <p className="mt-6">
           <Link
             href="/dashboard/calendar"
-            className="text-brand-700 text-sm underline"
+            className="text-ink-muted inline-flex min-h-11 items-center underline underline-offset-4"
           >
-            Подписка «Мои события MineOrt»
+            Мои события в календаре телефона
           </Link>
-        )}
-
-        {viewer.canPublish && (
-          <Card>
-            <details>
-              <summary className="text-brand-700 min-h-11 cursor-pointer py-2 font-semibold">
-                ＋ Создать событие
-              </summary>
-              <form
-                action={createEventAction}
-                className="mt-3 flex flex-col gap-4"
-              >
-                <input type="hidden" name="return_to" value={back} />
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="ev-title" className="text-sm font-medium">
-                    Название
-                  </label>
-                  <input
-                    id="ev-title"
-                    name="title"
-                    required
-                    minLength={3}
-                    maxLength={120}
-                    className="bg-paper text-ink border-line min-h-11 rounded-xl border px-3"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="ev-desc" className="text-sm font-medium">
-                    Описание
-                  </label>
-                  <textarea
-                    id="ev-desc"
-                    name="description"
-                    rows={3}
-                    maxLength={2000}
-                    className="bg-paper text-ink border-line rounded-xl border px-3 py-2"
-                  />
-                </div>
-                <LocalDateTimeInput label="Начало" />
-                {advanced && (
-                  <LocalDateTimeInput
-                    label="Окончание"
-                    name="ends_at"
-                    withZone={false}
-                  />
-                )}
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {!advanced && (
-                    <div className="flex flex-col gap-1.5">
-                      <label htmlFor="ev-dur" className="text-sm font-medium">
-                        Длительность, минут
-                      </label>
-                      <input
-                        id="ev-dur"
-                        name="duration"
-                        type="number"
-                        min={15}
-                        max={1440}
-                        defaultValue={60}
-                        className="bg-paper text-ink border-line min-h-11 rounded-xl border px-3"
-                      />
-                    </div>
-                  )}
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor="ev-seats" className="text-sm font-medium">
-                      Лимит мест (необязательно)
-                    </label>
-                    <input
-                      id="ev-seats"
-                      name="seats"
-                      type="number"
-                      min={1}
-                      max={500}
-                      className="bg-paper text-ink border-line min-h-11 rounded-xl border px-3"
-                    />
-                  </div>
-                  {advanced && (
-                    <>
-                      <label className="flex flex-col gap-1.5 text-sm font-medium">
-                        Кто увидит событие
-                        <select
-                          name="visibility"
-                          defaultValue="signed_in"
-                          className="bg-paper text-ink border-line min-h-11 rounded-xl border px-3"
-                        >
-                          <option value="public">Все</option>
-                          <option value="signed_in">Вошедшие игроки</option>
-                          <option value="guild">Моя гильдия</option>
-                          <option value="private">Только я</option>
-                        </select>
-                      </label>
-                      <label className="flex flex-col gap-1.5 text-sm font-medium">
-                        Ссылка на метку атласа
-                        <input
-                          name="marker_id"
-                          placeholder="/map?m=…"
-                          maxLength={500}
-                          className="bg-paper text-ink border-line min-h-11 rounded-xl border px-3"
-                        />
-                      </label>
-                      {isEnabled("ff_community_progress") && (
-                        <label className="flex flex-col gap-1.5 text-sm font-medium">
-                          Ссылка на ваш проект для рейда
-                          <input
-                            name="project_id"
-                            placeholder="/social/projects/…"
-                            maxLength={500}
-                            className="bg-paper text-ink border-line min-h-11 rounded-xl border px-3"
-                          />
-                        </label>
-                      )}
-                    </>
-                  )}
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor="ev-place" className="text-sm font-medium">
-                      Место
-                    </label>
-                    <input
-                      id="ev-place"
-                      name="place"
-                      maxLength={120}
-                      className="bg-paper text-ink border-line min-h-11 rounded-xl border px-3"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor="ev-cat" className="text-sm font-medium">
-                      Категория
-                    </label>
-                    <select
-                      id="ev-cat"
-                      name="category"
-                      className="bg-paper text-ink border-line min-h-11 rounded-xl border px-3"
-                    >
-                      {Object.entries(EVENT_CATEGORIES).map(([id, label]) => (
-                        <option key={id} value={id}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <PendingButton className="self-start" pendingText="Создаём…">
-                  Создать событие
-                </PendingButton>
-              </form>
-            </details>
-          </Card>
-        )}
-
-        {!advanced && viewer.cls === "guest" ? (
-          <div className="border-line bg-surface flex flex-col items-start gap-3 rounded-2xl border p-4 text-sm">
-            <p>Календарь виден вошедшим игрокам.</p>
-            <ButtonLink href="/login" className="min-h-11 px-5 text-sm">
-              Войти через Telegram
-            </ButtonLink>
-          </div>
-        ) : events === null ? (
-          <ErrorState
-            title="Не удалось загрузить события"
-            description="Обновите страницу через минуту."
-          />
-        ) : (
-          <>
-            {month && <MonthGrid y={y} m={m} events={events} />}
-            {events.length === 0 ? (
-              <EmptyState
-                title={month ? "В этом месяце событий нет" : "Событий пока нет"}
-                description={
-                  viewer.canPublish
-                    ? "Создайте первое."
-                    : "Как только появятся, они будут здесь."
-                }
-              />
-            ) : (
-              <ol className="flex flex-col gap-4">
-                {events.map((e) => (
-                  <li key={e.id}>
-                    <EventCard
-                      event={e}
-                      viewer={viewer}
-                      back={back}
-                      advanced={advanced}
-                    />
-                  </li>
-                ))}
-              </ol>
-            )}
-          </>
-        )}
-      </div>
+        </p>
+      )}
     </div>
   );
 }

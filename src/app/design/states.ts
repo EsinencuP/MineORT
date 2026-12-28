@@ -139,6 +139,15 @@ export const SCREENS = [
         title: "Проект организатора",
         note: "Вклад ждёт подтверждения",
       },
+      { id: "events", title: "События", note: "Месяц и ближайшие события" },
+      { id: "events-week", title: "События", note: "Неделя" },
+      { id: "event", title: "Событие", note: "Регистрация открыта" },
+      {
+        id: "event-joined",
+        title: "Событие",
+        note: "Вы записаны, черновик организатора",
+      },
+      { id: "event-done", title: "Событие", note: "Итоги" },
     ],
   },
   {

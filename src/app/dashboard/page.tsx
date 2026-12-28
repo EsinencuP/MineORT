@@ -154,7 +154,7 @@ export default async function DashboardPage({
                 participants: event.attendees,
                 joined: event.joined,
                 coverSrc: "/art/house.webp",
-                href: `/social/calendar#e-${event.id}`,
+                href: `/social/calendar/${event.id}`,
               }
             : null
         }

@@ -32,6 +32,11 @@ const STATES: Record<string, string[]> = {
     "build-invited",
     "project",
     "project-owner",
+    "events",
+    "events-week",
+    "event",
+    "event-joined",
+    "event-done",
   ],
   "admin-bridge": ["empty", "full"],
 };

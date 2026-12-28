@@ -1,11 +1,6 @@
 import "server-only";
 import { db } from "@/lib/supabase-admin";
-import {
-  calendarEnabled,
-  getEvent,
-  eventPath,
-  seatHoldSeconds,
-} from "@/lib/social/events";
+import { getEvent, eventPath, seatHoldSeconds } from "@/lib/social/events";
 import type { Viewer } from "@/lib/social/viewer";
 import { isEnabled } from "@/lib/flags";
 import {
@@ -33,6 +28,7 @@ export const notificationLabels: Record<string, string> = {
   event_rescheduled: "Событие перенесено",
   event_cancelled: "Событие отменено",
   event_seat: "Для вас освободилось место",
+  event_results: "Подведены итоги события",
   comment_reply: "Новый ответ или упоминание",
   post_reactions: "Реакции на вашу публикацию",
   build_invited: "Вас назвали соавтором постройки",
@@ -212,9 +208,7 @@ export async function notificationTarget(
     return null;
   return {
     title: event.title,
-    href: calendarEnabled()
-      ? eventPath(event.id)
-      : `/social/calendar#e-${event.id}`,
+    href: eventPath(event.id),
     deadline: notification.kind === "event_seat" ? event.offeredUntil : null,
     scope: `event:${event.id}`,
   };

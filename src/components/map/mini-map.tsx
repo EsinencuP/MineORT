@@ -1,6 +1,7 @@
 import type { Dim } from "@/lib/map/dims";
 import { routeStart } from "@/lib/map/route-geometry";
 import type { TrailPoint } from "@/lib/map/trail-geometry";
+import type { Place } from "@/lib/social/builds";
 
 const REGION = 512;
 /** Half of the piece shown around a point, in blocks. */
@@ -123,14 +124,7 @@ export function PlaceCard({
   back,
   route,
 }: {
-  place: {
-    id: string;
-    name: string;
-    icon: string;
-    dim: Dim;
-    x: number;
-    z: number;
-  } | null;
+  place: Place | null;
   back: string;
   route?: MiniMapProps["route"];
 }) {

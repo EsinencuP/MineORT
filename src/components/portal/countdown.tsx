@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { plural } from "@/lib/site/plural";
 
 /** Wall clock rounded to the minute: a stable snapshot between ticks. */
 const subscribe = (cb: () => void) => {
@@ -27,15 +28,12 @@ export function Countdown({ target }: { target: string }) {
   const h = Math.floor((ms % 86_400_000) / 3_600_000);
   const m = Math.floor((ms % 3_600_000) / 60_000);
   const parts = [
-    d > 0 ? `${d} д` : null,
-    `${h} ч`,
-    d === 0 ? `${m} мин` : null,
+    d > 0 && plural(d, "день", "дня", "дней"),
+    (h > 0 || d === 0) && plural(h, "час", "часа", "часов"),
+    d === 0 && plural(m, "минута", "минуты", "минут"),
   ].filter(Boolean);
   return (
-    <span
-      className="font-pixel text-lg"
-      aria-label={`До начала: ${parts.join(" ")}`}
-    >
+    <span className="font-pixel text-[max(1.125rem,1em)]">
       {parts.join(" ")}
     </span>
   );

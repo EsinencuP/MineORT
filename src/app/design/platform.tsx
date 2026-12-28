@@ -7,10 +7,18 @@ import {
   ProjectView,
   type ProjectViewProps,
 } from "@/components/projects/project-view";
+import { EventCalendar } from "@/components/events/calendar";
+import { EventTile } from "@/components/events/event-tile";
+import { EventView, type EventViewProps } from "@/components/events/event-view";
 import type { ProjectDetail } from "@/lib/projects/store";
+import { eventState } from "@/lib/social/event-rules";
+import type { EventView as Event } from "@/lib/social/events";
+import { dayIn } from "@/lib/site/calendar";
+import { COMMUNITY_TZ } from "@/lib/site/dates";
 import type { StageStatus } from "@/lib/projects/work";
 import { DEFAULT_PRIVACY } from "@/lib/community/privacy";
 import type { Profile } from "@/lib/community/profile";
+import { Card } from "@/components/ui/card";
 
 // Screens of the platform on demonstration data: the same components as on the real pages.
 
@@ -278,7 +286,171 @@ const project = (over: Partial<ProjectDetail> = {}): ProjectViewProps => ({
   back: "/social/projects",
 });
 
+const at = (days: number, hours: number) => {
+  const d = new Date(Date.now() + days * 86_400_000);
+  d.setUTCHours(hours, 0, 0, 0);
+  return d;
+};
+const event = (
+  id: number,
+  title: string,
+  days: number,
+  hour: number,
+  over: Partial<Event> = {},
+): Event => ({
+  id: String(id),
+  title,
+  description:
+    "Прилавки, обмен редкостями и салют в полночь по серверу. Прилавок можно занять заранее: напишите Ari_Fox.",
+  startsAt: at(days, hour).toISOString(),
+  endsAt: at(days, hour + 2).toISOString(),
+  durationMinutes: 120,
+  place: "Рыночная площадь, 50 блоков от спавна",
+  category: "meetup",
+  seatsLimit: 20,
+  attendees: 14,
+  joined: false,
+  organizerId: "demo",
+  organizerName: "Ari_Fox",
+  organizerNick: "Ari_Fox",
+  organizerTz: "UTC",
+  cancelled: false,
+  cancelReason: null,
+  rescheduledFrom: null,
+  past: days < 0,
+  started: days < 0,
+  canManage: false,
+  visibility: "public",
+  markerId: "1",
+  projectId: null,
+  sequence: 0,
+  updatedAt: at(-9, 0).toISOString(),
+  reserved: 0,
+  waiting: false,
+  offeredUntil: null,
+  rules:
+    "На площади не сражаемся.\nПрилавок размером до 5 на 5 блоков.\nПосле ярмарки площадь возвращаем в прежний вид.",
+  coverMediaId: null,
+  results: "",
+  hasResults: false,
+  ...over,
+});
+const events = () => [
+  event(1, "Новогодняя ярмарка", 3, 17),
+  event(2, "Стройка железной дороги", 5, 16, {
+    category: "build",
+    joined: true,
+    seatsLimit: null,
+    attendees: 5,
+  }),
+  event(3, "Поход в вишнёвую рощу", 12, 15, {
+    category: "other",
+    seatsLimit: 8,
+    attendees: 8,
+  }),
+  event(4, "Конкурс маяков", -8, 16, {
+    category: "contest",
+    seatsLimit: null,
+    attendees: 9,
+    hasResults: true,
+  }),
+  event(5, "Вечер загадок", 3, 19, { seatsLimit: null, attendees: 2 }),
+  event(6, "Разбор прилавков", 3, 20, { category: "build", joined: true }),
+  event(7, "Салют", 3, 21, { category: "other" }),
+];
+const calendar = (view: "month" | "week") => (
+  <div
+    className={
+      view === "month"
+        ? "grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_300px]"
+        : ""
+    }
+  >
+    <Card className="min-w-0 p-3 sm:p-4">
+      <EventCalendar
+        view={view}
+        day={dayIn(COMMUNITY_TZ, at(3, 12))}
+        events={events().map((e) => ({ ...e, state: eventState(e).text }))}
+        canCreate
+      />
+    </Card>
+    {view === "month" && (
+      <ul className="grid gap-3">
+        {events()
+          .slice(0, 4)
+          .map((e) => (
+            <li key={e.id}>
+              <EventTile event={e} />
+            </li>
+          ))}
+      </ul>
+    )}
+  </div>
+);
+const eventPage = (e: Event): EventViewProps => ({
+  event: e,
+  viewer: { signedIn: true, canPublish: true, organizer: e.canManage },
+  advanced: true,
+  place: {
+    id: "1",
+    name: "Рыночная площадь",
+    icon: "house",
+    dim: "overworld",
+    x: 50,
+    z: 0,
+  },
+  project: null,
+  results: e.hasResults
+    ? {
+        images: [],
+        winners: [
+          ["SunnyDay", "Прилавок «Пчелиный двор», 9 голосов"],
+          ["Noor_K", "Прилавок «Рыба и море», 7 голосов"],
+          ["Kai_Stone", "Прилавок «Кузница», 5 голосов"],
+        ].map(([nick, note], n) => ({
+          userId: nick,
+          place: n + 1,
+          name: nick,
+          nick,
+          note,
+        })),
+      }
+    : null,
+  back: "/social/calendar",
+});
+
 export const platformScreens: Record<string, () => React.ReactNode> = {
+  events: () => calendar("month"),
+  "events-week": () => calendar("week"),
+  event: () => (
+    <EventView
+      {...eventPage(event(1, "Новогодняя ярмарка на спавне", 3, 17))}
+    />
+  ),
+  "event-joined": () => (
+    <EventView
+      {...eventPage(
+        event(1, "Новогодняя ярмарка на спавне", 3, 17, {
+          joined: true,
+          attendees: 15,
+          canManage: true,
+          visibility: "private",
+        }),
+      )}
+    />
+  ),
+  "event-done": () => (
+    <EventView
+      {...eventPage(
+        event(1, "Новогодняя ярмарка на спавне", -3, 17, {
+          joined: true,
+          attendees: 17,
+          hasResults: true,
+          results: "Пришли 17 человек, обменялись 40 раз.",
+        }),
+      )}
+    />
+  ),
   profile: () => <ProfileView profile={open()} works={works} shots={[]} />,
   "profile-closed": () => (
     <ProfileView profile={closed()} works={[]} shots={[]} />
