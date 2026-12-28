@@ -1,9 +1,11 @@
 // Live players for the map: a private Realtime connection, opened with a token the site signs.
 // Plain TypeScript, no React: the map view owns the lifecycle and just starts and stops it.
 
+import type { Dim } from "@/lib/map/dims";
+
 export type Dot = {
   name: string;
-  dim: "overworld" | "nether";
+  dim: Dim;
   /** where the dot is drawn, eased towards the target */
   x: number;
   z: number;
@@ -21,7 +23,7 @@ export type FeedState =
 
 type Wire = {
   n: string;
-  d: "overworld" | "nether";
+  d: Dim;
   x: number;
   z: number;
   y?: number;
@@ -31,12 +33,15 @@ type Wire = {
 const WATCH_MS = 30_000;
 const GONE_MS = 30_000;
 const TOKEN_MARGIN_S = 90;
+/** pauses between attempts while the site does not answer */
+const RETRY_MS = [5_000, 10_000, 20_000, 40_000, 60_000];
 
 export class PlayerFeed {
   readonly dots = new Map<string, Dot>();
   /** true when the token opens the staff channel: staff see exact coordinates */
   staff = false;
   private stopped = false;
+  private failures = 0;
   private timers = new Set<ReturnType<typeof setTimeout>>();
   private cleanup: (() => void)[] = [];
 
@@ -45,7 +50,7 @@ export class PlayerFeed {
     private readonly onChange: () => void,
   ) {}
 
-  /** Asks for a token and joins the channels it opens. A guest gets no feed. */
+  /** Asks for a token and joins the channels it opens; keeps trying while the site is away. */
   async start() {
     try {
       const res = await fetch("/api/map/realtime-token", {
@@ -53,7 +58,7 @@ export class PlayerFeed {
       });
       if (res.status === 401) return this.onState("guest");
       if (res.status === 403) return this.onState("nonmember");
-      if (!res.ok) return this.onState("offline");
+      if (!res.ok) throw new Error(String(res.status));
       const first = (await res.json()) as {
         token: string;
         expiresAt: number;
@@ -67,6 +72,7 @@ export class PlayerFeed {
 
       const { createClient } = await import("@supabase/supabase-js");
       if (this.stopped) return;
+      this.failures = 0;
       const client = createClient(url, key, {
         auth: { persistSession: false, autoRefreshToken: false },
       });
@@ -102,15 +108,30 @@ export class PlayerFeed {
       this.refreshToken(client, first.expiresAt);
       this.every(5000, () => this.expire());
     } catch {
-      if (!this.stopped) this.onState("offline");
+      this.restart();
     }
   }
 
   stop() {
     this.stopped = true;
+    this.disconnect();
+  }
+
+  private disconnect() {
     for (const t of this.timers) clearTimeout(t);
     this.timers.clear();
     for (const c of this.cleanup.splice(0)) c();
+  }
+
+  private restart() {
+    if (this.stopped) return;
+    this.disconnect();
+    this.onState("offline");
+    this.later(this.pause(), () => this.start());
+  }
+
+  private pause() {
+    return RETRY_MS[Math.min(this.failures++, RETRY_MS.length - 1)];
   }
 
   /** Moves every dot a step towards where it is heard to be; true while any is still moving. */
@@ -194,15 +215,15 @@ export class PlayerFeed {
     if (changed) this.onChange();
   }
 
-  /** Gets a new token before the old one ends, so the channels stay open. */
+  /**
+   * Gets a new token before the old one ends, so the channels stay open. A failed attempt is
+   * repeated while the old token is good; after that the connection starts over.
+   */
   private refreshToken(
     client: { realtime: { setAuth: (t: string) => Promise<void> } },
     expiresAt: number,
+    wait = Math.max(15_000, (expiresAt - TOKEN_MARGIN_S) * 1000 - Date.now()),
   ) {
-    const wait = Math.max(
-      15_000,
-      (expiresAt - TOKEN_MARGIN_S) * 1000 - Date.now(),
-    );
     this.later(wait, async () => {
       try {
         const res = await fetch("/api/map/realtime-token", {
@@ -211,9 +232,14 @@ export class PlayerFeed {
         if (!res.ok) throw new Error(String(res.status));
         const next = (await res.json()) as { token: string; expiresAt: number };
         await client.realtime.setAuth(next.token);
+        this.failures = 0;
         this.refreshToken(client, next.expiresAt);
       } catch {
-        if (!this.stopped) this.onState("offline");
+        if (this.stopped) return;
+        const pause = this.pause();
+        if (Date.now() + pause < expiresAt * 1000)
+          this.refreshToken(client, expiresAt, pause);
+        else this.restart();
       }
     });
   }

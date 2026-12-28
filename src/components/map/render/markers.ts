@@ -3,6 +3,7 @@
 // label below once the zoom is 1.5 or more. A recoloured icon is its grey copy multiplied by the ink.
 
 import { worldToScreen, type Camera, type Viewport } from "../camera";
+import type { Dim } from "@/lib/map/dims";
 import type { Vertex } from "@/lib/map/polygon";
 import type { MarkerKind } from "@/lib/map/marker-rules";
 import type { TrailPoint } from "@/lib/map/trail-geometry";
@@ -13,7 +14,7 @@ export type MapMarker = {
   bookmarked?: boolean;
   id: string;
   kind: MarkerKind;
-  dim: "overworld" | "nether";
+  dim: Dim;
   x: number;
   z: number;
   y?: number | null;

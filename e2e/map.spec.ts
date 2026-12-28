@@ -536,10 +536,49 @@ test.describe("map with the atlas flag on", () => {
   }) => {
     expect((await request.get("/api/map/realtime-token")).status()).toBe(401);
     expect((await request.post("/api/map/watch")).status()).toBe(401);
+    const asked: string[] = [];
+    page.on("request", (r) => asked.push(new URL(r.url()).pathname));
     await page.goto("/map");
     await expect(
       page.getByRole("link", { name: "Войдите, чтобы видеть игроков" }),
     ).toBeVisible();
+    expect(asked).not.toContain("/api/map/realtime-token");
+  });
+
+  test("an unchanged list is not sent again and the map says it is a demo", async ({
+    page,
+  }) => {
+    test.skip(process.env.E2E_MAP_FIXTURE !== "1", "uses a fixed answer");
+    const tags: (string | null)[] = [];
+    await page.route("**/api/map/regions?*", async (route) => {
+      const params = new URL(route.request().url()).searchParams;
+      if (params.has("anchor"))
+        return route.fulfill({
+          json: { regions: [], anchor: { rx: 0, rz: 0 }, demo: true },
+        });
+      const known = await route.request().headerValue("if-none-match");
+      tags.push(known);
+      return known === '"a"'
+        ? route.fulfill({ status: 304, headers: { etag: '"a"' } })
+        : route.fulfill({
+            headers: { etag: '"a"' },
+            json: { regions: [{ rx: 0, rz: 0, version: 1 }] },
+          });
+    });
+    await page.clock.install();
+    await page.goto("/map");
+    await expect(page.getByText(/Демо-карта/)).toBeVisible();
+    await expect.poll(() => tags.length).toBeGreaterThan(0);
+    await page.clock.runFor(31_000);
+    await expect.poll(() => tags.at(-1)).toBe('"a"');
+    await expect(page.getByText("Не удалось загрузить карту.")).toHaveCount(0);
+  });
+
+  test("the End can be chosen", async ({ page }) => {
+    await page.goto("/map");
+    await page.getByRole("button", { name: "Измерения" }).click();
+    await page.getByRole("button", { name: "Энд" }).click();
+    await expect(page.getByText(/·\s+Энд/)).toBeVisible();
   });
 
   test("the map API refuses malformed requests", async ({ request }) => {

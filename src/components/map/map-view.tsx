@@ -3,18 +3,14 @@
 // The full-screen map, laid out and drawn like the map screen of AtlasMap by erkinpaw (MIT,
 // https://github.com/erkinpaw/atlasmap, MapScreen.java and MapView.java). Every size is in the mod's
 // GUI pixels; `g` is one GUI pixel on screen. Copyright (c) 2026 erkinpaw for the ported design.
+// This file joins the parts: tiles.ts loads the world, render/ paints it, use-markers.ts and
+// area-editor.tsx hold the markers, sketch.ts the drawings, players.ts the live positions.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { DIM_NAMES, type Dim } from "@/lib/map/dims";
+import type { TrailHistory } from "@/lib/map/trail-geometry";
 import "./atlas.css";
-import { IconButton, Panel, TB } from "./atlas-ui";
-import {
-  DIM_NAMES,
-  DimsMenu,
-  DRAW_BAR_W,
-  DrawBar,
-  SettingsDialog,
-  StatusBar,
-} from "./panels";
+import { AreaEditorPanel, useAreaEditor } from "./area-editor";
 import {
   DEFAULT_THEME,
   themeById,
@@ -22,30 +18,16 @@ import {
   toolIcon,
   type AtlasTheme,
 } from "./atlas-theme";
+import { Panel, TB } from "./atlas-ui";
 import {
   panBy,
   REGION_BLOCKS,
   screenToWorld,
-  visibleRegions,
-  worldToScreen,
   zoomAt,
   type Camera,
   type Viewport,
 } from "./camera";
-import {
-  dashedLine,
-  distanceTo,
-  drawLabel,
-  drawStroke,
-  fmtDistance,
-  loadStrokes,
-  PALETTE,
-  RED,
-  saveStrokes,
-  WIDTHS,
-  type DrawTool,
-  type Stroke,
-} from "./drawing";
+import { PALETTE, WIDTHS, type DrawTool } from "./drawing";
 import {
   ColorPicker,
   IconPicker,
@@ -55,10 +37,19 @@ import {
   ReportDialog,
   SORTS,
   sortMarkers,
-  type Draft,
   type SortId,
 } from "./markers";
+import { ConfirmDialog, MapNotes, type MapStatus } from "./notes";
+import {
+  DimsMenu,
+  DRAW_BAR_W,
+  DrawBar,
+  SettingsDialog,
+  StatusBar,
+  type MapPrefs,
+} from "./panels";
 import { PlayerFeed, type FeedState } from "./players";
+import { Ground } from "./render/ground";
 import {
   drawBoundary,
   drawMarkerPath,
@@ -67,14 +58,14 @@ import {
   type MapMarker,
 } from "./render/markers";
 import { drawPlayers } from "./render/players";
+import { drawRuler, rulerText } from "./render/ruler";
 import { TrailLayer } from "./render/trails";
-import { MAX_VERTICES, validPolygon, type Vertex } from "@/lib/map/polygon";
-import type { TrailHistory } from "@/lib/map/trail-geometry";
+import { Sketch, type View } from "./sketch";
+import { TileStore } from "./tiles";
+import { MapToolbar, toolbarItems, type Action } from "./toolbar";
+import { useMarkers } from "./use-markers";
+import { whileVisible } from "./while-visible";
 
-type Dim = "overworld" | "nether";
-type Ref = { rx: number; rz: number; version: number };
-type Loaded = { version: number; img: HTMLImageElement; used: number };
-type Status = "loading" | "empty" | "ready" | "error";
 type Overlay =
   | "none"
   | "dims"
@@ -84,31 +75,16 @@ type Overlay =
   | "colors"
   | "report"
   | "delete-marker";
-type Me = {
-  signedIn: boolean;
-  canCreate: boolean;
-  canLabel: boolean;
-  canModerate: boolean;
-  inGuild: boolean;
-};
 type Tool = "none" | "ruler" | "draw" | "marker";
 
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 16;
 const REFRESH_MS = 30_000;
 const TRAILS_REFRESH_MS = 15_000;
-const MAX_TILES = 48;
-const AREA_CLOSE_RADIUS = 8;
+/** a hidden tab keeps the live positions this long, so a short look elsewhere costs nothing */
+const FEED_HIDDEN_MS = 60_000;
 const THEME_KEY = "mineort.map.theme";
 const PREFS_KEY = "mineort.map.prefs";
-const HIDDEN_KEY = "mineort.map.hiddenMarkers";
-const NO_ONE: Me = {
-  signedIn: false,
-  canCreate: false,
-  canLabel: false,
-  canModerate: false,
-  inGuild: false,
-};
 const NICE = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
 
 /** Minecraft's GUI scale for this window: 3 on a large screen, 2 on a usual one, 1.5 on a phone. */
@@ -116,6 +92,15 @@ const guiScale = (w: number, h: number) =>
   w >= 1600 && h >= 900 ? 3 : w >= 640 ? 2 : 1.5;
 
 const px = (n: number) => `${n}px`;
+
+/** Keeps a choice in this browser. Storage can be blocked: then it lasts until the page closes. */
+function remember(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* see above */
+  }
+}
 
 /** An invisible button over an area label, so the label can be focused and clicked. */
 function AreaTarget({
@@ -154,19 +139,11 @@ export function MapView({
   const cam = useRef<Camera>({ x: 256, z: 256, scale: 4 });
   const size = useRef<Viewport>({ width: 800, height: 500 });
   const gRef = useRef(2);
-  const tiles = useRef(new Map<string, Loaded>());
-  const pending = useRef(new Set<string>());
-  const index = useRef<Ref[]>([]);
-  const indexKey = useRef("");
-  const indexRequest = useRef<AbortController | null>(null);
-  const anchor = useRef<{ dim: Dim; rx: number; rz: number } | null>(null);
-  const bg = useRef<HTMLImageElement | null>(null);
+  const tiles = useRef(new TileStore());
+  const ground = useRef(new Ground());
+  const sketch = useRef(new Sketch());
   // read once per theme or resize, not on every frame: getComputedStyle forces a style pass
   const fontFamily = useRef("sans-serif");
-  const bgPattern = useRef<{
-    img: HTMLImageElement;
-    pattern: CanvasPattern;
-  } | null>(null);
   // the staff cursor readout is written straight into the DOM, so moving the mouse re-renders nothing
   const cursorText = useRef<HTMLSpanElement>(null);
   const arrow = useRef<HTMLImageElement | null>(null);
@@ -184,266 +161,107 @@ export function MapView({
   const [g, setG] = useState(2);
   const [width, setWidth] = useState(800);
   const [dim, setDim] = useState<Dim>("overworld");
-  const [status, setStatus] = useState<Status>("loading");
-  const [markersUnavailable, setMarkersUnavailable] = useState(false);
+  const [demo, setDemo] = useState(false);
+  const [status, setStatus] = useState<MapStatus>("loading");
   const [overlay, setOverlay] = useState<Overlay>("none");
   const [theme, setTheme] = useState<AtlasTheme>(DEFAULT_THEME);
   const [tool, setToolState] = useState<Tool>("none");
   const [drawTool, setDrawTool] = useState<DrawTool>("pen");
   const [colorIdx, setColorIdx] = useState(20);
   const [widthIdx, setWidthIdx] = useState(1);
-  const [prefs, setPrefs] = useState({
+  const [prefs, setPrefs] = useState<MapPrefs>({
     players: true,
     drawings: true,
     markers: true,
   });
   const [scaleInfo, setScaleInfo] = useState({ px: 40, blocks: 20 });
-  const [rulerText, setRulerText] = useState<string[]>([]);
+  const [measured, setMeasured] = useState("");
+  const [listOpen, setListOpen] = useState(false);
+  const [sort, setSort] = useState<SortId>("name");
+  const [query, setQuery] = useState("");
+  const [colorFor, setColorFor] = useState<string | null>(null);
+  // the middle of the view, for distances in the marker list; kept in state so the list re-renders
+  const [viewMid, setViewMid] = useState<[number, number]>([0, 0]);
 
+  // the same choices for the painter and the pointer handlers, which work outside of React
   const dimRef = useRef<Dim>("overworld");
   const themeRef = useRef<AtlasTheme>(DEFAULT_THEME);
   const prefsRef = useRef(prefs);
   const toolRef = useRef<Tool>("none");
-  const drawRef = useRef({
-    tool: "pen" as DrawTool,
-    color: PALETTE[20],
-    width: 2,
-  });
-  const strokes = useRef(new Map<string, Stroke[]>());
-  const current = useRef<Stroke | null>(null);
-  const erased = useRef<Stroke[] | null>(null);
-  const undo = useRef<(() => void)[]>([]);
   const ruler = useRef<[number, number][]>([]);
   const mouse = useRef<[number, number] | null>(null);
-
-  // markers
-  const [markers, setMarkersState] = useState<MapMarker[]>([]);
-  const markersRevision = useRef(0);
-  const [me, setMe] = useState<Me>(NO_ONE);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [panel, setPanel] = useState<"none" | "view" | "edit">("none");
-  const [draft, setDraftState] = useState<Draft | null>(null);
-  const [areaEdit, setAreaEdit] = useState(false);
-  const [areaPoints, setAreaPoints] = useState<Vertex[]>([]);
-  const [areaError, setAreaError] = useState("");
-  const [movingVertex, setMovingVertex] = useState<number | null>(null);
-  const areaEditRef = useRef(false);
-  const areaPointsRef = useRef<Vertex[]>([]);
-  const [areaHistory, setAreaHistory] = useState<Vertex[][]>([]);
+  // the area label under the keyboard focus, the mouse and the last touch
   const focusedArea = useRef<string | null>(null);
+  const hoveredRef = useRef<string | null>(null);
   const touchedArea = useRef<string | null>(null);
   const labelTargets = useRef(new Map<string, HTMLButtonElement>());
 
-  const [listOpen, setListOpen] = useState(false);
-  const [sort, setSort] = useState<SortId>("name");
-  const [query, setQuery] = useState("");
-  const [hidden, setHiddenState] = useState<Set<string>>(new Set());
-  const [busy, setBusy] = useState(false);
-  const [markerError, setMarkerError] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-  const [colorFor, setColorFor] = useState<string | null>(null);
-  const markersRef = useRef<MapMarker[]>([]);
-  const selectedRef = useRef<string | null>(null);
-  const hoveredRef = useRef<string | null>(null);
-  const hiddenRef = useRef<Set<string>>(new Set());
-  const draftRef = useRef<Draft | null>(null);
-  const longPress = useRef<ReturnType<typeof setTimeout> | undefined>(
-    undefined,
-  );
-  const requestPaintRef = useRef<() => void>(() => {});
-  // the middle of the view, for distances in the marker list; kept in state so the list re-renders
-  const [viewMid, setViewMid] = useState<[number, number]>([0, 0]);
+  const view = (): View => ({
+    camera: cam.current,
+    viewport: size.current,
+    g: gRef.current,
+  });
 
-  const strokesOf = useCallback((d: Dim) => {
-    let list = strokes.current.get(d);
-    if (!list) {
-      list = loadStrokes(d);
-      strokes.current.set(d, list);
-    }
-    return list;
+  // painting is asked for from everywhere, also by the parts the painter itself reads
+  const paintRef = useRef<() => void>(() => {});
+  const requestPaint = useCallback(() => {
+    if (queued.current) return;
+    queued.current = true;
+    requestAnimationFrame(() => {
+      queued.current = false;
+      paintRef.current();
+    });
   }, []);
 
-  const paint = useCallback(() => {
-    queued.current = false;
-    const el = canvas.current;
-    if (!el) return;
-    const ctx = el.getContext("2d")!;
+  const markers = useMarkers(requestPaint);
+  const { live: liveMarkers, me, draft, panel } = markers;
+  const area = useAreaEditor(requestPaint, (boundary) => {
+    const d = liveMarkers.current.draft;
+    if (d) markers.setDraft({ ...d, boundary });
+  });
+  const { outline, ...areaState } = area;
+
+  const isShown = (m: MapMarker) =>
+    m.dim === dimRef.current &&
+    (m.id === liveMarkers.current.selected ||
+      (prefsRef.current.markers && !liveMarkers.current.hidden.has(m.id)));
+
+  const paint = () => {
+    const ctx = canvas.current?.getContext("2d");
+    if (!ctx) return;
     const dpr = window.devicePixelRatio || 1;
-    const { width: w, height: h } = size.current;
-    const c = cam.current;
+    const v = view();
+    const { camera: c, viewport, g: gp } = v;
     const t = themeRef.current;
-    const gp = gRef.current;
-    const zoom = c.scale / gp;
+    const here = dimRef.current;
+    const shows = prefsRef.current;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.imageSmoothingEnabled = false;
+    ground.current.draw(ctx, v, dpr, t, tiles.current);
 
-    // MapView.drawBackground: the theme's sheet, one texel per GUI pixel, moving with the map
-    if (bg.current?.complete && bg.current.naturalWidth) {
-      if (bgPattern.current?.img !== bg.current)
-        bgPattern.current = {
-          img: bg.current,
-          pattern: ctx.createPattern(bg.current, "repeat")!,
-        };
-      const pattern = bgPattern.current.pattern;
-      pattern.setTransform(
-        new DOMMatrix().translate(-c.x * c.scale, -c.z * c.scale).scale(gp),
-      );
-      ctx.fillStyle = pattern;
-    } else {
-      ctx.fillStyle = t.cream;
-    }
-    ctx.fillRect(0, 0, w, h);
+    if (shows.players && trails.current?.dim === here)
+      trails.current.draw(ctx, c, viewport, { own: t.accent, peer: t.ink });
 
-    // MapView.drawTiles: one pixel per block, sharp when a block is a pixel or more on screen and
-    // averaged when it is smaller, so a far view stays calm instead of shimmering
-    const smooth = c.scale * dpr < 1;
-    ctx.imageSmoothingEnabled = smooth;
-    ctx.imageSmoothingQuality = "high";
-    const now = Date.now();
-    for (const { rx, rz } of visibleRegions(c, size.current)) {
-      const tile = tiles.current.get(`${dimRef.current}:${rx}:${rz}`);
-      if (!tile) continue;
-      tile.used = now;
-      const [sx, sz] = worldToScreen(
-        c,
-        size.current,
-        rx * REGION_BLOCKS,
-        rz * REGION_BLOCKS,
-      );
-      const snap = (v: number) => Math.round(v * dpr) / dpr;
-      const x0 = snap(sx);
-      const z0 = snap(sz);
-      const side = REGION_BLOCKS * c.scale;
-      ctx.drawImage(
-        tile.img,
-        x0,
-        z0,
-        snap(sx + side) - x0,
-        snap(sz + side) - z0,
-      );
-    }
-    ctx.imageSmoothingEnabled = false;
-
-    // MapView.drawGrid: a faint chunk grid from zoom 3
-    if (zoom >= 3) {
-      ctx.fillStyle = t.ink + (zoom >= 6 ? "22" : "16");
-      const [wx0, wz0] = screenToWorld(c, size.current, 0, 0);
-      const [wx1, wz1] = screenToWorld(c, size.current, w, h);
-      for (let bx = Math.floor(wx0 / 16) * 16; bx < wx1; bx += 16) {
-        const p = Math.round(worldToScreen(c, size.current, bx, 0)[0]);
-        ctx.fillRect(p, 0, gp, h);
-      }
-      for (let bz = Math.floor(wz0 / 16) * 16; bz < wz1; bz += 16) {
-        const p = Math.round(worldToScreen(c, size.current, 0, bz)[1]);
-        ctx.fillRect(0, p, w, gp);
-      }
-    }
-
-    // MapScreen.vignette: ten bands of two GUI pixels on each edge
-    for (let i = 0; i < 10; i++) {
-      const a = ((10 - i) * 7) / 255;
-      ctx.fillStyle = `${t.vignette}${Math.round(a * 255)
-        .toString(16)
-        .padStart(2, "0")}`;
-      const b = 2 * gp;
-      ctx.fillRect(0, i * b, w, b);
-      ctx.fillRect(0, h - i * b - b, w, b);
-      ctx.fillRect(i * b, 0, b, h);
-      ctx.fillRect(w - i * b - b, 0, b, h);
-    }
-
-    if (prefsRef.current.players && trails.current?.dim === dimRef.current)
-      trails.current.draw(ctx, c, size.current, {
-        own: t.accent,
-        peer: t.ink,
-      });
-
-    const tl = toolRef.current;
-    if (prefsRef.current.drawings || tl === "draw") {
-      for (const s of strokesOf(dimRef.current))
-        drawStroke(ctx, c, size.current, s, gp);
-    }
-    if (current.current) drawStroke(ctx, c, size.current, current.current, gp);
-    if (tl === "draw" && drawRef.current.tool === "eraser" && mouse.current) {
-      ctx.strokeStyle = RED;
-      ctx.lineWidth = gp;
-      const [mx, my] = mouse.current;
-      ctx.strokeRect(
-        mx - 6 * gp + gp / 2,
-        my - 6 * gp + gp / 2,
-        11 * gp,
-        11 * gp,
-      );
-    }
+    const using = toolRef.current;
+    sketch.current.draw(ctx, here, v, shows.drawings || using === "draw");
+    if (using === "draw" && sketch.current.tool === "eraser" && mouse.current)
+      sketch.current.drawEraser(ctx, gp, ...mouse.current);
 
     ctx.font = `${10.5 * gp}px ${fontFamily.current}`;
-    const colors = { cream: t.cream, ink: t.ink };
-
-    // MapScreen.drawRuler
-    const pts = ruler.current;
-    if (pts.length) {
-      const sp = pts.map((p) => worldToScreen(c, size.current, p[0], p[1]));
-      for (let i = 0; i + 1 < sp.length; i++)
-        dashedLine(ctx, sp[i], sp[i + 1], 2 * gp, RED, 5 * gp);
-      const live = tl === "ruler" && mouse.current;
-      if (live)
-        dashedLine(
-          ctx,
-          sp[sp.length - 1],
-          mouse.current!,
-          1.5 * gp,
-          RED + "b0",
-          4 * gp,
-        );
-      for (const [x, y] of sp) {
-        ctx.fillStyle = t.ink;
-        ctx.fillRect(x - 3.5 * gp, y - 3.5 * gp, 7 * gp, 7 * gp);
-        ctx.fillStyle = t.accentLight;
-        ctx.fillRect(x - 2 * gp, y - 2 * gp, 4 * gp, 4 * gp);
-      }
-      for (let i = 0; i + 1 < pts.length; i++) {
-        const d = Math.hypot(
-          pts[i + 1][0] - pts[i][0],
-          pts[i + 1][1] - pts[i][1],
-        );
-        drawLabel(
-          ctx,
-          `${fmtDistance(d)} бл.`,
-          (sp[i][0] + sp[i + 1][0]) / 2,
-          (sp[i][1] + sp[i + 1][1]) / 2,
-          gp,
-          colors,
-        );
-      }
-      if (live) {
-        const [mx, my] = mouse.current!;
-        const [wx, wz] = screenToWorld(c, size.current, mx, my);
-        const last = pts[pts.length - 1];
-        drawLabel(
-          ctx,
-          fmtDistance(Math.hypot(wx - last[0], wz - last[1])),
-          mx + 12 * gp,
-          my + 10 * gp,
-          gp,
-          colors,
-        );
-      }
-    }
+    drawRuler(
+      ctx,
+      v,
+      ruler.current,
+      using === "ruler" ? mouse.current : null,
+      t,
+    );
 
     // MapView.drawMarkers: the markers of this dimension that are not hidden; the selected one always
-    const sel = selectedRef.current;
-    const d0 = draftRef.current;
-    const shown = markersRef.current.filter(
-      (m) =>
-        m.dim === dimRef.current &&
-        m.id !== d0?.id &&
-        (m.id === sel ||
-          (prefsRef.current.markers && !hiddenRef.current.has(m.id))),
-    );
-    if (d0 && d0.dim === dimRef.current)
+    const { list, selected, draft: edited } = liveMarkers.current;
+    const shown = list.filter((m) => m.id !== edited?.id && isShown(m));
+    if (edited?.dim === here)
       shown.push({
-        ...d0,
-        id: d0.id ?? "draft",
+        ...edited,
+        id: edited.id ?? "draft",
         status: "approved",
         author: "",
         mine: true,
@@ -454,35 +272,19 @@ export function MapView({
     const activeArea =
       focusedArea.current ?? hoveredRef.current ?? touchedArea.current;
     const boundary =
-      (d0?.dim === dimRef.current ? d0.boundary : null) ??
+      (edited?.dim === here ? edited.boundary : null) ??
       shown.find((m) => m.id === activeArea)?.boundary ??
-      shown.find((m) => m.id === sel)?.boundary;
-    if (boundary && !areaEditRef.current)
-      drawBoundary(ctx, c, size.current, boundary, t.accent, true);
-    if (areaEditRef.current)
-      drawBoundary(
-        ctx,
-        c,
-        size.current,
-        areaPointsRef.current,
-        t.accent,
-        false,
-        true,
-      );
-    for (const marker of shown) {
-      if (marker.geometry)
-        drawMarkerPath(
-          ctx,
-          c,
-          size.current,
-          marker.geometry,
-          marker.color ?? t.accent,
-        );
-    }
-    drawMarkers(ctx, c, size.current, shown, {
+      shown.find((m) => m.id === selected)?.boundary;
+    if (outline.current)
+      drawBoundary(ctx, c, viewport, outline.current, t.accent, false, true);
+    else if (boundary) drawBoundary(ctx, c, viewport, boundary, t.accent, true);
+    for (const m of shown)
+      if (m.geometry)
+        drawMarkerPath(ctx, c, viewport, m.geometry, m.color ?? t.accent);
+    drawMarkers(ctx, c, viewport, shown, {
       g: gp,
       family: fontFamily.current,
-      selected: d0 ? (d0.id ?? "draft") : sel,
+      selected: edited ? (edited.id ?? "draft") : selected,
       hovered: hoveredRef.current,
       onLabelBounds: (id, bounds) => {
         const target = labelTargets.current.get(id);
@@ -501,29 +303,23 @@ export function MapView({
         gold: t.accent,
         goldLight: t.accentLight,
       },
-      onLoad: () => requestPaintRef.current(),
+      onLoad: requestPaint,
     });
 
-    if (feed.current && prefsRef.current.players)
+    if (feed.current && shows.players)
       drawPlayers(
         ctx,
         c,
-        size.current,
+        viewport,
         feed.current.dots.values(),
-        dimRef.current,
+        here,
         feed.current.staff,
         { ink: t.ink, cream: t.cream, g: gp, arrow: arrow.current },
       );
-  }, [strokesOf]);
-
-  const requestPaint = useCallback(() => {
-    if (queued.current) return;
-    queued.current = true;
-    requestAnimationFrame(paint);
-  }, [paint]);
+  };
   useEffect(() => {
-    requestPaintRef.current = requestPaint;
-  }, [requestPaint]);
+    paintRef.current = paint;
+  });
 
   /** The status bar follows the zoom: the shortest round distance at least 40 GUI pixels long. */
   const syncScale = useCallback(() => {
@@ -552,81 +348,18 @@ export function MapView({
     requestAnimationFrame(step);
   }, [requestPaint]);
 
-  /** Fetches the tiles near the screen that are missing or out of date. */
-  const loadVisible = useCallback(() => {
-    const d = dimRef.current;
-    const byKey = new Map(index.current.map((r) => [`${r.rx}:${r.rz}`, r]));
-    for (const { rx, rz } of visibleRegions(cam.current, size.current, 320)) {
-      const region = byKey.get(`${rx}:${rz}`);
-      if (!region) continue;
-      const key = `${d}:${rx}:${rz}`;
-      const wanted = `${key}:${region.version}`;
-      if (
-        tiles.current.get(key)?.version === region.version ||
-        pending.current.has(wanted)
-      )
-        continue;
-      pending.current.add(wanted);
-      const img = new Image();
-      img.onload = () => {
-        pending.current.delete(wanted);
-        tiles.current.set(key, {
-          version: region.version,
-          img,
-          used: Date.now(),
-        });
-        if (tiles.current.size > MAX_TILES) {
-          const oldest = [...tiles.current.entries()].sort(
-            (a, b) => a[1].used - b[1].used,
-          )[0];
-          tiles.current.delete(oldest[0]);
-        }
-        requestPaint();
-      };
-      img.onerror = () => pending.current.delete(wanted);
-      img.src = `/api/map/tile?dim=${d}&rx=${rx}&rz=${rz}&v=${region.version}`;
-    }
-  }, [requestPaint]);
-
-  const refreshRegions = useCallback(
+  const loadTiles = useCallback(
     async (force = false) => {
-      const ranges = visibleRegions(cam.current, size.current, 320);
-      const low = ranges[0];
-      const high = ranges.at(-1)!;
-      const params = new URLSearchParams({
-        dim: dimRef.current,
-        minX: String(low.rx),
-        minZ: String(low.rz),
-        maxX: String(high.rx),
-        maxZ: String(high.rz),
-      });
-      const key = params.toString();
-      if (!force && indexKey.current === key) {
-        loadVisible();
-        return;
-      }
-      indexKey.current = key;
-      indexRequest.current?.abort();
-      const controller = new AbortController();
-      indexRequest.current = controller;
-      try {
-        const res = await fetch(`/api/map/regions?${params}`, {
-          signal: controller.signal,
-        });
-        if (!res.ok) throw new Error(`index ${res.status}`);
-        const data = (await res.json()) as { regions: Ref[] };
-        if (controller.signal.aborted) return;
-        index.current = data.regions;
-        setStatus(data.regions.length || anchor.current ? "ready" : "empty");
-        loadVisible();
-        requestPaint();
-      } catch {
-        if (controller.signal.aborted) return;
-        indexKey.current = "";
-        setStatus("error");
-      }
+      const next = await tiles.current.show(
+        cam.current,
+        size.current,
+        requestPaint,
+        force,
+      );
+      if (next) setStatus(next);
+      requestPaint();
     },
-    [loadVisible, requestPaint],
+    [requestPaint],
   );
 
   const moved = useCallback(() => {
@@ -638,8 +371,8 @@ export function MapView({
     ];
     setViewMid((v) => (v[0] === mid[0] && v[1] === mid[1] ? v : mid));
     clearTimeout(fetchTimer.current);
-    fetchTimer.current = setTimeout(() => void refreshRegions(), 120);
-  }, [requestPaint, syncScale, refreshRegions]);
+    fetchTimer.current = setTimeout(() => void loadTiles(), 120);
+  }, [requestPaint, syncScale, loadTiles]);
 
   const zoomBy = useCallback(
     (factor: number, sx?: number, sz?: number) => {
@@ -660,8 +393,8 @@ export function MapView({
 
   /** Puts the middle of the explored world on screen at the mod's starting zoom. */
   const center = useCallback(() => {
-    const middle = anchor.current;
-    if (middle?.dim !== dimRef.current) return;
+    const middle = tiles.current.anchor;
+    if (!middle) return;
     cam.current = {
       x: (middle.rx + 0.5) * REGION_BLOCKS,
       z: (middle.rz + 0.5) * REGION_BLOCKS,
@@ -670,121 +403,55 @@ export function MapView({
     moved();
   }, [moved]);
 
-  /** The markers of the current dimension that this viewer may see. */
-  const loadMarkers = useCallback(
-    async (dimension: Dim, signal?: AbortSignal) => {
-      const revision = markersRevision.current;
-      try {
-        const res = await fetch(`/api/map/markers?dim=${dimension}`, {
-          cache: "no-store",
-          signal,
-        });
-        if (!res.ok) throw new Error(`markers ${res.status}`);
-        const body = (await res.json()) as { markers: MapMarker[]; me: Me };
-        if (signal?.aborted || dimension !== dimRef.current) return;
-        setMe(body.me);
-        setMarkersUnavailable(false);
-        if (revision !== markersRevision.current) return;
-        markersRef.current = body.markers;
-        setMarkersState(body.markers);
-        requestPaint();
-      } catch {
-        if (!signal?.aborted && dimension === dimRef.current)
-          setMarkersUnavailable(true);
-      }
-    },
-    [requestPaint],
-  );
-
+  const { load: loadMarkers } = markers;
   const refresh = useCallback(
     async (first: boolean, signal?: AbortSignal) => {
       const dimension = dimRef.current;
-      void loadMarkers(dimension, signal);
-      try {
-        const res = await fetch(`/api/map/regions?dim=${dimension}&anchor=1`, {
-          signal,
-        });
-        if (!res.ok) throw new Error(`map extent ${res.status}`);
-        const { anchor: middle } = (await res.json()) as {
-          anchor: { rx: number; rz: number } | null;
-        };
-        if (signal?.aborted || dimension !== dimRef.current) return;
-        anchor.current = middle ? { ...middle, dim: dimension } : null;
-        if (first && !new URLSearchParams(location.search).has("m")) center();
-      } catch {
-        // A failed extent lookup must still allow the current viewport to load.
+      const stale = () => !!signal?.aborted || dimension !== dimRef.current;
+      void loadMarkers(dimension, stale, signal);
+      if (first || !tiles.current.anchor) {
+        try {
+          const made = await tiles.current.locate(signal);
+          if (stale()) return;
+          setDemo(made);
+          if (first && !new URLSearchParams(location.search).has("m")) center();
+        } catch {
+          // A failed extent lookup must still allow the current viewport to load.
+        }
       }
-      if (!signal?.aborted && dimension === dimRef.current)
-        await refreshRegions(true);
+      if (!stale()) await loadTiles(true);
     },
-    [center, loadMarkers, refreshRegions],
+    [center, loadMarkers, loadTiles],
   );
 
   const setTool = (t: Tool) => {
     toolRef.current = t;
     setToolState(t);
-    current.current = null;
-    if (t !== "ruler") {
-      ruler.current = [];
-      setRulerText([]);
-    }
+    sketch.current.cancel();
+    if (t !== "ruler") measure([]);
+    requestPaint();
+  };
+  const measure = (points: [number, number][]) => {
+    ruler.current = points;
+    setMeasured(rulerText(points));
     requestPaint();
   };
 
-  const updateRuler = () => {
-    const p = ruler.current;
-    if (p.length === 0) return setRulerText([]);
-    let total = 0;
-    for (let i = 0; i + 1 < p.length; i++)
-      total += Math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1]);
-    let first = `Длина: ${fmtDistance(total)} бл. · точек: ${p.length}`;
-    if (p.length >= 2) {
-      const a = p[0];
-      const b = p[p.length - 1];
-      first += `   Напрямую: ${fmtDistance(Math.hypot(b[0] - a[0], b[1] - a[1]))} (ΔX ${Math.round(b[0] - a[0])}, ΔZ ${Math.round(b[1] - a[1])})`;
-    }
-    setRulerText([first]);
-  };
-
-  const commitStrokes = () =>
-    saveStrokes(dimRef.current, strokesOf(dimRef.current));
-
-  const doUndo = () => {
-    const r = undo.current.pop();
-    if (r) {
-      r();
-      commitStrokes();
-      requestPaint();
-    }
-  };
-
-  const clearDrawings = () => {
-    const list = strokesOf(dimRef.current);
-    const copy = [...list];
-    list.length = 0;
-    undo.current.push(() => list.push(...copy));
-    commitStrokes();
-    requestPaint();
-  };
-
-  const savePrefs = (p: typeof prefs) => {
+  const savePrefs = (p: MapPrefs) => {
     prefsRef.current = p;
     setPrefs(p);
-    try {
-      localStorage.setItem(PREFS_KEY, JSON.stringify(p));
-    } catch {
-      /* kept until the page closes */
-    }
+    remember(PREFS_KEY, JSON.stringify(p));
     requestPaint();
   };
-
   const chooseTheme = (t: AtlasTheme) => {
     setTheme(t);
-    try {
-      localStorage.setItem(THEME_KEY, t.id);
-    } catch {
-      /* kept until the page closes */
-    }
+    remember(THEME_KEY, t.id);
+  };
+  const showDim = (d: Dim) => {
+    if (d === dimRef.current) return;
+    setStatus("loading");
+    setDim(d);
+    measure([]);
   };
 
   // size the canvas and the GUI scale to the window
@@ -827,23 +494,22 @@ export function MapView({
     };
   }, []);
 
-  // first load, a change of dimension, and a refresh every half minute
+  // first load, a change of dimension, and a refresh every half minute while the tab is on screen
   useEffect(() => {
+    const store = tiles.current;
     dimRef.current = dim;
-    index.current = [];
-    indexKey.current = "";
-    anchor.current = null;
+    store.open(dim);
     const controller = new AbortController();
     const first = setTimeout(() => void refresh(true, controller.signal), 0);
-    const timer = setInterval(
-      () => void refresh(false, controller.signal),
+    const stop = whileVisible(
       REFRESH_MS,
+      () => void refresh(false, controller.signal),
     );
     return () => {
       controller.abort();
-      indexRequest.current?.abort();
+      store.close();
       clearTimeout(first);
-      clearInterval(timer);
+      stop();
       clearTimeout(fetchTimer.current);
     };
   }, [dim, refresh]);
@@ -863,12 +529,6 @@ export function MapView({
           prefsRef.current = next;
           setPrefs(next);
         }
-        const h = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? "[]");
-        if (Array.isArray(h)) {
-          const set = new Set<string>(h.filter((x) => typeof x === "string"));
-          hiddenRef.current = set;
-          setHiddenState(set);
-        }
       } catch {
         /* storage can be blocked; the defaults stay */
       }
@@ -883,7 +543,7 @@ export function MapView({
       fontFamily.current = getComputedStyle(canvas.current).fontFamily;
     const sheet = new Image();
     sheet.onload = () => {
-      bg.current = sheet;
+      ground.current.sheet = sheet;
       requestPaint();
     };
     sheet.src = theme.panel;
@@ -896,22 +556,35 @@ export function MapView({
     requestPaint();
   }, [theme, requestPaint]);
 
-  // live players: a guest gets none, a signed-in user gets the channels the site opens for them
+  // live players for a signed-in user; a guest and a tab hidden for a while ask for nothing
   useEffect(() => {
-    const f = new PlayerFeed(setFeedState, glide);
-    feed.current = f;
-    void f.start();
-    return () => {
-      f.stop();
+    if (!me.signedIn) return;
+    let pause: ReturnType<typeof setTimeout> | undefined;
+    const close = () => {
+      feed.current?.stop();
       feed.current = null;
     };
-  }, [glide]);
+    const follow = () => {
+      clearTimeout(pause);
+      if (document.hidden) pause = setTimeout(close, FEED_HIDDEN_MS);
+      else if (!feed.current) {
+        feed.current = new PlayerFeed(setFeedState, glide);
+        void feed.current.start();
+      }
+    };
+    follow();
+    document.addEventListener("visibilitychange", follow);
+    return () => {
+      document.removeEventListener("visibilitychange", follow);
+      clearTimeout(pause);
+      close();
+    };
+  }, [me.signedIn, glide]);
 
   useEffect(() => {
     if (!me.signedIn || !prefs.players) return;
     const controller = new AbortController();
     const layer = new TrailLayer(dim);
-    let timer: ReturnType<typeof setTimeout>;
     async function refreshTrails() {
       try {
         const response = await fetch(`/api/map/trails?dim=${dim}`, {
@@ -930,12 +603,12 @@ export function MapView({
         if (trails.current === layer) trails.current = null;
       }
       requestPaint();
-      timer = setTimeout(() => void refreshTrails(), TRAILS_REFRESH_MS);
     }
     void refreshTrails();
+    const stop = whileVisible(TRAILS_REFRESH_MS, () => void refreshTrails());
     return () => {
       controller.abort();
-      clearTimeout(timer);
+      stop();
       if (trails.current === layer) trails.current = null;
       requestPaint();
     };
@@ -958,241 +631,20 @@ export function MapView({
 
   // ------------------------------------------------------------------ markers
 
-  const setMarkers = (list: MapMarker[]) => {
-    markersRevision.current++;
-    markersRef.current = list;
-    setMarkersState(list);
-    requestPaint();
-  };
-  const select = (id: string | null) => {
-    selectedRef.current = id;
-    setSelectedId(id);
-    requestPaint();
-  };
-  const setDraft = (d: Draft | null) => {
-    draftRef.current = d;
-    setDraftState(d);
-    requestPaint();
-  };
-  const flash = (text: string) => {
-    setToast(text);
-    setTimeout(() => setToast((t) => (t === text ? null : t)), 3500);
-  };
-  const closePanel = () => {
-    setPanel("none");
-    setDraft(null);
-    select(null);
-    setMarkerError(null);
-  };
-
   /** MapScreen.openView: the card of a marker, the map centred on it when asked. */
   const openView = (m: MapMarker, centre: boolean) => {
-    setDraft(null);
-    setMarkerError(null);
-    select(m.id);
-    setPanel("view");
+    markers.open(m);
     if (size.current.width / gRef.current < 420) setListOpen(false);
-    if (centre) {
-      if (m.dim !== dimRef.current) {
-        setStatus("loading");
-        setDim(m.dim);
-      }
-      cam.current = { ...cam.current, x: m.x + 0.5, z: m.z + 0.5 };
-      moved();
-    }
+    if (!centre) return;
+    if (m.dim !== dimRef.current) showDim(m.dim);
+    cam.current = { ...cam.current, x: m.x + 0.5, z: m.z + 0.5 };
+    moved();
   };
 
   /** Opens the editor for a new marker at the chosen world position. */
   const startMarker = (wx: number, wz: number) => {
-    if (!me.canCreate) {
-      flash(
-        me.signedIn
-          ? "Метки ставят участники сервера."
-          : "Войдите, чтобы ставить метки.",
-      );
-      return;
-    }
-    if (toolRef.current === "marker") setTool("none");
-    select(null);
-    setMarkerError(null);
-    setDraft({
-      id: null,
-      kind: "point",
-      dim: dimRef.current,
-      x: Math.floor(wx),
-      z: Math.floor(wz),
-      y: null,
-      name: `Метка ${markersRef.current.filter((m) => m.mine).length + 1}`,
-      description: "",
-      icon: "pin",
-      color: null,
-      visibility: "private",
-    });
-    setPanel("edit");
-  };
-
-  const editMarker = (m: MapMarker) => {
-    setMarkerError(null);
-    setDraft({
-      id: m.id,
-      kind: m.kind,
-      dim: m.dim,
-      x: m.x,
-      z: m.z,
-      y: m.y ?? null,
-      name: m.name,
-      description: m.description,
-      icon: m.icon,
-      color: m.color,
-      visibility: m.visibility,
-      boundary: m.boundary,
-      geometry: m.geometry,
-    });
-    setPanel("edit");
-  };
-
-  const changeArea = (vertices: Vertex[], remember = true) => {
-    if (remember) {
-      const previous = areaPointsRef.current;
-      setAreaHistory((history) => [...history, previous]);
-    }
-    areaPointsRef.current = vertices;
-    setAreaPoints(vertices);
-    setAreaError("");
-    requestPaint();
-  };
-
-  const startArea = () => {
-    setTool("none");
-    setAreaHistory([]);
-    changeArea(draftRef.current?.boundary ?? [], false);
-    areaEditRef.current = true;
-    setAreaEdit(true);
-    setMovingVertex(null);
-    requestPaint();
-  };
-
-  const closeArea = () => {
-    areaEditRef.current = false;
-    setAreaEdit(false);
-    setMovingVertex(null);
-    requestPaint();
-  };
-
-  const finishArea = () => {
-    if (!validPolygon(areaPointsRef.current)) {
-      setAreaError(
-        "Нужно минимум три разные вершины. Стороны контура не должны пересекаться.",
-      );
-      return;
-    }
-    if (draftRef.current)
-      setDraft({ ...draftRef.current, boundary: areaPointsRef.current });
-    closeArea();
-  };
-
-  async function call(
-    url: string,
-    method: string,
-    body?: unknown,
-  ): Promise<{ ok: boolean; data: Record<string, unknown> }> {
-    setBusy(true);
-    try {
-      const res = await fetch(url, {
-        method,
-        headers:
-          body === undefined
-            ? undefined
-            : { "content-type": "application/json" },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      });
-      const data = (await res.json().catch(() => ({}))) as Record<
-        string,
-        unknown
-      >;
-      return { ok: res.ok, data };
-    } catch {
-      return {
-        ok: false,
-        data: { message: "Нет связи с сайтом. Попробуйте ещё раз." },
-      };
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const saveDraft = async () => {
-    const d = draftRef.current;
-    if (!d) return;
-    const { id, ...fields } = d;
-    const r = id
-      ? await call(`/api/map/markers/${id}`, "PATCH", fields)
-      : await call("/api/map/markers", "POST", fields);
-    if (!r.ok) {
-      setMarkerError(String(r.data.message ?? "Не удалось сохранить метку."));
-      return;
-    }
-    const saved = r.data.marker as MapMarker;
-    setMarkers([...markersRef.current.filter((m) => m.id !== saved.id), saved]);
-    setDraft(null);
-    select(saved.id);
-    setPanel("view");
-    if (saved.status === "pending")
-      flash("Метка отправлена на проверку модератору.");
-  };
-
-  const deleteSelected = async () => {
-    const id = selectedRef.current ?? draftRef.current?.id;
-    setOverlay("none");
-    if (!id) return;
-    const r = await call(`/api/map/markers/${id}`, "DELETE");
-    if (!r.ok) {
-      flash(String(r.data.message ?? "Не удалось удалить метку."));
-      return;
-    }
-    setMarkers(markersRef.current.filter((m) => m.id !== id));
-    closePanel();
-  };
-
-  const sendReport = async (reason: string) => {
-    const id = selectedRef.current;
-    if (!id) return;
-    const r = await call(`/api/map/markers/${id}/report`, "POST", { reason });
-    if (!r.ok) {
-      setMarkerError(String(r.data.message ?? "Не удалось отправить жалобу."));
-      return;
-    }
-    setOverlay("none");
-    setMarkerError(null);
-    flash("Жалоба отправлена модераторам.");
-  };
-
-  /** "Hide" in the list and on the card hides a marker in this browser only, as the mod does. */
-  const setHidden = (next: Set<string>) => {
-    hiddenRef.current = next;
-    setHiddenState(next);
-    try {
-      localStorage.setItem(HIDDEN_KEY, JSON.stringify([...next]));
-    } catch {
-      /* kept until the page closes */
-    }
-    requestPaint();
-  };
-  const toggleHidden = (id: string) => {
-    const next = new Set(hiddenRef.current);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setHidden(next);
-  };
-  const toggleAllHidden = () => {
-    const inDim = markersRef.current.filter((m) => m.dim === dimRef.current);
-    const anyVisible = inDim.some((m) => !hiddenRef.current.has(m.id));
-    const next = new Set(hiddenRef.current);
-    for (const m of inDim) {
-      if (anyVisible) next.add(m.id);
-      else next.delete(m.id);
-    }
-    setHidden(next);
+    if (markers.create(dimRef.current, wx, wz) && toolRef.current === "marker")
+      setTool("none");
   };
 
   // /map?m=<id> opens the map on a marker once the map is there (a link from moderation or a chat)
@@ -1211,12 +663,7 @@ export function MapView({
     })
       .then((r) => (r.ok ? r.json() : null))
       .then((body: { marker: MapMarker } | null) => {
-        if (!body) return;
-        const m = body.marker;
-        if (!markersRef.current.some((x) => x.id === m.id))
-          markersRef.current = [...markersRef.current, m];
-        setMarkersState(markersRef.current);
-        openLinked.current(m);
+        if (body) openLinked.current(body.marker);
       })
       .catch(() => {});
   }, [status]);
@@ -1232,108 +679,55 @@ export function MapView({
     dragging: boolean;
   } | null>(null);
   const pinch = useRef(0);
+  const longPress = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
 
   const local = (e: React.PointerEvent): [number, number] => {
     const r = e.currentTarget.getBoundingClientRect();
     return [e.clientX - r.left, e.clientY - r.top];
   };
-
-  const eraseAt = (mx: number, my: number) => {
-    const list = strokesOf(dimRef.current);
-    for (let i = list.length - 1; i >= 0; i--) {
-      const s = list[i];
-      if (
-        distanceTo(cam.current, size.current, s, mx, my) <=
-        (6 + s.width / 2) * gRef.current
-      ) {
-        list.splice(i, 1);
-        (erased.current ??= []).push(s);
-      }
-    }
-  };
+  const worldAt = (mx: number, my: number) =>
+    screenToWorld(cam.current, size.current, mx, my);
+  const markerUnder = (mx: number, my: number) =>
+    markerAt(
+      cam.current,
+      size.current,
+      liveMarkers.current.list.filter(isShown),
+      mx,
+      my,
+      gRef.current,
+    );
 
   /** The invisible button over an area label registers itself here for the painter to place. */
   const registerLabel = useCallback(
     (id: string, node: HTMLButtonElement | null) => {
       if (node) {
         labelTargets.current.set(id, node);
-        requestPaintRef.current();
+        requestPaint();
       } else labelTargets.current.delete(id);
     },
-    [],
+    [requestPaint],
   );
 
-  const visibleMarkers = () =>
-    markersRef.current.filter(
-      (m) =>
-        m.dim === dimRef.current &&
-        (m.id === selectedRef.current ||
-          (prefsRef.current.markers && !hiddenRef.current.has(m.id))),
-    );
-
   /** MapScreen.onMapClick: a marker opens its card; a right click on bare map puts a marker. */
-  function mapClick(mx: number, my: number, button: number) {
-    if (areaEdit) {
-      if (button !== 0) return;
-      const [worldX, worldZ] = screenToWorld(cam.current, size.current, mx, my);
-      const point: Vertex = [Math.round(worldX), Math.round(worldZ)];
-      const vertices = areaPointsRef.current;
-      if (movingVertex !== null) {
-        changeArea(vertices.map((v, i) => (i === movingVertex ? point : v)));
-        setMovingVertex(null);
-        return;
-      }
-      if (vertices.length >= 3) {
-        const first = vertices[0];
-        const [firstX, firstY] = worldToScreen(
-          cam.current,
-          size.current,
-          ...first,
-        );
-        if (
-          (point[0] === first[0] && point[1] === first[1]) ||
-          Math.hypot(mx - firstX, my - firstY) <= AREA_CLOSE_RADIUS
-        ) {
-          finishArea();
-          return;
-        }
-      }
-      if (vertices.some(([x, z]) => x === point[0] && z === point[1])) {
-        setAreaError("Эта вершина уже есть. Выберите другое место.");
-      } else if (vertices.length >= MAX_VERTICES) {
-        setAreaError(`Максимум вершин: ${MAX_VERTICES}.`);
-      } else {
-        changeArea([...vertices, point]);
-      }
+  const mapClick = (mx: number, my: number, button: number) => {
+    if (area.open) {
+      if (button === 0) area.click(view(), mx, my);
       return;
     }
     touchedArea.current = null;
     requestPaint();
     if (toolRef.current === "marker") {
-      if (button === 0 || button === 2) {
-        const [wx, wz] = screenToWorld(cam.current, size.current, mx, my);
-        startMarker(wx, wz);
-      }
+      if (button === 0 || button === 2) startMarker(...worldAt(mx, my));
       return;
     }
-    const hit = markerAt(
-      cam.current,
-      size.current,
-      visibleMarkers(),
-      mx,
-      my,
-      gRef.current,
-    );
-    if (hit) {
-      openView(hit, false);
-      return;
-    }
-    if (button === 2) {
-      if (panel === "edit") return;
-      const [wx, wz] = screenToWorld(cam.current, size.current, mx, my);
-      startMarker(wx, wz);
-    } else if (panel !== "none") closePanel();
-  }
+    const hit = markerUnder(mx, my);
+    if (hit) openView(hit, false);
+    else if (button === 2) {
+      if (panel !== "edit") startMarker(...worldAt(mx, my));
+    } else if (panel !== "none") markers.close();
+  };
 
   const onPointerDown = (e: React.PointerEvent) => {
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -1349,7 +743,7 @@ export function MapView({
     };
     clearTimeout(longPress.current);
     // a long press on a touch screen does what a right click does
-    if (e.pointerType === "touch" && toolRef.current === "none" && !areaEdit) {
+    if (e.pointerType === "touch" && toolRef.current === "none" && !area.open) {
       longPress.current = setTimeout(() => {
         const p = press.current;
         if (!p || p.dragging || pointers.current.size !== 1) return;
@@ -1362,68 +756,49 @@ export function MapView({
       e.button === 0 &&
       pointers.current.size === 1
     ) {
-      const [wx, wz] = screenToWorld(cam.current, size.current, mx, my);
-      const { tool: dt, color, width: wd } = drawRef.current;
-      if (dt === "eraser") {
-        erased.current = null;
-        eraseAt(mx, my);
-      } else {
-        current.current = {
-          type: dt,
-          color,
-          width: wd,
-          pts: dt === "pen" ? [wx, wz] : [wx, wz, wx, wz],
-        };
-      }
+      sketch.current.begin(dimRef.current, view(), mx, my);
       requestPaint();
     }
   };
 
-  const onPointerMove = (e: React.PointerEvent) => {
+  /** The mouse over the map with no button pressed. */
+  const hover = (el: HTMLElement, mx: number, my: number) => {
+    if (area.open) return;
+    const using = toolRef.current;
+    const hit = using === "none" ? markerUnder(mx, my) : null;
+    if ((hit?.id ?? null) !== hoveredRef.current) {
+      hoveredRef.current = hit?.id ?? null;
+      el.setAttribute("title", hit?.name ?? "");
+      el.style.cursor = hit
+        ? "pointer"
+        : using === "none"
+          ? "grab"
+          : "crosshair";
+      requestPaint();
+    } else if (using !== "none") requestPaint();
+  };
+
+  const onPointerMove = (e: React.PointerEvent<HTMLElement>) => {
     const [mx, my] = local(e);
     mouse.current = [mx, my];
     if (feed.current?.staff && cursorText.current) {
-      const [wx, wz] = screenToWorld(cam.current, size.current, mx, my);
+      const [wx, wz] = worldAt(mx, my);
       cursorText.current.textContent = `X ${Math.floor(wx)}   Z ${Math.floor(wz)}`;
     }
-    const prev = pointers.current.get(e.pointerId);
-    if (!prev) {
-      if (areaEdit) return;
-      const hit =
-        toolRef.current === "none"
-          ? markerAt(
-              cam.current,
-              size.current,
-              visibleMarkers(),
-              mx,
-              my,
-              gRef.current,
-            )
-          : null;
-      if ((hit?.id ?? null) !== hoveredRef.current) {
-        hoveredRef.current = hit?.id ?? null;
-        e.currentTarget.setAttribute("title", hit?.name ?? "");
-        (e.currentTarget as HTMLElement).style.cursor = hit
-          ? "pointer"
-          : toolRef.current === "none"
-            ? "grab"
-            : "crosshair";
-        requestPaint();
-      } else if (toolRef.current !== "none") requestPaint();
-      return;
-    }
+    if (!pointers.current.has(e.pointerId))
+      return hover(e.currentTarget, mx, my);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const all = [...pointers.current.values()];
     const p = press.current;
-    if (all.length === 2) {
-      current.current = null;
-      const d = Math.hypot(all[0].x - all[1].x, all[0].y - all[1].y);
+    const [a, b] = [...pointers.current.values()];
+    if (pointers.current.size === 2) {
+      sketch.current.cancel();
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
       if (pinch.current) {
         const r = e.currentTarget.getBoundingClientRect();
         zoomBy(
           d / pinch.current,
-          (all[0].x + all[1].x) / 2 - r.left,
-          (all[0].y + all[1].y) / 2 - r.top,
+          (a.x + b.x) / 2 - r.left,
+          (a.y + b.y) / 2 - r.top,
         );
       }
       pinch.current = d;
@@ -1432,25 +807,7 @@ export function MapView({
     }
     if (!p) return;
     if (toolRef.current === "draw" && p.button === 0) {
-      if (drawRef.current.tool === "eraser") {
-        eraseAt(mx, my);
-      } else if (current.current) {
-        const [wx, wz] = screenToWorld(cam.current, size.current, mx, my);
-        const s = current.current;
-        if (s.type === "pen") {
-          const [lx, ly] = worldToScreen(
-            cam.current,
-            size.current,
-            s.pts[s.pts.length - 2],
-            s.pts[s.pts.length - 1],
-          );
-          if (Math.hypot(mx - lx, my - ly) >= 2 * gRef.current)
-            s.pts.push(wx, wz);
-        } else {
-          s.pts[2] = wx;
-          s.pts[3] = wz;
-        }
-      }
+      sketch.current.move(dimRef.current, view(), mx, my);
       requestPaint();
       return;
     }
@@ -1471,62 +828,26 @@ export function MapView({
     if (!p || pointers.current.size > 0) return;
     press.current = null;
     const [mx, my] = local(e);
-    if (toolRef.current === "draw" && p.button === 0) {
-      const list = strokesOf(dimRef.current);
-      if (drawRef.current.tool === "eraser") {
-        const removed = erased.current;
-        if (removed?.length) {
-          undo.current.push(() => list.push(...removed));
-          commitStrokes();
-        }
-        erased.current = null;
-      } else if (current.current) {
-        const s = current.current;
-        current.current = null;
-        const [ax, ay] = worldToScreen(
-          cam.current,
-          size.current,
-          s.pts[0],
-          s.pts[1],
-        );
-        const [bx, by] =
-          s.pts.length >= 4
-            ? worldToScreen(cam.current, size.current, s.pts[2], s.pts[3])
-            : [ax, ay];
-        if (
-          s.type === "pen" ||
-          Math.hypot(bx - ax, by - ay) > 2 * gRef.current
-        ) {
-          list.push(s);
-          undo.current.push(() => {
-            const i = list.indexOf(s);
-            if (i >= 0) list.splice(i, 1);
-          });
-          commitStrokes();
-          if (!prefsRef.current.drawings)
-            savePrefs({ ...prefsRef.current, drawings: true });
-        }
-      }
+    const using = toolRef.current;
+    if (using === "draw" && p.button === 0) {
+      const added = sketch.current.end(dimRef.current, view());
+      if (added && !prefsRef.current.drawings)
+        savePrefs({ ...prefsRef.current, drawings: true });
       requestPaint();
       return;
     }
     clearTimeout(longPress.current);
-    if (
-      !p.dragging &&
-      (toolRef.current === "none" || toolRef.current === "marker")
-    ) {
-      mapClick(mx, my, p.button);
-      return;
+    if (p.dragging) return;
+    if (using === "none" || using === "marker") mapClick(mx, my, p.button);
+    else if (using === "ruler") {
+      if (p.button === 0) measure([...ruler.current, worldAt(mx, my)]);
+      else if (p.button === 2) measure(ruler.current.slice(0, -1));
     }
-    if (!p.dragging && toolRef.current === "ruler") {
-      if (p.button === 0) {
-        ruler.current.push(screenToWorld(cam.current, size.current, mx, my));
-      } else if (p.button === 2) {
-        ruler.current.pop();
-      }
-      updateRuler();
-      requestPaint();
-    }
+  };
+
+  const undoDrawing = () => {
+    sketch.current.undo();
+    requestPaint();
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -1537,8 +858,8 @@ export function MapView({
       return;
     if (e.key === "Escape") {
       if (overlay !== "none") setOverlay("none");
-      else if (areaEdit) closeArea();
-      else if (panel !== "none") closePanel();
+      else if (area.open) area.close();
+      else if (panel !== "none") markers.close();
       else if (tool !== "none") setTool("none");
       return;
     }
@@ -1559,29 +880,22 @@ export function MapView({
       e.preventDefault();
       cam.current = panBy(cam.current, ...keys[e.key]);
       moved();
-    } else if (e.key === "+" || e.key === "=") zoomBy(1.5);
-    else if (e.key === "-") zoomBy(1 / 1.5);
-    else if (e.code === "KeyJ") setListOpen(!listOpen);
-    else if (e.code === "KeyR" && !areaEdit)
-      setTool(tool === "ruler" ? "none" : "ruler");
-    else if (e.code === "KeyG" && !areaEdit)
-      setTool(tool === "draw" ? "none" : "draw");
-    else if (e.code === "KeyH")
-      savePrefs({ ...prefs, drawings: !prefs.drawings });
-    else if (e.code === "KeyZ" && (e.ctrlKey || e.metaKey)) doUndo();
-    else if (e.key === "Backspace" && tool === "ruler") {
-      ruler.current = [];
-      updateRuler();
-      requestPaint();
-    }
+    } else if (e.key === "+" || e.key === "=") run("in");
+    else if (e.key === "-") run("out");
+    else if (e.code === "KeyJ") run("list");
+    else if (e.code === "KeyR" && !area.open) run("ruler");
+    else if (e.code === "KeyG" && !area.open) run("draw");
+    else if (e.code === "KeyH") run("drawings");
+    else if (e.code === "KeyZ" && (e.ctrlKey || e.metaKey)) undoDrawing();
+    else if (e.key === "Backspace" && tool === "ruler") measure([]);
   };
 
   // ------------------------------------------------------------------ layout
 
   // the list re-sorts only when its inputs change, not on every pan or hover
   const dimMarkers = useMemo(
-    () => markers.filter((m) => m.dim === dim),
-    [markers, dim],
+    () => markers.list.filter((m) => m.dim === dim),
+    [markers.list, dim],
   );
   // distances are rounded to the list's own step so a pan does not re-sort it constantly
   const listFrom = useMemo<[number, number]>(
@@ -1600,110 +914,45 @@ export function MapView({
   const freeRight = panel !== "none" ? gw - panelW - 10 : gw - 6;
   const midX = ((freeLeft + freeRight) / 2) * g;
   const u = (n: number) => px(n * g);
+  /** a bar at the top, in the middle of the free width */
+  const topBar: React.CSSProperties = {
+    left: px(midX),
+    top: u(6),
+    maxWidth: u(freeRight - freeLeft),
+    transform: "translateX(-50%)",
+  };
 
-  type Action =
-    | "list"
-    | "place"
-    | "markers"
-    | "ruler"
-    | "draw"
-    | "drawings"
-    | "center"
-    | "in"
-    | "out"
-    | "dims"
-    | "settings";
-  const toolbar: {
-    action: Action;
-    icon: string;
-    label: string;
-    pressed?: boolean;
-    src?: string;
-  }[] = [
-    {
-      action: "list",
-      icon: "list",
-      label: "Список меток [J]",
-      pressed: listOpen,
-    },
-    {
-      action: "place",
-      icon: "plus",
-      label: "Поставить метку",
-      pressed: tool === "marker",
-    },
-    {
-      action: "ruler",
-      icon: "ruler",
-      label: "Линейка [R]",
-      pressed: tool === "ruler",
-    },
-    {
-      action: "draw",
-      icon: "quill",
-      label: "Редактор — рисовать на карте [G]",
-      pressed: tool === "draw",
-    },
-    {
-      action: "drawings",
-      icon: prefs.drawings ? "eye" : "eye_off",
-      label: prefs.drawings ? "Скрыть рисунки [H]" : "Показать рисунки [H]",
-      pressed: !prefs.drawings,
-    },
-    {
-      action: "markers",
-      icon: "pin",
-      src: "/map/ui/markers/pin.png",
-      label: prefs.markers
-        ? "Скрыть метки на карте"
-        : "Показать метки на карте",
-      pressed: !prefs.markers,
-    },
-    { action: "center", icon: "map", label: "К середине карты" },
-    { action: "in", icon: "zoom_in", label: "Приблизить [+ / колесо]" },
-    { action: "out", icon: "zoom_out", label: "Отдалить [- / колесо]" },
-    {
-      action: "dims",
-      icon: "globe",
-      label: "Измерения",
-      pressed: overlay === "dims",
-    },
-    {
-      action: "settings",
-      icon: "gear",
-      label: "Настройки",
-      pressed: overlay === "settings",
-    },
-  ];
-  function run(action: Action) {
+  const run = (action: Action) => {
     if (action === "list") setListOpen(!listOpen);
     else if (action === "place") {
       const placing = tool !== "marker";
       setTool(placing ? "marker" : "none");
       if (placing) {
-        closePanel();
+        markers.close();
         if (gw < 420) setListOpen(false);
         root.current?.focus();
       }
-    } else if (action === "markers")
-      savePrefs({ ...prefs, markers: !prefs.markers });
-    else if (action === "ruler") setTool(tool === "ruler" ? "none" : "ruler");
-    else if (action === "draw") setTool(tool === "draw" ? "none" : "draw");
-    else if (action === "drawings")
-      savePrefs({ ...prefs, drawings: !prefs.drawings });
+    } else if (action === "ruler" || action === "draw")
+      setTool(tool === action ? "none" : action);
+    else if (action === "markers" || action === "drawings")
+      savePrefs({ ...prefs, [action]: !prefs[action] });
     else if (action === "center") center();
     else if (action === "in") zoomBy(1.5);
     else if (action === "out") zoomBy(1 / 1.5);
-    else if (action === "dims")
-      setOverlay(overlay === "dims" ? "none" : "dims");
-    else setOverlay("settings");
-  }
-  const visibleToolbar = toolbar.filter(
-    (b) => b.action !== "place" || me.canCreate,
-  );
-  const globeAt = visibleToolbar.findIndex((b) => b.icon === "globe");
+    else setOverlay(overlay === action ? "none" : action);
+  };
+  const toolbar = toolbarItems({
+    tool,
+    overlay,
+    listOpen,
+    canCreate: me.canCreate,
+    drawings: prefs.drawings,
+    markers: prefs.markers,
+  });
+  const globeAt = toolbar.findIndex((b) => b.action === "dims");
 
-  const selectedMarker = markers.find((x) => x.id === selectedId) ?? null;
+  const { selectedId, hidden } = markers;
+  const selectedMarker = markers.list.find((x) => x.id === selectedId) ?? null;
 
   return (
     <div
@@ -1721,7 +970,7 @@ export function MapView({
           aria-label="Карта мира. Перетаскивайте, чтобы двигать, колесо мыши или кнопки плюс и минус, чтобы менять масштаб."
           className="absolute inset-0 size-full"
           style={{
-            cursor: tool === "none" && !areaEdit ? "grab" : "crosshair",
+            cursor: tool === "none" && !area.open ? "grab" : "crosshair",
           }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -1736,8 +985,8 @@ export function MapView({
         />
         {overlay === "none" &&
           tool === "none" &&
-          !areaEdit &&
-          markers
+          !area.open &&
+          markers.list
             .filter(
               (m) =>
                 m.kind === "label" &&
@@ -1776,57 +1025,31 @@ export function MapView({
             ))}
       </div>
 
-      {/* MapScreen.drawToolbar */}
-      <div
-        className="atlas-toolbar"
-        role="toolbar"
-        aria-label="Инструменты карты"
-        aria-orientation="vertical"
-      >
-        {visibleToolbar.map((b, i) => (
-          <IconButton
-            key={b.action}
-            theme={theme}
-            offset={i}
-            icon={b.icon}
-            label={b.label}
-            pressed={b.pressed}
-            disabled={
-              (b.action === "place" && panel === "edit") ||
-              (areaEdit && (b.action === "ruler" || b.action === "draw"))
-            }
-            src={b.src}
-            onClick={() => run(b.action)}
-          />
-        ))}
-        <a
-          href={backHref}
-          className="atlas-btn"
-          aria-label="Закрыть карту"
-          title="Закрыть карту"
-          style={{ "--bx": u(-300), "--by": u(-500) } as React.CSSProperties}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={toolIcon(theme, "close")} alt="" draggable={false} />
-        </a>
-      </div>
+      <MapToolbar
+        theme={theme}
+        g={g}
+        items={toolbar}
+        disabled={(action) =>
+          (action === "place" && panel === "edit") ||
+          (area.open && (action === "ruler" || action === "draw"))
+        }
+        backHref={backHref}
+        onAction={run}
+      />
 
       {/* MapScreen.drawTitle, or the ruler bar, or the drawing bar */}
       {tool === "none" && (
         <Panel
           className="flex items-center"
           style={{
-            left: px(midX),
-            top: u(6),
+            ...topBar,
             height: u(18),
-            maxWidth: u(freeRight - freeLeft),
             padding: `0 ${u(3)}`,
-            transform: "translateX(-50%)",
             overflow: "hidden",
           }}
         >
           <span className="atlas-title">
-            Мир MineOrt &nbsp;·&nbsp; {DIM_NAMES[dim]}
+            {demo ? "Демо-карта" : "Мир MineOrt"} &nbsp;·&nbsp; {DIM_NAMES[dim]}
           </span>
         </Panel>
       )}
@@ -1836,11 +1059,8 @@ export function MapView({
           role="status"
           className="pointer-events-none text-center"
           style={{
-            left: px(midX),
-            top: u(6),
-            transform: "translateX(-50%)",
+            ...topBar,
             width: "max-content",
-            maxWidth: u(freeRight - freeLeft),
             padding: `${u(4)} ${u(6)}`,
           }}
         >
@@ -1852,11 +1072,8 @@ export function MapView({
         <Panel
           role="status"
           style={{
-            left: px(midX),
-            top: u(6),
-            transform: "translateX(-50%)",
+            ...topBar,
             width: "max-content",
-            maxWidth: u(freeRight - freeLeft),
             padding: `${u(5)} ${u(14)} ${u(5)} ${u(30)}`,
           }}
         >
@@ -1873,9 +1090,7 @@ export function MapView({
               transform: "translateY(-50%)",
             }}
           />
-          {rulerText.map((l) => (
-            <div key={l}>{l}</div>
-          ))}
+          {measured && <div>{measured}</div>}
           <div style={{ color: "var(--ink-soft)" }}>
             ЛКМ — точка, ПКМ — убрать последнюю, Backspace — сброс
           </div>
@@ -1892,17 +1107,17 @@ export function MapView({
           colorIdx={colorIdx}
           onTool={(t) => {
             setDrawTool(t);
-            drawRef.current.tool = t;
+            sketch.current.tool = t;
           }}
           onWidth={(i) => {
             setWidthIdx(i);
-            drawRef.current.width = WIDTHS[i];
+            sketch.current.width = WIDTHS[i];
           }}
           onColor={(i) => {
             setColorIdx(i);
-            drawRef.current.color = PALETTE[i];
+            sketch.current.color = PALETTE[i];
           }}
-          onUndo={doUndo}
+          onUndo={undoDrawing}
           onClear={() => setOverlay("confirm")}
         />
       )}
@@ -1932,95 +1147,14 @@ export function MapView({
         }}
       />
 
-      {/* site states the mod has no screen for: who may see players, an empty or failed map */}
-      {(feedState === "guest" ||
-        feedState === "nonmember" ||
-        feedState === "offline" ||
-        status !== "ready") && (
-        <div
-          className="absolute flex flex-col items-end"
-          style={{
-            right: u(panel !== "none" ? panelW + 12 : 6),
-            bottom: u(60),
-            gap: u(4),
-            maxWidth: u(gw - 40),
-          }}
-        >
-          {status === "loading" && (
-            <Panel
-              role="status"
-              style={{
-                position: "relative",
-                padding: `${u(3)} ${u(6)}`,
-              }}
-            >
-              Загрузка карты…
-            </Panel>
-          )}
-          {feedState === "guest" && (
-            <a
-              href="/api/auth/telegram/start?return_to=/map"
-              className="atlas-text-btn"
-            >
-              Войдите, чтобы видеть игроков
-            </a>
-          )}
-          {feedState === "nonmember" && (
-            <Panel
-              role="status"
-              style={{ position: "relative", padding: `${u(3)} ${u(6)}` }}
-            >
-              Игроков видят участники сообщества
-            </Panel>
-          )}
-          {feedState === "offline" && (
-            <Panel
-              role="status"
-              style={{ position: "relative", padding: `${u(3)} ${u(6)}` }}
-            >
-              Игроки сейчас не видны
-            </Panel>
-          )}
-        </div>
-      )}
-      {status === "empty" && (
-        <Panel
-          role="status"
-          className="pointer-events-none text-center"
-          style={{
-            left: "50%",
-            top: "50%",
-            transform: "translate(-50%,-50%)",
-            padding: u(10),
-            maxWidth: u(220),
-          }}
-        >
-          Карта откроется, когда игроки начнут исследовать мир.
-        </Panel>
-      )}
-      {status === "error" && (
-        <Panel
-          role="alert"
-          className="pointer-events-none flex flex-col items-center text-center"
-          style={{
-            left: "50%",
-            top: "50%",
-            transform: "translate(-50%,-50%)",
-            padding: u(10),
-            gap: u(8),
-          }}
-        >
-          Не удалось загрузить карту.
-          <button
-            type="button"
-            className="atlas-text-btn pointer-events-auto"
-            style={{ width: u(100) }}
-            onClick={() => void refresh(true)}
-          >
-            Повторить
-          </button>
-        </Panel>
-      )}
+      <MapNotes
+        g={g}
+        gw={gw}
+        right={panel !== "none" ? panelW + 12 : 6}
+        status={status}
+        feed={markers.known && !me.signedIn ? "guest" : feedState}
+        onRetry={() => void refresh(true)}
+      />
 
       {/* MapScreen.drawDims */}
       {overlay === "dims" && (
@@ -2031,12 +1165,7 @@ export function MapView({
           dim={dim}
           onClose={() => setOverlay("none")}
           onPick={(d) => {
-            if (d !== dim) {
-              setStatus("loading");
-              setDim(d);
-              ruler.current = [];
-              setRulerText([]);
-            }
+            showDim(d);
             setOverlay("none");
           }}
         />
@@ -2056,74 +1185,8 @@ export function MapView({
         />
       )}
 
-      {areaEdit && (
-        <Panel
-          className="atlas-area-editor"
-          role="region"
-          aria-label="Контур области"
-        >
-          <p>
-            {movingVertex !== null
-              ? "Нажмите на новое место вершины."
-              : areaPoints.length < 3
-                ? "Поставьте на карте минимум три вершины по порядку."
-                : "Нажмите на первую вершину или кнопку «Замкнуть контур»."}
-          </p>
-          {areaError && <p role="alert">{areaError}</p>}
-          {areaPoints.length > 0 && (
-            <label>
-              Переместить вершину{" "}
-              <select
-                className="atlas-input"
-                value={movingVertex ?? ""}
-                onChange={(e) =>
-                  setMovingVertex(
-                    e.target.value ? Number(e.target.value) - 1 : null,
-                  )
-                }
-              >
-                <option value="">Выбрать</option>
-                {areaPoints.map((_, i) => (
-                  <option key={i} value={i + 1}>
-                    {i + 1}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <div className="flex flex-wrap" style={{ gap: u(3) }}>
-            <button
-              type="button"
-              className="atlas-text-btn"
-              onClick={finishArea}
-            >
-              Замкнуть контур
-            </button>
-            <button
-              type="button"
-              className="atlas-text-btn"
-              disabled={!areaHistory.length}
-              onClick={() => {
-                const previous = areaHistory.at(-1);
-                if (previous) {
-                  setAreaHistory((history) => history.slice(0, -1));
-                  changeArea(previous, false);
-                }
-                setMovingVertex(null);
-              }}
-            >
-              Отменить шаг
-            </button>
-            <button
-              type="button"
-              className="atlas-text-btn"
-              onClick={closeArea}
-            >
-              Назад
-            </button>
-          </div>
-        </Panel>
-      )}
+      {area.open && <AreaEditorPanel area={areaState} gap={u(3)} />}
+
       {/* MapScreen.drawList */}
       {listOpen && (
         <MarkerList
@@ -2138,7 +1201,7 @@ export function MapView({
           query={query}
           from={listFrom}
           emptyText={
-            markersUnavailable
+            markers.unavailable
               ? "Не удалось загрузить метки."
               : me.canCreate
                 ? "Меток пока нет. Нажмите «Поставить метку» или ПКМ по карте."
@@ -2150,8 +1213,8 @@ export function MapView({
           }}
           onQuery={setQuery}
           onSelect={(m) => openView(m, true)}
-          onToggleHidden={toggleHidden}
-          onToggleAll={toggleAllHidden}
+          onToggleHidden={markers.toggleHidden}
+          onToggleAll={() => markers.toggleAllHidden(dim)}
         />
       )}
 
@@ -2165,20 +1228,20 @@ export function MapView({
           staff={staff || me.canLabel}
           signedIn={me.signedIn}
           hiddenForMe={hidden.has(selectedMarker.id)}
-          onClose={closePanel}
-          onToggleHidden={() => toggleHidden(selectedMarker.id)}
+          onClose={markers.close}
+          onToggleHidden={() => markers.toggleHidden(selectedMarker.id)}
           onGoto={() => openView(selectedMarker, true)}
-          onEdit={() => editMarker(selectedMarker)}
+          onEdit={() => markers.edit(selectedMarker)}
           onDelete={() => setOverlay("delete-marker")}
           onReport={() => {
-            setMarkerError(null);
+            markers.clearError();
             setOverlay("report");
           }}
         />
       )}
 
       {/* MapScreen.drawEditPanel */}
-      {panel === "edit" && draft && !areaEdit && (
+      {panel === "edit" && draft && !area.open && (
         <MarkerEditor
           theme={theme}
           g={g}
@@ -2186,26 +1249,21 @@ export function MapView({
           draft={draft}
           canLabel={me.canLabel}
           inGuild={me.inGuild}
-          busy={busy}
-          error={markerError}
-          onChange={setDraft}
-          onBoundary={startArea}
-          onClearBoundary={() => setDraft({ ...draft, boundary: null })}
+          busy={markers.busy}
+          error={markers.error}
+          onChange={markers.setDraft}
+          onBoundary={() => {
+            setTool("none");
+            area.start(draft.boundary ?? []);
+          }}
+          onClearBoundary={() => markers.setDraft({ ...draft, boundary: null })}
           onPickIcon={() => setOverlay("icons")}
           onPickColor={() => {
             setColorFor(draft.icon);
             setOverlay("colors");
           }}
-          onSave={() => void saveDraft()}
-          onCancel={() => {
-            const id = draft.id;
-            setDraft(null);
-            setMarkerError(null);
-            if (id) {
-              select(id);
-              setPanel("view");
-            } else closePanel();
-          }}
+          onSave={() => void markers.save()}
+          onCancel={markers.cancelEdit}
           onDelete={() => setOverlay("delete-marker")}
         />
       )}
@@ -2218,7 +1276,7 @@ export function MapView({
           color={draft.color}
           onClose={() => setOverlay("none")}
           onPick={(icon, withColor) => {
-            setDraft({ ...draft, icon });
+            markers.setDraft({ ...draft, icon });
             if (withColor) {
               setColorFor(icon);
               setOverlay("colors");
@@ -2234,7 +1292,11 @@ export function MapView({
           color={colorFor === draft.icon || !colorFor ? draft.color : null}
           onClose={() => setOverlay("none")}
           onPick={(color) => {
-            setDraft({ ...draft, icon: colorFor ?? draft.icon, color });
+            markers.setDraft({
+              ...draft,
+              icon: colorFor ?? draft.icon,
+              color,
+            });
             setOverlay("none");
           }}
         />
@@ -2243,63 +1305,31 @@ export function MapView({
         <ReportDialog
           theme={theme}
           g={g}
-          name={markers.find((m) => m.id === selectedId)?.name ?? ""}
-          error={markerError}
-          busy={busy}
+          name={selectedMarker?.name ?? ""}
+          error={markers.error}
+          busy={markers.busy}
           onClose={() => setOverlay("none")}
-          onSend={(reason) => void sendReport(reason)}
+          onSend={async (reason) => {
+            if (await markers.report(reason)) setOverlay("none");
+          }}
         />
       )}
       {overlay === "delete-marker" && (
-        <>
-          <div
-            className="atlas-dim"
-            style={{ background: "var(--dim)" }}
-            onClick={() => setOverlay("none")}
-          />
-          <Panel
-            role="alertdialog"
-            aria-label="Удалить метку?"
-            className="flex flex-col items-center text-center"
-            style={{
-              left: "50%",
-              top: "50%",
-              transform: "translate(-50%,-50%)",
-              width: u(Math.min(240, gw - 20)),
-              padding: `${u(12)} ${u(12)} ${u(8)}`,
-              gap: u(12),
-            }}
-          >
-            Удалить метку «
-            {markers.find((m) => m.id === (selectedId ?? draft?.id))?.name}»?
-            <div className="flex" style={{ gap: u(8) }}>
-              <button
-                type="button"
-                className="atlas-text-btn"
-                style={{ width: u(80) }}
-                disabled={busy}
-                onClick={() => void deleteSelected()}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={toolIcon(theme, "check")} alt="" />
-                Да
-              </button>
-              <button
-                type="button"
-                className="atlas-text-btn"
-                style={{ width: u(80) }}
-                onClick={() => setOverlay("none")}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={toolIcon(theme, "close")} alt="" />
-                Нет
-              </button>
-            </div>
-          </Panel>
-        </>
+        <ConfirmDialog
+          theme={theme}
+          g={g}
+          gw={gw}
+          question={`Удалить метку «${(selectedMarker ?? draft)?.name ?? ""}»?`}
+          busy={markers.busy}
+          onYes={() => {
+            setOverlay("none");
+            void markers.remove();
+          }}
+          onNo={() => setOverlay("none")}
+        />
       )}
 
-      {toast && (
+      {markers.toast && (
         <Panel
           role="status"
           style={{
@@ -2309,59 +1339,23 @@ export function MapView({
             padding: `${u(3)} ${u(8)}`,
           }}
         >
-          {toast}
+          {markers.toast}
         </Panel>
       )}
 
-      {/* MapScreen.drawConfirm */}
       {overlay === "confirm" && (
-        <>
-          <div
-            className="atlas-dim"
-            style={{ background: "var(--dim)" }}
-            onClick={() => setOverlay("none")}
-          />
-          <Panel
-            role="alertdialog"
-            aria-label="Стереть все рисунки в этом измерении?"
-            className="flex flex-col items-center text-center"
-            style={{
-              left: "50%",
-              top: "50%",
-              transform: "translate(-50%,-50%)",
-              width: u(Math.min(240, gw - 20)),
-              padding: `${u(12)} ${u(12)} ${u(8)}`,
-              gap: u(12),
-            }}
-          >
-            Стереть все рисунки в этом измерении?
-            <div className="flex" style={{ gap: u(8) }}>
-              <button
-                type="button"
-                className="atlas-text-btn"
-                style={{ width: u(80) }}
-                onClick={() => {
-                  clearDrawings();
-                  setOverlay("none");
-                }}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={toolIcon(theme, "check")} alt="" />
-                Да
-              </button>
-              <button
-                type="button"
-                className="atlas-text-btn"
-                style={{ width: u(80) }}
-                onClick={() => setOverlay("none")}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={toolIcon(theme, "close")} alt="" />
-                Нет
-              </button>
-            </div>
-          </Panel>
-        </>
+        <ConfirmDialog
+          theme={theme}
+          g={g}
+          gw={gw}
+          question="Стереть все рисунки в этом измерении?"
+          onYes={() => {
+            sketch.current.clear(dim);
+            requestPaint();
+            setOverlay("none");
+          }}
+          onNo={() => setOverlay("none")}
+        />
       )}
     </div>
   );

@@ -10,6 +10,7 @@ import { IconButton, Panel, TextButton } from "./atlas-ui";
 import { fmtDistance, PALETTE } from "./drawing";
 import icons from "./icons.json";
 import { MarkerMedia } from "./marker-media";
+import { DIM_NAMES, type Dim } from "@/lib/map/dims";
 import { routeLength } from "@/lib/map/route-geometry";
 import type { MapMarker } from "./render/markers";
 
@@ -367,8 +368,7 @@ export function MarkerCard(props: {
         </div>
       )}
       <div style={{ color: "var(--ink-soft)", marginTop: u(g, 4) }}>
-        {m.dim === "nether" ? "Незер" : "Верхний мир"} ·{" "}
-        {VISIBILITY_NAMES[m.visibility]}
+        {DIM_NAMES[m.dim]} · {VISIBILITY_NAMES[m.visibility]}
       </div>
       <div style={{ color: "var(--ink-soft)" }}>
         {m.author} · {date}
@@ -473,7 +473,7 @@ export type Draft = {
   geometry?: MapMarker["geometry"];
   id: string | null;
   kind: MapMarker["kind"];
-  dim: "overworld" | "nether";
+  dim: Dim;
   x: number;
   z: number;
   y: number | null;

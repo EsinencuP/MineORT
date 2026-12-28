@@ -8,13 +8,9 @@ import Link from "next/link";
 import type { Ref } from "react";
 import { THEMES, toolIcon, type AtlasTheme } from "./atlas-theme";
 import { IconButton, Panel } from "./atlas-ui";
+import { DIM_NAMES, DIMS, type Dim } from "@/lib/map/dims";
 import { DRAW_TOOLS, PALETTE, WIDTHS, type DrawTool } from "./drawing";
 
-export type Dim = "overworld" | "nether";
-export const DIM_NAMES: Record<Dim, string> = {
-  overworld: "Верхний мир",
-  nether: "Незер",
-};
 export type MapPrefs = {
   players: boolean;
   drawings: boolean;
@@ -233,7 +229,7 @@ export function DimsMenu(props: {
           Измерения
         </div>
         <div className="flex flex-col" style={{ gap: u(3) }}>
-          {(["overworld", "nether"] as const).map((d) => (
+          {DIMS.map((d) => (
             <button
               key={d}
               type="button"
