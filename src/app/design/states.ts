@@ -74,7 +74,7 @@ export const SCREENS = [
   },
   {
     id: "dashboard",
-    title: "Экран 3 · Личный кабинет «Мой MineOrt»",
+    title: "Экран 3 · Личный кабинет",
     route: "/dashboard",
     states: [
       {

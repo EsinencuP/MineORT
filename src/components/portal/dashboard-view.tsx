@@ -20,7 +20,8 @@ import {
 } from "./cards";
 import { GameCodeForm } from "./game-code-form";
 import { MinecraftAvatar } from "./minecraft-avatar";
-import { PortalNav, type PortalNavItem } from "./portal-nav";
+import { pageIsOn } from "@/lib/menu";
+import { PortalNav } from "./portal-nav";
 
 export type Line = { tone: BadgeTone; text: string };
 
@@ -46,10 +47,10 @@ export type DashboardProps = {
   projects: ProjectCardProps[];
   vote: (VoteCardProps & { results?: never }) | null;
   feed: { kind: string; title: string; when: string; href: string }[];
-  botConnected: boolean;
+  /** The Telegram bot of this player; null while the site has no bot. */
+  bot: "on" | "off" | null;
   canInvite: boolean;
   supportContact?: string | null;
-  nav: PortalNavItem[];
   settings: { rulesAccepted: boolean };
   /** Slot for the account actions (logout, delete) that need real forms. */
   accountActions?: ReactNode;
@@ -244,14 +245,14 @@ export function DashboardView(p: DashboardProps) {
 
   return (
     <div className="pb-4">
-      <PortalNav items={p.nav} nick={p.nick} />
+      <PortalNav nick={p.nick} />
       <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8">
         {/* welcome */}
         <header className="flex flex-wrap items-center gap-4">
           <MinecraftAvatar nick={p.nick} size={72} />
           <div className="min-w-0 flex-1">
             <h1 className="text-[clamp(1.7rem,4.5vw,2.6rem)] leading-tight">
-              {newbie ? "Мой MineOrt" : greeting}
+              {newbie ? "Личный кабинет" : greeting}
             </h1>
             <p className="text-ink-muted mt-1">
               {newbie
@@ -410,7 +411,7 @@ export function DashboardView(p: DashboardProps) {
               </p>
             )}
           </Card>
-          <NotifyCard connected={p.botConnected} />
+          {p.bot && <NotifyCard connected={p.bot === "on"} />}
         </div>
 
         {p.guildBlock && (
@@ -423,31 +424,28 @@ export function DashboardView(p: DashboardProps) {
         <Section title="Быстрые действия" id="quick">
           <QuickActions
             items={[
-              {
-                label: "Открыть карту",
-                href: "/map",
-                icon: MapIcon,
-                ...(p.nav.some((n) => n.href === "/map")
-                  ? {}
-                  : { disabledHint: "Скоро" }),
-              },
-              { label: "Читать Гайдбук", href: "/guide", icon: BookIcon },
-              {
-                label: "Создать проект",
-                href: "/social/projects/new",
-                icon: PlusIcon,
-                ...(p.nav.find((n) => n.label === "Проекты")?.href
-                  ? {}
-                  : { disabledHint: "Скоро" }),
-              },
-              {
-                label: "Посмотреть события",
-                href: "/social/calendar",
-                icon: CalIcon,
-                ...(p.nav.find((n) => n.label === "События")?.href
-                  ? {}
-                  : { disabledHint: "Скоро" }),
-              },
+              ...(pageIsOn("/map")
+                ? [{ label: "Открыть карту", href: "/map", icon: MapIcon }]
+                : []),
+              { label: "Как играть", href: "/guide", icon: BookIcon },
+              ...(pageIsOn("/social/projects")
+                ? [
+                    {
+                      label: "Создать проект",
+                      href: "/social/projects/new",
+                      icon: PlusIcon,
+                    },
+                  ]
+                : []),
+              ...(pageIsOn("/social/calendar")
+                ? [
+                    {
+                      label: "Посмотреть события",
+                      href: "/social/calendar",
+                      icon: CalIcon,
+                    },
+                  ]
+                : []),
               ...(p.canInvite
                 ? [
                     {

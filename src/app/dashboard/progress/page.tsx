@@ -28,7 +28,7 @@ export default async function ProgressPage() {
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6 sm:px-8 sm:py-10">
       <Link href="/dashboard" className="text-brand-700 text-sm underline">
-        ← Мой MineOrt
+        ← Личный кабинет
       </Link>
       <h1 className="text-3xl">Достижения</h1>
       <div className="grid gap-3 sm:grid-cols-2">

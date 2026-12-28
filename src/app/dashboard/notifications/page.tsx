@@ -68,7 +68,7 @@ export default async function NotificationsPage({
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6 sm:px-8 sm:py-10">
       <div>
         <ButtonLink href="/dashboard" variant="ghost">
-          ← Мой MineOrt
+          ← Личный кабинет
         </ButtonLink>
       </div>
       <h1 className="text-3xl">Уведомления</h1>
@@ -175,7 +175,9 @@ export default async function NotificationsPage({
         </ul>
       </Card>
       <Card className="flex flex-col items-start gap-3">
-        <h2 className="font-pixel text-xl">Telegram</h2>
+        <h2 id="telegram" className="font-pixel scroll-mt-24 text-xl">
+          Telegram
+        </h2>
         <p className="text-ink-muted text-sm">
           {status === "connected"
             ? "Бот подключён."

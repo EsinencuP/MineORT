@@ -38,14 +38,11 @@ test("a pressed link answers at once and the menu marks the new section", async 
   );
 });
 
-test("the section bar sits on the guide page and marks it", async ({
-  page,
-}) => {
+test("a section with one page has no row of pages", async ({ page }) => {
   await page.goto("/guide");
-  const bar = page.getByRole("navigation", { name: "Разделы портала" });
-  await expect(bar).toBeVisible();
-  await expect(bar.locator("a[aria-current=page]")).toHaveCount(1);
-  await expect(bar.locator("a[aria-current=page]")).toHaveText("Гайдбук");
+  await expect(page.getByRole("navigation", { name: /^Раздел «/ })).toHaveCount(
+    0,
+  );
 });
 
 test("a back address that points off the site is ignored", async ({ page }) => {
@@ -71,23 +68,18 @@ test("the mobile menu closes once the new page has arrived", async ({
   await expect(page.getByRole("button", { name: "Меню" })).toBeVisible();
 });
 
-test("the section bar is short: sections in one row, the pages of the open one below", async ({
+test("a section shows its own pages in one bar and marks the open one", async ({
   page,
 }) => {
   test.skip(process.env.FF_P1A !== "true", "needs the social wave");
   await page.goto("/social/gallery");
-  const bar = page.getByRole("navigation", { name: "Разделы портала" });
-  // first row: at most five sections, none of them hidden behind a scroll
-  const top = bar.locator("> div > ul").first().getByRole("link");
-  expect(await top.count()).toBeLessThanOrEqual(5);
-  for (const link of await top.all()) await expect(link).toBeVisible();
-  // second row: the pages of «Общение», the gallery is the current one
-  const sub = bar.getByRole("list", { name: "Общение" });
-  await expect(sub.getByRole("link", { name: "Галерея" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
-  await expect(sub.getByRole("link", { name: "Проекты" })).toBeVisible();
+  const bar = page.getByRole("navigation", { name: "Раздел «Общение»" });
+  // one list only: the sections themselves are in the menu at the top
+  await expect(bar.getByRole("list")).toHaveCount(1);
+  for (const link of await bar.getByRole("link").all())
+    await expect(link).toBeVisible();
+  await expect(bar.locator("a[aria-current=page]")).toHaveText("Галерея");
+  await expect(bar.getByRole("link", { name: "Проекты" })).toBeVisible();
 });
 
 test("reading text is not set in the pixel face", async ({ page }) => {

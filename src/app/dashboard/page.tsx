@@ -26,10 +26,11 @@ import { myActiveProjects } from "@/lib/projects/store";
 import { latestNews } from "@/lib/social/store";
 import { getViewer } from "@/lib/social/viewer";
 import { DashboardView } from "@/components/portal/dashboard-view";
-import { portalItems } from "@/components/portal/portal-nav";
+import { botStatus, botUsername } from "@/lib/community/bot";
+import { notificationsEnabled } from "@/lib/community/notifications";
 import { Notice } from "@/components/ui/notice";
 
-export const metadata: Metadata = { title: "Мой MineOrt" };
+export const metadata: Metadata = { title: "Личный кабинет" };
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage({
@@ -86,6 +87,15 @@ export default async function DashboardPage({
     }),
   ]);
 
+  const bot =
+    notificationsEnabled() && botUsername()
+      ? await safely<"on" | "off" | null>(
+          "bot status",
+          async () =>
+            (await botStatus(user.userId)) === "connected" ? "on" : "off",
+          null,
+        )
+      : null;
   const confirmed = o.identity?.binding_status === "confirmed";
   const canConnect = CAN_CONNECT.has(st.stage);
 
@@ -181,10 +191,9 @@ export default async function DashboardPage({
           )
         }
         privacyBlock={privacy && <PrivacyForm value={privacy} />}
-        botConnected={false}
+        bot={bot}
         canInvite={user.site_role === "admin"}
         supportContact={settings.support_contact || null}
-        nav={portalItems()}
         settings={{ rulesAccepted: o.rulesAccepted }}
         accountActions={
           <>

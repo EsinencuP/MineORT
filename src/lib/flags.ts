@@ -12,7 +12,6 @@ const MODULE_WAVE = {
   ff_p1b_guilds: "ff_p1b",
   ff_p1b_social: "ff_p1b",
   ff_p1c_atlas: "ff_p1c",
-  ff_p1c_requests: "ff_p1c",
   ff_social_comments: "ff_p1a",
   ff_community_events: "ff_p1b",
   ff_community_notifications: "ff_p1b",

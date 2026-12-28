@@ -380,27 +380,21 @@ export function NotifyCard({ connected }: { connected: boolean }) {
     >
       <p className="eyebrow">Telegram-бот</p>
       <h3 className="font-pixel text-xl leading-snug">
-        {connected ? "Уведомления включены" : "Будь в курсе событий MineOrt"}
+        {connected ? "Уведомления включены" : "Будьте в курсе событий MineOrt"}
       </h3>
       <p className="text-ink-muted text-sm">
         {connected
-          ? "Бот пришлёт напоминания об ивентах и важных событиях. Настройки можно менять в любой момент."
-          : "Подключи нашего Telegram-бота, чтобы получать напоминания об ивентах и важных событиях. Только с твоего согласия."}
+          ? "Бот пришлёт напоминания о событиях и новости, которые вы выбрали. Настройки можно менять в любой момент."
+          : "Подключите нашего Telegram-бота, чтобы получать напоминания о событиях. Только с вашего согласия."}
       </p>
       <div className="mt-auto">
-        {/* Not live yet, so it must not look like a button: dashed outline, muted text, "Скоро" inside. */}
-        <span
-          title="Скоро"
-          className="border-line text-ink-muted inline-flex min-h-11 cursor-not-allowed items-center gap-2 rounded-full border border-dashed px-5 text-sm"
+        <ButtonLink
+          href="/dashboard/notifications#telegram"
+          variant="secondary"
+          className="min-h-11 text-sm"
         >
           {connected ? "Настройки уведомлений" : "Подключить уведомления"}
-          <span className="bg-line rounded px-1.5 py-0.5 text-[10px] font-bold tracking-wide uppercase">
-            скоро
-          </span>
-        </span>
-        <p className="text-ink-muted mt-2 text-xs">
-          Подключение бота появится в ближайшем обновлении.
-        </p>
+        </ButtonLink>
       </div>
     </Card>
   );
@@ -414,33 +408,19 @@ export function QuickActions({
     label: string;
     href: string;
     icon: ReactNode;
-    disabledHint?: string;
   }[];
 }) {
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       {items.map((a) => (
         <li key={a.label}>
-          {a.disabledHint ? (
-            <span
-              className="border-line text-ink-muted flex min-h-16 cursor-not-allowed items-center gap-3 rounded-2xl border border-dashed px-4 py-3 text-sm"
-              title={a.disabledHint}
-            >
-              <span aria-hidden="true">{a.icon}</span>
-              <span>
-                {a.label}
-                <span className="block text-xs">{a.disabledHint}</span>
-              </span>
-            </span>
-          ) : (
-            <Link
-              href={a.href}
-              className="border-line bg-surface hover:bg-brand-50 lift flex min-h-16 items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold"
-            >
-              <span aria-hidden="true">{a.icon}</span>
-              {a.label}
-            </Link>
-          )}
+          <Link
+            href={a.href}
+            className="border-line bg-surface hover:bg-brand-50 lift flex min-h-16 items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-semibold"
+          >
+            <span aria-hidden="true">{a.icon}</span>
+            {a.label}
+          </Link>
         </li>
       ))}
     </ul>

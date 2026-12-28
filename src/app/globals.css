@@ -200,7 +200,7 @@ h4 {
 button,
 summary,
 header nav a,
-nav[aria-label="Разделы портала"] a {
+.section-tabs a {
   font-family: var(--app-font);
   letter-spacing: 0.02em;
 }

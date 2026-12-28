@@ -9,7 +9,10 @@ export type MenuItem = {
   children?: MenuItem[];
 };
 
-/** Global menu per docs/01-product/01-information-architecture.md, section 3.1. */
+/**
+ * The only list of sections of the site: the top menu, the phone menu and the row of pages inside a
+ * section all read it, so one page never has two names (docs/01-product/01-information-architecture.md, 3.1).
+ */
 export const MENU: MenuItem[] = [
   { label: "Главная", href: "/" },
   {
@@ -17,33 +20,27 @@ export const MENU: MenuItem[] = [
     href: "/social",
     flag: "ff_p1a",
     children: [
-      { label: "Лента и новости", href: "/social" },
+      { label: "Лента", href: "/social" },
       { label: "Галерея", href: "/social/gallery" },
       { label: "Проекты", href: "/social/projects" },
-      {
-        label: "Голосования",
-        href: "/social/polls",
-        flag: "ff_p1b_social",
-      },
-      {
-        label: "Календарь",
-        href: "/social/calendar",
-        flag: "ff_p1b_social",
-      },
-      {
-        label: "Заказы",
-        href: "/social/requests?tab=orders",
-        flag: "ff_p1c_requests",
-      },
-      {
-        label: "Помощь",
-        href: "/social/requests?tab=help",
-        flag: "ff_p1c_requests",
-      },
+      { label: "События", href: "/social/calendar", flag: "ff_p1b_social" },
+      { label: "Голосования", href: "/social/polls", flag: "ff_p1b_social" },
     ],
   },
   { label: "Как играть", href: "/guide" },
-  { label: "Карта", href: "/map", flag: "ff_p1c_atlas" },
+  {
+    label: "Карта",
+    href: "/map",
+    flag: "ff_p1c_atlas",
+    children: [
+      { label: "Карта мира", href: "/map" },
+      {
+        label: "Подборки мест",
+        href: "/map/collections",
+        flag: "ff_community_collections",
+      },
+    ],
+  },
   {
     label: "Игроки",
     href: "/players",
@@ -59,7 +56,33 @@ export const MENU: MenuItem[] = [
       },
     ],
   },
-  { label: "Личный кабинет", href: "/dashboard" },
+  {
+    label: "Личный кабинет",
+    href: "/dashboard",
+    children: [
+      { label: "Обзор", href: "/dashboard" },
+      {
+        label: "Уведомления",
+        href: "/dashboard/notifications",
+        flag: "ff_community_notifications",
+      },
+      {
+        label: "Сообщения",
+        href: "/dashboard/messages",
+        flag: "ff_community_sms",
+      },
+      {
+        label: "Достижения",
+        href: "/dashboard/progress",
+        flag: "ff_community_progress",
+      },
+      {
+        label: "Закладки",
+        href: "/dashboard/bookmarks",
+        flag: "ff_social_comments",
+      },
+    ],
+  },
 ];
 
 /** Drops items whose flag is off; a parent with no visible children becomes a plain link. */
@@ -75,3 +98,13 @@ export function visibleMenu(
       return { ...item, children: children.length > 1 ? children : undefined };
     });
 }
+
+/** Whether the menu offers this page now: links to a page that is switched off are left out. */
+export const pageIsOn = (href: string) =>
+  visibleMenu([...MENU, ...MENU.flatMap((item) => item.children ?? [])]).some(
+    (item) => item.href === href,
+  );
+
+/** The section that starts at this address, with the pages that are switched on. */
+export const sectionOf = (href: string) =>
+  visibleMenu().find((item) => item.href === href);

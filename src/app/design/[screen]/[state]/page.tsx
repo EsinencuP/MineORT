@@ -22,7 +22,6 @@ import {
   OnboardingView,
   type OnboardingProps,
 } from "@/components/portal/onboarding-view";
-import { portalItems } from "@/components/portal/portal-nav";
 
 export const metadata: Metadata = { title: "Макет состояния" };
 
@@ -102,7 +101,6 @@ const server = {
   version: "Paper 26.3",
   address: "play.mineort.example",
 };
-const nav = portalItems();
 
 function dash(
   over: Partial<DashboardProps> & { stage: OnboardingStage },
@@ -124,10 +122,9 @@ function dash(
     projects: [],
     vote: null,
     feed: [],
-    botConnected: false,
+    bot: "off",
     canInvite: false,
     supportContact: "@mineort_admin",
-    nav,
     settings: { rulesAccepted: true },
     ...over,
   };
@@ -137,7 +134,7 @@ const activeData: Partial<DashboardProps> = {
   minecraftConfirmed: true,
   canConnect: true,
   canInvite: true,
-  botConnected: true,
+  bot: "on",
   statuses: [
     { title: "Заявка", line: applicationLine("approved") },
     { title: "Допуск", line: membershipLine("approved") },
