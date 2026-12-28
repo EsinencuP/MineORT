@@ -16,6 +16,7 @@
     "test:e2e": "playwright test",
     "backup": "node --env-file-if-exists=.env.backup --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/backup.ts",
     "restore": "node --env-file-if-exists=.env.restore --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/restore.ts",
+    "webhook": "node --env-file=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/telegram-webhook.ts",
     "seed:test": "node --env-file=.env.local --experimental-strip-types scripts/seed-test-users.ts",
     "seed:guides": "node --env-file=.env.local --experimental-strip-types scripts/seed-guides.ts",
     "art": "node --experimental-strip-types scripts/generate-art.ts",
@@ -24,23 +25,23 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",
     "jose": "^6.2.17",
-    "next": "16.4.6",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "server-only": "^0.0.1",
     "sharp": "^0.35.5"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
-    "@tailwindcss/turbopack": "4.3.3",
+    "@tailwindcss/turbopack": "4.3.5",
     "@types/node": "^24.19.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.6",
+    "eslint-config-next": "16.5.3",
     "prettier": "^3.10.1",
     "prettier-plugin-tailwindcss": "^0.8.1",
-    "tailwindcss": "4.3.3",
+    "tailwindcss": "4.3.5",
     "typescript": "^5",
     "vitest": "^5.1.0"
   }
