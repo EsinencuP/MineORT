@@ -720,24 +720,33 @@ test("the catalog shows only confirmed members; search and the no-guild filter w
   await expect(
     guest.getByRole("link", { name: `Четвёртая ${RUN}` }),
   ).toBeVisible();
-  await expect(guest.getByText(/В сообществе с/)).toBeVisible();
+  await expect(guest.getByText("В сообществе")).toBeVisible();
   const html = await guest.content();
   expect(html).not.toContain(TG.bob);
   expect(html).not.toContain(ids.bob);
 
   const bob = await asUser(browser, "bob");
-  await bob.goto("/dashboard");
-  await bob.getByLabel("Показывать мою гильдию и ранг").uncheck();
-  await bob.getByLabel("Показывать, с какого времени я в сообществе").uncheck();
+  await bob.goto("/dashboard/privacy");
+  await bob.getByLabel("Гильдия и ранг: Участники").check();
+  await bob.getByLabel("С какого времени я здесь: Только я").check();
   await bob.getByLabel(/О себе/).fill("Строю мосты");
   await bob.getByRole("button", { name: "Сохранить", exact: true }).click();
-  await expect(bob.getByText("Настройки публичности сохранены.")).toBeVisible();
+  await expect(bob.getByText("Настройки профиля сохранены.")).toBeVisible();
   await guest.goto(`/players/${nick("bob")}`);
-  await expect(guest.getByText("Без гильдии")).toBeVisible();
-  await expect(guest.getByText(/В сообществе с/)).toHaveCount(0);
+  await expect(
+    guest.getByRole("link", { name: `Четвёртая ${RUN}` }),
+  ).toHaveCount(0);
+  await expect(guest.getByText("В сообществе")).toHaveCount(0);
   await expect(guest.getByText("Строю мосты")).toBeVisible();
   await guest.goto(`/guilds/${fresh}`);
   await expect(guest.getByText(nick("bob"))).toHaveCount(0);
+  // another member of the server still sees the guild, but not the date
+  const alice = await asUser(browser, "alice");
+  await alice.goto(`/players/${nick("bob")}`);
+  await expect(
+    alice.getByRole("link", { name: `Четвёртая ${RUN}` }),
+  ).toBeVisible();
+  await expect(alice.getByText("В сообществе")).toHaveCount(0);
 });
 
 test("closed tables are not readable with the public key", async () => {

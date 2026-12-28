@@ -1,12 +1,7 @@
 import "server-only";
-import { likeTerm } from "@/lib/admin/players";
 import { logSecurityEvent } from "@/lib/auth/store";
-import { playerStats } from "@/lib/community/activity";
-import { safely } from "@/lib/safe";
 import { db } from "@/lib/supabase-admin";
 import { SocialError } from "@/lib/social/errors";
-
-export const PLAYERS_PER_PAGE = 24;
 
 /** Codes the database functions raise; anything else is a real fault and is rethrown. */
 const GUILD_CODES = new Set([
@@ -244,16 +239,6 @@ export type PublicGuild = {
   status: "active" | "archived";
   member_count: number;
 };
-export type PublicMember = {
-  nickname: string;
-  since: string | null;
-  guild_slug: string | null;
-  guild_name: string | null;
-  guild_tag: string | null;
-  guild_color: string | null;
-  rank_name: string | null;
-  rank_level: number | null;
-};
 
 export async function listGuilds(
   includeArchived = false,
@@ -278,106 +263,6 @@ export async function getPublicGuild(
     .eq("slug", slug)
     .maybeSingle();
   return (data as PublicGuild | null) ?? null;
-}
-
-/** The roster as the players allowed it (show_guild): the view hides the rest. */
-export async function listRoster(slug: string): Promise<PublicMember[]> {
-  const { data, error } = await db()
-    .from("public_members")
-    .select(
-      "nickname, since, guild_slug, guild_name, guild_tag, guild_color, rank_name, rank_level",
-    )
-    .eq("guild_slug", slug)
-    .order("rank_level")
-    .order("nickname");
-  if (error) throw new Error(`roster: ${error.message}`);
-  return (data ?? []) as PublicMember[];
-}
-
-export async function listPlayers(opts: {
-  q: string;
-  guild: string;
-  page: number;
-}) {
-  let q = db()
-    .from("public_members")
-    .select(
-      "nickname, since, guild_slug, guild_name, guild_tag, guild_color, rank_name, rank_level",
-    )
-    .order("nickname");
-  const term = likeTerm(opts.q);
-  if (term) q = q.ilike("nickname", `%${term}%`);
-  if (opts.guild === "none") q = q.is("guild_slug", null);
-  else if (opts.guild) q = q.eq("guild_slug", opts.guild);
-  const from = opts.page * PLAYERS_PER_PAGE;
-  const { data, error } = await q.range(from, from + PLAYERS_PER_PAGE);
-  if (error) throw new Error(`players: ${error.message}`);
-  const rows = (data ?? []) as PublicMember[];
-  return {
-    players: rows.slice(0, PLAYERS_PER_PAGE),
-    hasMore: rows.length > PLAYERS_PER_PAGE,
-  };
-}
-
-export type PublicProfile = PublicMember & {
-  bio: string;
-  /** Empty when the player does not show the statistics. */
-  stats: { metric: string; label: string; text: string }[];
-  posts: { id: string; body: string; createdAt: string }[];
-};
-
-/** A profile exists only for players the catalog shows; everything else is a 404, never a hint. */
-export async function getPlayerProfile(
-  nick: string,
-): Promise<PublicProfile | null> {
-  if (!/^[A-Za-z0-9_]{3,16}$/.test(nick)) return null;
-  const { data: prof } = await db()
-    .from("public_profiles")
-    .select("nickname, since, bio, show_stats")
-    .ilike("nickname", exactIlike(nick))
-    .maybeSingle();
-  if (!prof) return null;
-  const { data: member } = await db()
-    .from("public_members")
-    .select(
-      "nickname, since, guild_slug, guild_name, guild_tag, guild_color, rank_name, rank_level",
-    )
-    .eq("nickname", prof.nickname)
-    .maybeSingle();
-  const uid = await userIdByNick(prof.nickname as string);
-  const { data: posts } = uid
-    ? await db()
-        .from("posts")
-        .select("id, body, created_at")
-        .eq("author_id", uid)
-        .eq("visibility", "public")
-        .eq("moderation_status", "approved")
-        .is("deleted_at", null)
-        .order("created_at", { ascending: false })
-        .limit(5)
-    : { data: [] };
-  return {
-    ...((member as PublicMember | null) ?? {
-      nickname: prof.nickname as string,
-      since: (prof.since as string | null) ?? null,
-      guild_slug: null,
-      guild_name: null,
-      guild_tag: null,
-      guild_color: null,
-      rank_name: null,
-      rank_level: null,
-    }),
-    bio: (prof.bio as string) ?? "",
-    stats:
-      prof.show_stats && uid
-        ? await safely("player statistics", () => playerStats(uid), [])
-        : [],
-    posts: (posts ?? []).map((p) => ({
-      id: p.id as string,
-      body: p.body as string,
-      createdAt: p.created_at as string,
-    })),
-  };
 }
 
 /* ---------- private reads for the signed-in player and for guild leaders ---------- */
@@ -639,47 +524,4 @@ export async function listGuildsAdmin() {
       owner: owner ? (nickOf.get(owner.user_id as string) ?? "—") : null,
     };
   });
-}
-
-/* ---------- privacy ---------- */
-export async function getPrivacy(userId: string) {
-  const { data } = await db()
-    .from("privacy_settings")
-    .select("show_first_join, show_guild, show_stats, bio, map_visibility")
-    .eq("user_id", userId)
-    .maybeSingle();
-  return {
-    showFirstJoin: data?.show_first_join ?? true,
-    showGuild: data?.show_guild ?? true,
-    showStats: data?.show_stats ?? false,
-    bio: (data?.bio as string | undefined) ?? "",
-    mapVisibility: (data?.map_visibility === "guild" ? "guild" : "all") as
-      "all" | "guild",
-  };
-}
-
-export async function savePrivacy(
-  userId: string,
-  p: {
-    showFirstJoin: boolean;
-    showGuild: boolean;
-    showStats: boolean;
-    bio: string;
-    mapVisibility: "all" | "guild";
-  },
-) {
-  const bio = p.bio.trim();
-  if (p.mapVisibility !== "all" && p.mapVisibility !== "guild")
-    throw new SocialError("guild_bad_input");
-  if (bio.length > 300) throw new SocialError("guild_bad_input");
-  const { error } = await db().from("privacy_settings").upsert({
-    user_id: userId,
-    show_first_join: p.showFirstJoin,
-    show_guild: p.showGuild,
-    show_stats: p.showStats,
-    bio,
-    map_visibility: p.mapVisibility,
-    updated_at: new Date().toISOString(),
-  });
-  if (error) throw new Error(`privacy upsert: ${error.message}`);
 }

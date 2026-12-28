@@ -41,7 +41,7 @@ export function NeedsInput({ max = 15 }: { max?: number }) {
               type="button"
               aria-label={`Убрать потребность ${i + 1}`}
               onClick={() => setRows((r) => r.filter((x) => x !== id))}
-              className="hover:bg-danger-bg text-danger inline-flex size-11 items-center justify-center rounded-full"
+              className="hover:bg-danger-bg text-danger rounded-btn inline-flex size-11 items-center justify-center"
             >
               ✕
             </button>

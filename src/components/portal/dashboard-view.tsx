@@ -56,8 +56,8 @@ export type DashboardProps = {
   accountActions?: ReactNode;
   /** "My guild" and invitations (shown when the guild wave is on). */
   guildBlock?: ReactNode;
-  /** Profile privacy form (shown when the player catalog is on). */
-  privacyBlock?: ReactNode;
+  /** Profile settings (when the player catalog is on). */
+  privacyHref?: string;
 };
 
 const iconCls = "size-5";
@@ -474,13 +474,22 @@ export function DashboardView(p: DashboardProps) {
             <p>
               Правила: {p.settings.rulesAccepted ? "приняты" : "не приняты"}
             </p>
+            {p.privacyHref && (
+              <p>
+                <Link
+                  href={p.privacyHref}
+                  className="text-brand-700 font-semibold underline underline-offset-4"
+                >
+                  Мой профиль: кто что видит
+                </Link>
+              </p>
+            )}
             {p.accountActions && (
               <div className="mt-2 flex flex-wrap items-center gap-6">
                 {p.accountActions}
               </div>
             )}
           </Card>
-          {p.privacyBlock}
         </Section>
       </div>
     </div>

@@ -18,8 +18,7 @@ import { isEnabled } from "@/lib/flags";
 import { getPublicServerInfo } from "@/lib/site/server-status";
 import { coverOf } from "@/components/projects/project-card";
 import { DashboardGuild } from "@/components/guilds/dashboard-guild";
-import { PrivacyForm } from "@/components/guilds/privacy-form";
-import { getMyGuild, getPrivacy } from "@/lib/guilds/store";
+import { getMyGuild } from "@/lib/guilds/store";
 import { nextEvent } from "@/lib/social/events";
 import { nextOpenPoll } from "@/lib/social/polls";
 import { myActiveProjects } from "@/lib/projects/store";
@@ -48,7 +47,6 @@ export default async function DashboardPage({
     event,
     poll,
     myGuild,
-    privacy,
     projects,
     news,
     o,
@@ -70,7 +68,6 @@ export default async function DashboardPage({
       ? safely("dashboard poll", () => nextOpenPoll(user.userId), null)
       : null,
     guildsOn ? safely("my guild", () => getMyGuild(user.userId), null) : null,
-    p1a ? safely("privacy", () => getPrivacy(user.userId), null) : null,
     p1a ? safely("my projects", () => myActiveProjects(user.userId), []) : [],
     p1a ? safely("dashboard news", () => latestNews(4), []) : [],
     getAccessOverview(user.userId),
@@ -116,7 +113,6 @@ export default async function DashboardPage({
               rank: "Ранг изменён.",
               kicked: "Участник исключён.",
               invited: "Приглашение отправлено.",
-              privacy: "Настройки публичности сохранены.",
             }}
           />
         </div>
@@ -190,7 +186,7 @@ export default async function DashboardPage({
             />
           )
         }
-        privacyBlock={privacy && <PrivacyForm value={privacy} />}
+        privacyHref={p1a ? "/dashboard/privacy" : undefined}
         bot={bot}
         canInvite={user.site_role === "admin"}
         supportContact={settings.support_contact || null}

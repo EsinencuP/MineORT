@@ -17,10 +17,12 @@ import {
   leaveGuild,
   requestJoin,
   respondInvitation,
-  savePrivacy,
   transferOwner,
   withdrawRequest,
 } from "@/lib/guilds/store";
+import { isAchievement } from "@/lib/community/achievements";
+import { PRIVACY_ROWS, type Privacy } from "@/lib/community/privacy";
+import { savePrivacy } from "@/lib/community/profile";
 import { SocialError } from "@/lib/social/errors";
 
 const str = (v: FormDataEntryValue | null) =>
@@ -183,12 +185,18 @@ export async function savePrivacyAction(formData: FormData) {
     "privacy",
     (uid) =>
       savePrivacy(uid, {
-        showFirstJoin: formData.get("show_first_join") === "on",
-        showGuild: formData.get("show_guild") === "on",
-        showStats: formData.get("show_stats") === "on",
         bio: str(formData.get("bio")),
-        mapVisibility:
-          str(formData.get("map_visibility")) === "guild" ? "guild" : "all",
+        title: isAchievement(formData.get("title"))
+          ? (formData.get("title") as Privacy["title"])
+          : null,
+        // savePrivacy refuses anything that is not a level
+        levels: Object.fromEntries(
+          Object.keys(PRIVACY_ROWS).map((row) => [
+            row,
+            str(formData.get(`level_${row}`)),
+          ]),
+        ) as Privacy["levels"],
+        map: str(formData.get("map_visibility")) as Privacy["map"],
       }),
     { flag: "ff_p1a" },
   );

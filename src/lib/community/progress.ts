@@ -2,26 +2,12 @@ import "server-only";
 import { authorsOf } from "@/lib/social/store";
 import { db } from "@/lib/supabase-admin";
 import { isEnabled } from "@/lib/flags";
+import type { AchievementCode } from "./achievements";
 import { playerStats } from "./activity";
 
 export const progressEnabled = () => isEnabled("ff_community_progress");
 
-export const PERSONAL_ACHIEVEMENTS = {
-  marker: { title: "След на карте", rule: "Первая одобренная публичная метка" },
-  cartographer: {
-    title: "Картограф",
-    rule: "Открыть район и опубликовать одобренную метку в нём",
-  },
-  raid_contribution: {
-    title: "Вклад в стройку",
-    rule: "Организатор подтвердил вклад в проектный рейд",
-  },
-};
-
-export async function awardProgress(
-  userId: string,
-  code: keyof typeof PERSONAL_ACHIEVEMENTS,
-) {
+export async function awardProgress(userId: string, code: AchievementCode) {
   if (!progressEnabled()) return;
   const { error } = await db().rpc("game_award", {
     p_user: userId,

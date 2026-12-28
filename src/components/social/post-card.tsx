@@ -127,7 +127,7 @@ export async function PostCard({
               type="submit"
               aria-pressed={post.liked}
               aria-label={post.liked ? "Убрать отметку «нравится»" : "Нравится"}
-              className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-semibold transition-colors ${
+              className={`rounded-btn inline-flex min-h-11 items-center gap-1.5 px-3 text-sm font-semibold transition-colors ${
                 post.liked ? "bg-brand-600 text-on-brand" : "hover:bg-brand-50"
               }`}
             >
@@ -150,7 +150,7 @@ export async function PostCard({
                   <button
                     aria-label={POST_REACTIONS[kind]}
                     aria-pressed={post.reactions[kind].mine}
-                    className="hover:bg-brand-50 aria-pressed:bg-brand-100 min-h-11 rounded-full px-2 text-sm"
+                    className="hover:bg-brand-50 aria-pressed:bg-brand-100 rounded-btn min-h-11 px-2 text-sm"
                   >
                     {{ fire: "🔥", build: "🧱", wow: "✨" }[kind]}{" "}
                     {post.reactions[kind].count}
@@ -168,7 +168,7 @@ export async function PostCard({
                   name="remove"
                   value={post.bookmarked ? "1" : "0"}
                 />
-                <button className="hover:bg-brand-50 min-h-11 rounded-full px-2 text-sm">
+                <button className="hover:bg-brand-50 rounded-btn min-h-11 px-2 text-sm">
                   {post.bookmarked ? "Убрать закладку" : "В закладки"}
                 </button>
               </form>
@@ -202,7 +202,7 @@ export async function PostCard({
               <input type="hidden" name="return_to" value={back} />
               <button
                 type="submit"
-                className="hover:bg-brand-50 min-h-11 rounded-full px-3 text-sm"
+                className="hover:bg-brand-50 rounded-btn min-h-11 px-3 text-sm"
               >
                 {post.pinned ? "Открепить" : "Закрепить"}
               </button>
@@ -233,7 +233,7 @@ export async function PostCard({
                 />
                 <button
                   type="submit"
-                  className="bg-brand-600 text-on-brand min-h-11 rounded-full px-4 text-sm font-semibold"
+                  className="bg-brand-600 text-on-brand rounded-btn min-h-11 px-4 text-sm font-semibold"
                 >
                   Отправить жалобу
                 </button>
@@ -273,7 +273,7 @@ export async function PostCard({
                 </p>
                 <button
                   type="submit"
-                  className="bg-danger text-on-danger min-h-11 rounded-full px-4 text-sm font-semibold"
+                  className="bg-danger text-on-danger rounded-btn min-h-11 px-4 text-sm font-semibold"
                 >
                   Удалить публикацию
                 </button>

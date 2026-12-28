@@ -3,9 +3,9 @@ import { notFound, redirect } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { LocalTime } from "@/components/social/local-time";
+import { ACHIEVEMENTS } from "@/lib/community/achievements";
 import { formatMetric, METRICS } from "@/lib/community/metrics";
 import {
-  PERSONAL_ACHIEVEMENTS,
   playerProgress,
   progressEnabled,
   seasonProgress,
@@ -32,7 +32,7 @@ export default async function ProgressPage() {
       </Link>
       <h1 className="text-3xl">Достижения</h1>
       <div className="grid gap-3 sm:grid-cols-2">
-        {Object.entries(PERSONAL_ACHIEVEMENTS).map(([code, achievement]) => (
+        {Object.entries(ACHIEVEMENTS).map(([code, achievement]) => (
           <Card key={code} className="flex flex-col gap-2">
             <h2 className="font-pixel text-xl">{achievement.title}</h2>
             <p className="text-ink-muted text-sm">{achievement.rule}</p>

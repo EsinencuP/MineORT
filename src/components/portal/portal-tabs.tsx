@@ -5,6 +5,10 @@ import { usePathname, useSearchParams } from "next/navigation";
 import type { MenuItem } from "@/lib/menu";
 import { activeIndex } from "@/lib/nav/active";
 
+/** On a phone the row scrolls sideways: the open page must be in sight. */
+const showTab = (tab: HTMLAnchorElement | null) =>
+  tab?.scrollIntoView({ block: "nearest", inline: "center" });
+
 /** The pages of one section. `current` is null while the address is not known yet. */
 export function TabRow({
   items,
@@ -14,16 +18,17 @@ export function TabRow({
   current: number | null;
 }) {
   return (
-    <ul className="flex min-w-0 flex-1 flex-wrap gap-1">
+    <ul className="flex min-w-0 flex-1 [scrollbar-width:none] gap-1 overflow-x-auto">
       {items.map((item, n) => (
         <li key={item.href}>
           <Link
             href={item.href}
             aria-current={n === current ? "page" : undefined}
-            className={`flex min-h-11 items-center rounded-full px-3.5 text-sm whitespace-nowrap transition-colors ${
+            ref={n === current ? showTab : undefined}
+            className={`flex min-h-11 items-center border-b-[3px] px-3.5 text-sm font-semibold whitespace-nowrap transition-colors ${
               n === current
-                ? "bg-brand-600 text-on-brand font-semibold"
-                : "hover:bg-brand-50"
+                ? "border-brand-600"
+                : "text-ink-muted hover:text-ink border-transparent"
             }`}
           >
             {item.label}

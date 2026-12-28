@@ -50,7 +50,7 @@ export function MobileNav({ items }: { items: MenuItem[] }) {
           setTapped(null);
           setOpenedOn(open ? null : here);
         }}
-        className="border-brand-500/60 bg-paper relative z-50 min-h-11 rounded-full border px-4 text-sm font-semibold"
+        className="border-brand-500/60 bg-paper rounded-btn relative z-50 min-h-11 border px-4 text-sm font-semibold"
       >
         {open ? "Закрыть" : "Меню"}
       </button>
@@ -113,7 +113,7 @@ export function MobileNav({ items }: { items: MenuItem[] }) {
               <Link
                 href="/start"
                 onClick={() => onLink("/start")}
-                className="bg-brand-600 text-on-brand flex min-h-12 items-center justify-center rounded-full px-4 font-semibold"
+                className="bg-brand-600 text-on-brand rounded-btn flex min-h-12 items-center justify-center px-4 font-semibold"
                 {...tappedProps("/start")}
               >
                 Начать играть

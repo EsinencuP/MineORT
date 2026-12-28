@@ -5,8 +5,10 @@ import { PlayerCard } from "@/components/guilds/player-card";
 import { Notice } from "@/components/ui/notice";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { isEnabled, requireFlag } from "@/lib/flags";
-import { listGuilds, listPlayers } from "@/lib/guilds/store";
+import { listPlayers } from "@/lib/community/profile";
+import { listGuilds } from "@/lib/guilds/store";
 import { safely } from "@/lib/safe";
+import { getViewer } from "@/lib/social/viewer";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Игроки" };
@@ -25,7 +27,11 @@ export default async function PlayersPage({
   const guilds = guildsOn ? await safely("guilds", listGuilds, []) : [];
   const result =
     tab === "players"
-      ? await safely("players", () => listPlayers({ q, guild: g, page }), null)
+      ? await safely(
+          "players",
+          async () => listPlayers(await getViewer(), { q, guild: g, page }),
+          null,
+        )
       : null;
   const pager = (p: number) => {
     const u = new URLSearchParams();
@@ -36,7 +42,7 @@ export default async function PlayersPage({
     return `/players${s ? `?${s}` : ""}`;
   };
   const tabClass = (on: boolean) =>
-    `inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors ${
+    `inline-flex min-h-11 items-center rounded-btn px-4 text-sm font-semibold transition-colors ${
       on ? "bg-brand-600 text-on-brand" : "border-line hover:bg-brand-50 border"
     }`;
 
@@ -149,7 +155,7 @@ export default async function PlayersPage({
               )}
               <button
                 type="submit"
-                className="bg-brand-600 text-on-brand min-h-11 rounded-full px-6 font-semibold"
+                className="bg-brand-600 text-on-brand rounded-btn min-h-11 px-6 font-semibold"
               >
                 Найти
               </button>

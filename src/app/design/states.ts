@@ -115,6 +115,20 @@ export const SCREENS = [
     ],
   },
   {
+    id: "platform",
+    title: "Платформа",
+    route: "/players, /social, /wiki",
+    states: [
+      { id: "profile", title: "Профиль", note: "Всё открыто" },
+      {
+        id: "profile-closed",
+        title: "Закрытый профиль",
+        note: "Скрытые блоки не показаны",
+      },
+      { id: "privacy", title: "Кто что видит", note: "Таблица уровней" },
+    ],
+  },
+  {
     id: "admin-bridge",
     title: "Админка · Игровой сервер",
     route: "/admin/bridge",

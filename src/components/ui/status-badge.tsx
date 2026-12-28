@@ -26,7 +26,7 @@ export function StatusBadge({
 }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ${tones[tone]}`}
+      className={`rounded-chip inline-flex items-center gap-1.5 px-3 py-1 text-sm font-medium ${tones[tone]}`}
     >
       <span aria-hidden="true">{marks[tone]}</span>
       {children}

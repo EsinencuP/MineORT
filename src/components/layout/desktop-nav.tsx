@@ -28,7 +28,7 @@ export function DesktopNav({ items: all }: { items: MenuItem[] }) {
               <Link
                 href={item.href}
                 aria-current={i === current ? "page" : undefined}
-                className={`hover:bg-brand-50 flex min-h-11 items-center rounded-full px-3 text-sm whitespace-nowrap ${
+                className={`hover:bg-brand-50 rounded-btn flex min-h-11 items-center px-3 text-sm whitespace-nowrap ${
                   i === current
                     ? "bg-brand-50 text-brand-700 font-semibold"
                     : ""

@@ -28,7 +28,7 @@ export function CopyButton({
     <button
       type="button"
       onClick={copy}
-      className={`bg-brand-600 text-on-brand inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-semibold transition hover:brightness-110 ${className}`}
+      className={`bg-brand-600 text-on-brand rounded-btn inline-flex min-h-11 items-center justify-center px-5 text-sm font-semibold transition hover:brightness-110 ${className}`}
     >
       <span aria-live="polite">{done ? "Скопировано ✓" : label}</span>
     </button>

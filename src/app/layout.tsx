@@ -3,6 +3,8 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import { Suspense } from "react";
 import { NavProgress } from "@/components/layout/nav-progress";
+import { PlatformRail } from "@/components/layout/platform-rail";
+import { Shell } from "@/components/layout/shell";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { THEME_INIT_SCRIPT } from "@/components/layout/theme-toggle";
@@ -53,6 +55,53 @@ export const metadata: Metadata = {
   },
 };
 
+/** Blurred voxel leaves and clouds frame the page card, like the reference background. */
+function Decor() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 overflow-hidden"
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/art/leaves-a.webp"
+        alt=""
+        width={520}
+        height={375}
+        decoding="async"
+        className="absolute -top-16 -right-24 w-[26rem] max-w-none rotate-12 opacity-90"
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/art/leaves-b.webp"
+        alt=""
+        width={520}
+        height={375}
+        decoding="async"
+        className="absolute top-[38%] -left-40 w-[22rem] max-w-none -rotate-12 opacity-60"
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/art/clouds-a.webp"
+        alt=""
+        width={460}
+        height={245}
+        decoding="async"
+        className="absolute top-24 -left-10 w-72 max-w-none opacity-80"
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/art/clouds-b.webp"
+        alt=""
+        width={460}
+        height={245}
+        decoding="async"
+        className="absolute right-[8%] bottom-24 w-64 max-w-none opacity-70"
+      />
+    </div>
+  );
+}
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -69,55 +118,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Suspense fallback={null}>
             <NavProgress />
           </Suspense>
-          {/* Blurred voxel leaves and clouds frame the page card, like the reference background. */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none fixed inset-0 overflow-hidden"
+          <Shell
+            decor={<Decor />}
+            header={<SiteHeader />}
+            footer={<SiteFooter />}
+            rail={<PlatformRail />}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/art/leaves-a.webp"
-              alt=""
-              width={520}
-              height={375}
-              decoding="async"
-              className="absolute -top-16 -right-24 w-[26rem] max-w-none rotate-12 opacity-90"
-            />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/art/leaves-b.webp"
-              alt=""
-              width={520}
-              height={375}
-              decoding="async"
-              className="absolute top-[38%] -left-40 w-[22rem] max-w-none -rotate-12 opacity-60"
-            />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/art/clouds-a.webp"
-              alt=""
-              width={460}
-              height={245}
-              decoding="async"
-              className="absolute top-24 -left-10 w-72 max-w-none opacity-80"
-            />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/art/clouds-b.webp"
-              alt=""
-              width={460}
-              height={245}
-              decoding="async"
-              className="absolute right-[8%] bottom-24 w-64 max-w-none opacity-70"
-            />
-          </div>
-          <div className="relative mx-auto w-full max-w-[1180px] px-2 py-3 sm:px-6 sm:py-8">
-            <div className="page-card">
-              <SiteHeader />
-              <main>{children}</main>
-              <SiteFooter />
-            </div>
-          </div>
+            {children}
+          </Shell>
         </ToastProvider>
       </body>
     </html>

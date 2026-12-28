@@ -49,7 +49,7 @@ export default async function GuidePage({ searchParams }: PageProps<"/guide">) {
         />
         <button
           type="submit"
-          className="bg-brand-600 text-on-brand min-h-11 rounded-full px-5 font-semibold"
+          className="bg-brand-600 text-on-brand rounded-btn min-h-11 px-5 font-semibold"
         >
           Найти
         </button>

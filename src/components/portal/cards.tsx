@@ -136,7 +136,7 @@ export function ProgressBar({
   return (
     <div>
       <div
-        className="bg-line h-2.5 overflow-hidden rounded-full"
+        className="bg-line rounded-btn h-2.5 overflow-hidden"
         role="progressbar"
         aria-valuenow={v}
         aria-valuemin={0}

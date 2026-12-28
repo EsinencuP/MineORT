@@ -17,6 +17,7 @@ import {
   DashboardView,
   type DashboardProps,
 } from "@/components/portal/dashboard-view";
+import { platformScreens } from "../../platform";
 import { LoginView, type LoginError } from "@/components/portal/login-view";
 import {
   OnboardingView,
@@ -393,6 +394,12 @@ export default async function DesignState({
     body = <OnboardingView {...onboarding[state]} />;
   } else if (screen === "dashboard" && dashboard[state]) {
     body = <DashboardView {...dashboard[state]} />;
+  } else if (screen === "platform" && platformScreens[state]) {
+    body = (
+      <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8">
+        {platformScreens[state]()}
+      </div>
+    );
   } else if (screen === "admin-bridge" && bridge[state]) {
     body = (
       <div className="mx-auto w-full max-w-5xl px-4 py-6">

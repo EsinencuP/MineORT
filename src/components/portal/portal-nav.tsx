@@ -44,7 +44,7 @@ export function PortalNav({ nick }: { nick: string | null }) {
           <Link
             href="/dashboard/notifications"
             aria-label="Уведомления"
-            className="border-line text-brand-700 hover:bg-brand-50 inline-flex size-11 items-center justify-center rounded-full border"
+            className="border-line text-brand-700 hover:bg-brand-50 rounded-btn inline-flex size-11 items-center justify-center border"
           >
             <svg
               viewBox="0 0 24 24"
@@ -59,7 +59,7 @@ export function PortalNav({ nick }: { nick: string | null }) {
         )}
         <details className="relative">
           <summary
-            className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full"
+            className="rounded-btn flex min-h-11 cursor-pointer list-none items-center gap-2"
             aria-label="Меню профиля"
           >
             <MinecraftAvatar nick={nick} size={40} />

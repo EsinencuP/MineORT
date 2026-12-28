@@ -23,6 +23,7 @@ const STATES: Record<string, string[]> = {
     "active",
     "offline",
   ],
+  platform: ["profile", "profile-closed", "privacy"],
   "admin-bridge": ["empty", "full"],
 };
 

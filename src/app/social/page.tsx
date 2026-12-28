@@ -114,7 +114,7 @@ export default async function SocialPage({
             key={f.id}
             href={href(f.id)}
             aria-current={filter === f.id ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors ${
+            className={`rounded-btn inline-flex min-h-11 items-center px-4 text-sm font-semibold transition-colors ${
               filter === f.id
                 ? "bg-brand-600 text-on-brand"
                 : "border-line hover:bg-brand-50 border"

@@ -195,7 +195,7 @@ export default async function CalendarPage({
     ? `/social/calendar?m=${ym(new Date(Date.UTC(y, m - 1, 1)))}`
     : "/social/calendar";
   const tab = (active: boolean) =>
-    `inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors ${
+    `inline-flex min-h-11 items-center rounded-btn px-4 text-sm font-semibold transition-colors ${
       active
         ? "bg-brand-600 text-on-brand"
         : "border-line hover:bg-brand-50 border"
@@ -234,7 +234,7 @@ export default async function CalendarPage({
             <Link
               href={`/social/calendar?m=${ym(prev)}`}
               aria-label="Предыдущий месяц"
-              className="hover:bg-brand-50 inline-flex size-11 items-center justify-center rounded-full"
+              className="hover:bg-brand-50 rounded-btn inline-flex size-11 items-center justify-center"
             >
               ←
             </Link>
@@ -244,7 +244,7 @@ export default async function CalendarPage({
             <Link
               href={`/social/calendar?m=${ym(next)}`}
               aria-label="Следующий месяц"
-              className="hover:bg-brand-50 inline-flex size-11 items-center justify-center rounded-full"
+              className="hover:bg-brand-50 rounded-btn inline-flex size-11 items-center justify-center"
             >
               →
             </Link>

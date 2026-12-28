@@ -40,7 +40,7 @@ export function ThemeToggle() {
         theme === "dark" ? "Включить светлую тему" : "Включить тёмную тему"
       }
       title={theme === "dark" ? "Светлая тема" : "Тёмная тема"}
-      className="border-line bg-paper text-ink hover:bg-brand-50 inline-flex size-11 items-center justify-center rounded-full border transition-colors"
+      className="border-line bg-paper text-ink hover:bg-brand-50 rounded-btn inline-flex size-11 items-center justify-center border transition-colors"
     >
       <svg
         viewBox="0 0 24 24"

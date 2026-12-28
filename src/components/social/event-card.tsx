@@ -212,7 +212,7 @@ export function EventCard({
           {e.canManage && (
             <div className="ml-auto flex flex-wrap gap-1">
               <details className="relative">
-                <summary className="hover:bg-brand-50 flex min-h-11 cursor-pointer list-none items-center rounded-full px-3 text-sm font-semibold">
+                <summary className="hover:bg-brand-50 rounded-btn flex min-h-11 cursor-pointer list-none items-center px-3 text-sm font-semibold">
                   Перенести
                 </summary>
                 <form

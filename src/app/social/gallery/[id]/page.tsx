@@ -107,7 +107,7 @@ export default async function GalleryItemPage({
             <Link
               href={withBack(`/social/gallery/${prev}`, listBack)}
               rel="prev"
-              className="border-line hover:bg-brand-50 inline-flex min-h-11 items-center rounded-full border px-5 text-sm font-semibold"
+              className="border-line hover:bg-brand-50 rounded-btn inline-flex min-h-11 items-center border px-5 text-sm font-semibold"
             >
               ← Новее
             </Link>
@@ -121,7 +121,7 @@ export default async function GalleryItemPage({
             <Link
               href={withBack(`/social/gallery/${next}`, listBack)}
               rel="next"
-              className="border-line hover:bg-brand-50 inline-flex min-h-11 items-center rounded-full border px-5 text-sm font-semibold"
+              className="border-line hover:bg-brand-50 rounded-btn inline-flex min-h-11 items-center border px-5 text-sm font-semibold"
             >
               Старее →
             </Link>
@@ -189,7 +189,7 @@ export default async function GalleryItemPage({
 
         {!isOwner && viewer.cls !== "guest" && !item.hidden && (
           <details className="relative">
-            <summary className="text-ink-muted hover:bg-brand-50 flex min-h-11 w-fit cursor-pointer list-none items-center rounded-full px-4 text-sm">
+            <summary className="text-ink-muted hover:bg-brand-50 rounded-btn flex min-h-11 w-fit cursor-pointer list-none items-center px-4 text-sm">
               Пожаловаться
             </summary>
             <form

@@ -17,6 +17,7 @@
 
   --paper: #fbf8f3; /* the page card */
   --surface: #f6ecdd; /* soft panels on the card */
+  --well: #eef6ea; /* hovered rows, empty slots */
   --ink: #2e2a24;
   --ink-muted: #6a6254;
   --line: #e6d9c4;
@@ -30,6 +31,8 @@
   --brand-900: #2a4e20;
   --on-brand: #ffffff; /* label on a brand-600 button */
   --on-danger: #ffffff;
+  --btn-line: var(--brand-500); /* outlined button */
+  --btn-ink: var(--brand-700);
 
   --ok: #2f6b2a;
   --ok-bg: #e3f2dc;
@@ -71,6 +74,7 @@
 
   --paper: #1a2026;
   --surface: #232b33;
+  --well: #172a20;
   --ink: #e9eef2;
   --ink-muted: #a1adb7;
   --line: #333e48;
@@ -143,9 +147,16 @@
   --font-pixel: var(--font-modula), system-ui, sans-serif;
   --font-display: var(--font-pixar), var(--font-modula), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
-  --radius-card: 1.25rem;
+  --color-well: var(--well);
   --shadow-card: var(--shadow-card);
   --shadow-page: var(--shadow-page);
+}
+
+/* Corners are variables, so the platform can have its own (see .platform). */
+@theme {
+  --radius-card: 1.25rem;
+  --radius-btn: 9999px;
+  --radius-chip: 9999px;
 }
 
 :root {
@@ -163,6 +174,63 @@ body {
   /* the pixel faces have one weight: a synthesised bold only smears them */
   font-synthesis-weight: none;
   background: var(--page-bg) fixed;
+}
+
+/* The platform (approved design A, design-proposals/APPROVED_DESIGN.md): tiles on a plain ground.
+   The components are the same as on the rest of the site, only the tokens differ. */
+.platform {
+  --radius-btn: 10px;
+  --radius-chip: 7px;
+  --btn-line: var(--line);
+  --btn-ink: var(--ink);
+  --radius-card: 14px;
+  --radius-2xl: 14px;
+  --radius-xl: 10px;
+  --shadow-card: none;
+  --app-font: var(--font-inter), system-ui, "Segoe UI", Arial, sans-serif;
+
+  --paper: #eef4ea;
+  --surface: #ffffff;
+  --well: #f0f5ec;
+  --ink: #22291f;
+  --ink-muted: #586452;
+  --line: #d5dfcf;
+  --brand-50: #e0efd9;
+  --brand-600: #3c6e2d;
+  --brand-700: #356227;
+}
+:root[data-theme="dark"] .platform {
+  --paper: #12171c;
+  --surface: #1a2026;
+  --well: #232b33;
+  --ink: #e9eef2;
+  --ink-muted: #a1adb7;
+  --line: #333e48;
+  --brand-50: #173224;
+  --brand-600: #2fbf71;
+  --brand-700: #5be39a;
+}
+.platform :is(h2, h3, h4, .font-pixel) {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.platform :is(button, summary, nav a) {
+  letter-spacing: 0;
+}
+
+/* Inventory slots: achievements and biomes. */
+.slot {
+  display: grid;
+  place-items: center;
+  background: var(--well);
+  box-shadow:
+    inset 2px 2px 0 rgba(0, 0, 0, 0.28),
+    inset -2px -2px 0 rgba(255, 255, 255, 0.12);
+}
+:root[data-theme="light"] .slot {
+  box-shadow:
+    inset 2px 2px 0 rgba(0, 0, 0, 0.2),
+    inset -2px -2px 0 rgba(0, 0, 0, 0.07);
 }
 
 /* Page card: the sheet that floats over the sky (light) or the night (dark). */

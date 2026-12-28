@@ -142,7 +142,7 @@ export function ImagePicker({
     <div ref={rootRef} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <label
-          className={`border-brand-500 text-brand-700 hover:bg-brand-50 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-2 px-4 text-sm font-semibold ${
+          className={`border-brand-500 text-brand-700 hover:bg-brand-50 rounded-btn inline-flex min-h-11 cursor-pointer items-center gap-2 border-2 px-4 text-sm font-semibold ${
             tiles.length >= max ? "pointer-events-none opacity-50" : ""
           }`}
         >

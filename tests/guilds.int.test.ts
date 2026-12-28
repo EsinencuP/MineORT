@@ -2,12 +2,13 @@ import { randomInt, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   assignRank,
-  getPlayerProfile,
   userIdByNick,
   createGuild,
   kickMember,
   leaveGuild,
 } from "@/lib/guilds/store";
+import { getProfile } from "@/lib/community/profile";
+import { GUEST } from "@/lib/social/viewer";
 import { upsertTelegramUser } from "@/lib/auth/store";
 import { SocialError } from "@/lib/social/errors";
 import { db } from "@/lib/supabase-admin";
@@ -155,8 +156,8 @@ describe.skipIf(!enabled)("nickname lookup is an exact match", () => {
     try {
       expect(await userIdByNick(a.nickname)).toBe(a.userId);
       expect(await userIdByNick(b.nickname)).toBe(b.userId);
-      expect((await getPlayerProfile(a.nickname))?.nickname).toBe(a.nickname);
-      expect((await getPlayerProfile(b.nickname))?.nickname).toBe(b.nickname);
+      expect((await getProfile(GUEST, a.nickname))?.nickname).toBe(a.nickname);
+      expect((await getProfile(GUEST, b.nickname))?.nickname).toBe(b.nickname);
       expect(await userIdByNick(`Wx_${tag}%`)).toBeNull(); // not a valid nickname at all
     } finally {
       await db()
@@ -189,7 +190,7 @@ describe.skipIf(!enabled)("guilds before the game login exists", () => {
       ownerNick: owner.nickname,
     });
     try {
-      const profile = await getPlayerProfile(owner.nickname);
+      const profile = await getProfile(GUEST, owner.nickname);
       expect(profile?.guild_tag).toBe(tag);
       expect(profile?.rank_name).toBe("Глава");
     } finally {

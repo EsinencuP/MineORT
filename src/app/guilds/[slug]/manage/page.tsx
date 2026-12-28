@@ -151,7 +151,7 @@ export default async function ManageGuildPage({
                     )}
                     {below && caps.canKick && (
                       <details className="relative">
-                        <summary className="text-danger hover:bg-danger-bg flex min-h-11 cursor-pointer list-none items-center rounded-full px-3 text-sm font-semibold">
+                        <summary className="text-danger hover:bg-danger-bg rounded-btn flex min-h-11 cursor-pointer list-none items-center px-3 text-sm font-semibold">
                           Исключить
                         </summary>
                         <form

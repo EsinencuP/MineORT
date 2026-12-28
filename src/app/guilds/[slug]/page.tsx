@@ -19,7 +19,6 @@ import {
   getGuildInternal,
   getMyGuild,
   getPublicGuild,
-  listRoster,
 } from "@/lib/guilds/store";
 import { getViewer } from "@/lib/social/viewer";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
@@ -52,10 +51,10 @@ export default async function GuildPage({
   const guild = await loadGuild(slug);
   if (!guild) notFound();
   const archived = guild.status === "archived";
-  const [roster, internal, viewer] = await Promise.all([
-    archived ? Promise.resolve([]) : listRoster(slug),
+  const viewer = await getViewer();
+  const [roster, internal] = await Promise.all([
+    archived ? [] : listRoster(viewer, slug),
     getGuildInternal(slug),
-    getViewer(),
   ]);
   const mine = viewer.userId ? await getMyGuild(viewer.userId) : null;
   const here = mine?.guild?.slug === slug ? mine.guild : null;
@@ -235,3 +234,4 @@ export default async function GuildPage({
 }
 import { FollowControl, ThreadLink } from "@/components/social/thread-controls";
 import { discussionsEnabled, isFollowing } from "@/lib/community/discussions";
+import { listRoster } from "@/lib/community/profile";

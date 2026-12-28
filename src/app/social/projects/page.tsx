@@ -50,7 +50,7 @@ export default async function ProjectsPage({
     return `/social/projects${s ? `?${s}` : ""}`;
   };
   const chip = (on: boolean) =>
-    `inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors ${
+    `inline-flex min-h-11 items-center rounded-btn px-4 text-sm font-semibold transition-colors ${
       on ? "bg-brand-600 text-on-brand" : "border-line hover:bg-brand-50 border"
     }`;
 
@@ -116,7 +116,7 @@ export default async function ProjectsPage({
         {mine && <input type="hidden" name="mine" value="1" />}
         <button
           type="submit"
-          className="bg-brand-600 text-on-brand min-h-11 rounded-full px-6 font-semibold"
+          className="bg-brand-600 text-on-brand rounded-btn min-h-11 px-6 font-semibold"
         >
           Найти
         </button>

@@ -1,6 +1,6 @@
 // Who may see a player on the map. Pure rules, no I/O, so they can be tested without a database.
 
-export type MapVisibility = "all" | "guild";
+export type MapVisibility = "all" | "guild" | "me";
 
 export const TOPIC_ALL = "map:pos:all";
 export const TOPIC_ADMIN = "map:pos:admin";
@@ -10,8 +10,8 @@ export const sessionTopic = (sessionId: string) =>
 
 /**
  * Channels a player's position goes to. Staff always get it, whatever the player chose (a player
- * can narrow the audience but cannot hide completely). A guild-only player without a guild is
- * seen by staff only.
+ * can narrow the audience but cannot hide completely). A player who chose "only me", or "my guild"
+ * without having one, is seen by staff only.
  */
 export function topicsFor(p: {
   visibility: MapVisibility;
@@ -19,7 +19,7 @@ export function topicsFor(p: {
 }): string[] {
   const topics = [TOPIC_ADMIN];
   if (p.visibility === "all") topics.push(TOPIC_ALL);
-  if (p.guildId) topics.push(guildTopic(p.guildId));
+  if (p.guildId && p.visibility !== "me") topics.push(guildTopic(p.guildId));
   return topics;
 }
 
