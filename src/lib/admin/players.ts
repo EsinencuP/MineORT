@@ -4,6 +4,7 @@ import {
   ACCESS_ERRORS,
   type AccessErrorCode,
 } from "@/lib/access/store";
+import { followUp } from "@/lib/bridge/follow-up";
 import {
   cancelPendingRevocations,
   enqueueRevocation,
@@ -25,14 +26,6 @@ export function likeTerm(text: string): string {
     .trim()
     .slice(0, 60)
     .replace(/[\\%_]/g, (m) => "\\" + m);
-}
-
-/** The state change is saved already; a queue failure is logged and reconciliation finishes the job. */
-function logQueueFailure(error: unknown) {
-  console.error(
-    "[bridge queue] follow-up failed:",
-    error instanceof Error ? error.message : error,
-  );
 }
 
 export type PlayerRow = {
@@ -198,15 +191,20 @@ export async function setAccountStatus(
       p_tg_hash: hash,
     },
   );
-  // The decision is saved already; if the queue is unreachable, reconciliation finishes the job.
-  if (action !== "unban" && out.nickname)
-    await enqueueRevocation(targetId, out.nickname).catch(logQueueFailure);
-  if (action === "unban" && out.restored) {
-    // Revocations that have not started must not undo the restoration.
-    await cancelPendingRevocations(targetId).catch(logQueueFailure);
-    await onMembershipApproved(targetId).catch(logQueueFailure);
-  }
-  return out;
+  // The decision is saved already; `queued` tells the caller whether the game server will hear of it.
+  const nickname = out.nickname;
+  let queued = true;
+  if (action !== "unban" && nickname)
+    queued = await followUp(actorId, targetId, "revoke", () =>
+      enqueueRevocation(targetId, nickname),
+    );
+  if (action === "unban" && out.restored)
+    queued = await followUp(actorId, targetId, "restore", async () => {
+      // Revocations that have not started must not undo the restoration.
+      await cancelPendingRevocations(targetId);
+      await onMembershipApproved(targetId);
+    });
+  return { ...out, queued };
 }
 
 /** Deletes an account (self-service or by an admin). Banned users cannot delete themselves. */
@@ -220,7 +218,11 @@ export async function deleteAccount(actorId: string, targetId: string) {
       p_tg_hash: hash,
     },
   );
-  if (out.nickname)
-    await enqueueRevocation(targetId, out.nickname).catch(logQueueFailure);
-  return out;
+  const nickname = out.nickname;
+  const queued = nickname
+    ? await followUp(actorId, targetId, "revoke", () =>
+        enqueueRevocation(targetId, nickname),
+      )
+    : true;
+  return { ...out, queued };
 }

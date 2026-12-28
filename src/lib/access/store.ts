@@ -33,6 +33,7 @@ export const ACCESS_ERRORS = [
   "user_deleted",
   "bad_transition",
   "delete_forbidden_banned",
+  "access_queue_failed",
 ] as const;
 export type AccessErrorCode = (typeof ACCESS_ERRORS)[number];
 

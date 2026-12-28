@@ -9,6 +9,7 @@ import {
   revokeInvitation,
 } from "@/lib/access/store";
 import { requireStaff } from "@/lib/auth/guards";
+import { followUp } from "@/lib/bridge/follow-up";
 import { onMembershipApproved } from "@/lib/bridge/whitelist";
 import { db } from "@/lib/supabase-admin";
 import { messageFor } from "@/lib/access/messages";
@@ -87,13 +88,19 @@ export async function decideApplicationAction(formData: FormData) {
       str(formData.get("reason")) || null,
     );
     if (decision === "approve") {
-      const { data } = await db()
+      const { data, error } = await db()
         .from("applications")
         .select("user_id")
         .eq("id", applicationId)
         .single();
-      // The decision is already saved; if queuing fails, reconciliation re-queues it.
-      if (data) await onMembershipApproved(data.user_id).catch(() => undefined);
+      if (error) throw new Error(`approved application: ${error.message}`);
+      const userId = data.user_id as string;
+      if (
+        !(await followUp(id, userId, "grant", () =>
+          onMembershipApproved(userId),
+        ))
+      )
+        throw new AccessError("access_queue_failed");
     }
   });
 }

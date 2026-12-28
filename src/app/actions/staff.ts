@@ -54,13 +54,14 @@ export async function setStatusAction(formData: FormData) {
       : null;
   let error: string | null = null;
   try {
-    await setAccountStatus(
+    const { queued } = await setAccountStatus(
       actor.userId,
       id,
       action,
       str(formData.get("reason")) || null,
       until,
     );
+    if (!queued) error = "access_queue_failed";
   } catch (e) {
     if (!(e instanceof AccessError)) throw e;
     error = e.code;
@@ -75,7 +76,8 @@ export async function adminDeleteAction(formData: FormData) {
   const actor = await requireStepUp(path);
   let error: string | null = null;
   try {
-    await deleteAccount(actor.userId, id);
+    const { queued } = await deleteAccount(actor.userId, id);
+    if (!queued) error = "access_queue_failed";
   } catch (e) {
     if (!(e instanceof AccessError)) throw e;
     error = e.code;
