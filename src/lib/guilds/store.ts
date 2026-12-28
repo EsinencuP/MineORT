@@ -1,6 +1,8 @@
 import "server-only";
 import { likeTerm } from "@/lib/admin/players";
 import { logSecurityEvent } from "@/lib/auth/store";
+import { playerStats } from "@/lib/community/activity";
+import { safely } from "@/lib/safe";
 import { db } from "@/lib/supabase-admin";
 import { SocialError } from "@/lib/social/errors";
 
@@ -319,7 +321,8 @@ export async function listPlayers(opts: {
 
 export type PublicProfile = PublicMember & {
   bio: string;
-  showStats: boolean;
+  /** Empty when the player does not show the statistics. */
+  stats: { metric: string; label: string; text: string }[];
   posts: { id: string; body: string; createdAt: string }[];
 };
 
@@ -365,7 +368,10 @@ export async function getPlayerProfile(
       rank_level: null,
     }),
     bio: (prof.bio as string) ?? "",
-    showStats: prof.show_stats as boolean,
+    stats:
+      prof.show_stats && uid
+        ? await safely("player statistics", () => playerStats(uid), [])
+        : [],
     posts: (posts ?? []).map((p) => ({
       id: p.id as string,
       body: p.body as string,

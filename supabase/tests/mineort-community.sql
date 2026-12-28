@@ -16,8 +16,6 @@ declare post_id uuid;
 declare comment_id uuid;
 declare sms_id uuid;
 declare sms_operation uuid := gen_random_uuid();
-declare server uuid;
-declare stat_operation uuid := gen_random_uuid();
 declare map_session uuid;
 declare project uuid;
 declare need uuid;
@@ -116,14 +114,6 @@ begin
   end if;
   if public.confirm_game_bot(next_player,'mineort-isolated-code') then raise exception 'test: link code replay succeeded'; end if;
 
-  insert into public.bridge_servers(name) values ('MineOrt local test') returning id into server;
-  if not public.game_record_stats(server,stat_operation,first_player,now(),'{"walked_blocks":42}'::jsonb) then
-    raise exception 'test: stats batch rejected';
-  end if;
-  if public.game_record_stats(server,stat_operation,first_player,now(),'{"walked_blocks":42}'::jsonb) or
-     (select value from public.game_totals(first_player) where metric='walked_blocks') <> 42 then
-    raise exception 'test: stats batch counted twice';
-  end if;
 
   insert into public.projects(author_id,title) values (organizer,'Local build') returning id into project;
   insert into public.project_needs(project_id,title,quantity_needed) values (project,'Stone',5) returning id into need;

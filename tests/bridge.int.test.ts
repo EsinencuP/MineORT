@@ -886,25 +886,19 @@ describe.skipIf(!enabled)("Bridge API v1 (staging)", () => {
   describe("events", () => {
     it("is idempotent by (server_id, event_id); unknown types are rejected", async () => {
       const e1 = randomUUID();
+      const base = {
+        player_uuid: randomUUID(),
+        occurred_at: new Date().toISOString(),
+      };
       const batch = {
         events: [
+          { ...base, event_id: e1, type: "player.join" },
+          { ...base, event_id: randomUUID(), type: "evil.type" },
           {
-            event_id: e1,
-            type: "player.join",
-            occurred_at: new Date().toISOString(),
-            nickname: "Steve",
-            account_type: "offline",
-          },
-          {
+            ...base,
             event_id: randomUUID(),
-            type: "marker.create_requested",
-            occurred_at: new Date().toISOString(),
-            nickname: "Steve",
-          },
-          {
-            event_id: randomUUID(),
-            type: "evil.type",
-            occurred_at: new Date().toISOString(),
+            type: "player.stats",
+            values: { play_seconds: 60 },
           },
         ],
       };
@@ -913,8 +907,8 @@ describe.skipIf(!enabled)("Bridge API v1 (staging)", () => {
       );
       expect(first.body.results.map((x: any) => x.result)).toEqual([
         "accepted",
-        "accepted",
         "rejected",
+        "unknown_player",
       ]);
       const again = await json(
         await events(

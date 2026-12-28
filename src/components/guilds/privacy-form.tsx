@@ -47,7 +47,7 @@ export function PrivacyForm({
             defaultChecked={value.showStats}
             className={box}
           />
-          Показывать статистику, когда она появится
+          Показывать игровую статистику в профиле
         </label>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="map_visibility" className="text-sm font-medium">

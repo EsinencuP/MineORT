@@ -303,6 +303,7 @@ export async function updateMarker(
       visibility,
       guild_id: label ? row.guild_id : guildFor(v, { ...input, visibility }),
       moderation_status: status,
+      expires_at: null, // the marker of a death stays when its owner edits it
       updated_at: new Date().toISOString(),
     })
     .eq("id", id)

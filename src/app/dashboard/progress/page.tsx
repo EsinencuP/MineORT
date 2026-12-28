@@ -3,8 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { LocalTime } from "@/components/social/local-time";
+import { formatMetric, METRICS } from "@/lib/community/metrics";
 import {
-  METRICS,
   PERSONAL_ACHIEVEMENTS,
   playerProgress,
   progressEnabled,
@@ -13,7 +13,6 @@ import {
 import { getViewer } from "@/lib/social/viewer";
 
 export const metadata = { title: "Достижения" };
-const count = new Intl.NumberFormat("ru");
 
 export default async function ProgressPage() {
   if (!progressEnabled()) notFound();
@@ -62,9 +61,9 @@ export default async function ProgressPage() {
           {progress.metrics.map((metric) => (
             <div className="border-line border-b pb-1" key={metric.metric}>
               <dt className="text-ink-muted text-sm break-words">
-                {METRICS[metric.metric] ?? metric.metric.split(":").at(-1)}
+                {metric.label}
               </dt>
-              <dd className="font-semibold">{count.format(metric.value)}</dd>
+              <dd className="font-semibold">{metric.text}</dd>
             </div>
           ))}
         </dl>
@@ -94,7 +93,7 @@ export default async function ProgressPage() {
                     .filter((row) => row.metric === metric)
                     .map((row) => (
                       <li key={row.user_id}>
-                        {row.name} · {count.format(row.value)}
+                        {row.name} · {formatMetric(metric, row.value)}
                       </li>
                     ))}
                 </ol>

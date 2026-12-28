@@ -2,54 +2,9 @@ import "server-only";
 import { authorsOf } from "@/lib/social/store";
 import { db } from "@/lib/supabase-admin";
 import { isEnabled } from "@/lib/flags";
+import { playerStats } from "./activity";
 
 export const progressEnabled = () => isEnabled("ff_community_progress");
-export const METRICS: Record<string, string> = {
-  walked_blocks: "Блоков пешком",
-  active_seconds: "Секунд активной игры",
-  afk_seconds: "Секунд в АФК",
-  elytra_blocks: "Блоков на элитрах",
-  mined_blocks: "Добыто естественных блоков",
-  nether_mobs: "Побеждено мобов в Незере",
-  discovered_regions: "Открыто районов",
-};
-
-export function parseStatValues(raw: unknown) {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const entries = Object.entries(raw);
-  if (!entries.length || entries.length > 80) return null;
-  if (
-    entries.some(
-      ([key, value]) =>
-        (!Object.hasOwn(METRICS, key) &&
-          !/^(?:ore|flower|wood|block|mob):[a-z0-9_]{1,40}$/.test(key)) ||
-        typeof value !== "number" ||
-        !Number.isSafeInteger(value) ||
-        value < 1 ||
-        value > 1_000_000,
-    )
-  )
-    return null;
-  return Object.fromEntries(entries) as Record<string, number>;
-}
-
-export function parseDiscoveredRegions(raw: unknown) {
-  if (raw === undefined) return [];
-  if (!Array.isArray(raw) || raw.length > 100) return null;
-  if (
-    raw.some(
-      (r) =>
-        !r ||
-        (r.dim !== "overworld" && r.dim !== "nether") ||
-        !Number.isInteger(r.rx) ||
-        !Number.isInteger(r.rz) ||
-        Math.abs(r.rx) > 58594 ||
-        Math.abs(r.rz) > 58594,
-    )
-  )
-    return null;
-  return raw.map(({ dim, rx, rz }) => ({ dim, rx, rz }));
-}
 
 export const PERSONAL_ACHIEVEMENTS = {
   marker: { title: "След на карте", rule: "Первая одобренная публичная метка" },
@@ -81,18 +36,17 @@ export async function awardProgress(
 }
 
 export async function playerProgress(userId: string) {
-  const [totals, awards] = await Promise.all([
-    db().rpc("game_totals", { p_user: userId }),
+  const [metrics, awards] = await Promise.all([
+    playerStats(userId),
     db()
       .from("game_achievements")
       .select("code,earned_at")
       .eq("user_id", userId)
       .order("earned_at"),
   ]);
-  if (totals.error || awards.error)
-    throw new Error("player progress lookup failed");
+  if (awards.error) throw new Error("player progress lookup failed");
   return {
-    metrics: totals.data as { metric: string; value: number }[],
+    metrics,
     awards: awards.data as { code: string; earned_at: string }[],
   };
 }

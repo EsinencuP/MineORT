@@ -331,7 +331,7 @@ export function DashboardView(p: DashboardProps) {
               hint="Появится после первого входа"
             />
             <StatCard
-              label="Последний вход"
+              label="Последний раз в игре"
               value={p.stats.lastLogin}
               hint="Пока не заходил"
             />
@@ -348,7 +348,7 @@ export function DashboardView(p: DashboardProps) {
             <StatCard
               label="Достижения"
               value={p.stats.achievements}
-              hint="Скоро: награды сообщества"
+              hint="Пока нет наград"
             />
           </div>
         </Section>

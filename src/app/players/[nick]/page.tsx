@@ -100,6 +100,25 @@ export default async function PlayerPage({
         </Card>
       )}
 
+      {profile.stats.length > 0 && (
+        <section aria-labelledby="stats" className="mt-8">
+          <h2 id="stats" className="text-2xl">
+            Статистика
+          </h2>
+          <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {profile.stats.map((s) => (
+              <div
+                key={s.metric}
+                className="border-line bg-surface rounded-2xl border p-4"
+              >
+                <dt className="text-ink-muted text-sm">{s.label}</dt>
+                <dd className="font-pixel mt-2 text-2xl">{s.text}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
       {shots && shots.items.length > 0 && (
         <section aria-labelledby="shots" className="mt-8">
           <div className="flex flex-wrap items-baseline justify-between gap-2">

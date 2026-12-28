@@ -54,7 +54,12 @@ export function channelEnabled(
       ? preferences.channels[kind as NotificationKind]?.[channel]
       : undefined;
   return (
-    specific ?? preferences.channels[category]?.[channel] ?? channel === "site"
+    specific ??
+    preferences.channels[category]?.[channel] ??
+    // personal messages and events also reach a player who is in the game
+    (channel === "site" ||
+      (channel === "minecraft" &&
+        (category === "game" || category === "events")))
   );
 }
 

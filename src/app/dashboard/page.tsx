@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getAccessOverview, getTelegramBinding } from "@/lib/access/store";
 import { requireUser } from "@/lib/auth/guards";
+import { dashboardStats } from "@/lib/community/activity";
 import { getWhitelistState } from "@/lib/bridge/whitelist";
 import {
   applicationLine,
@@ -54,6 +55,7 @@ export default async function DashboardPage({
     tg,
     settings,
     st,
+    stats,
     info,
   ] = await Promise.all([
     social
@@ -75,6 +77,7 @@ export default async function DashboardPage({
     getTelegramBinding(user.userId),
     getSettings(),
     getStageForUser(user.userId),
+    safely("dashboard statistics", () => dashboardStats(user.userId), null),
     safely("server info", getPublicServerInfo, {
       status: "unknown" as const,
       players: null,
@@ -132,7 +135,10 @@ export default async function DashboardPage({
           address: settings.server_address || null,
         }}
         canConnect={canConnect}
-        stats={{}}
+        stats={{
+          ...stats,
+          projects: projects.length ? String(projects.length) : null,
+        }}
         event={
           event
             ? {

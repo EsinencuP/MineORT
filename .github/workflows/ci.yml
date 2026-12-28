@@ -85,6 +85,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/maintenance.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/bridge-queue.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/first-login.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/game-activity.sql
         env:
           PGHOST: 127.0.0.1
           PGUSER: postgres
