@@ -14,7 +14,15 @@ const STATES: Record<string, string[]> = {
     "ready",
     "rejected",
   ],
-  dashboard: ["new", "pending", "preparing", "ready", "active", "offline"],
+  dashboard: [
+    "new",
+    "pending",
+    "preparing",
+    "ready",
+    "code",
+    "active",
+    "offline",
+  ],
   "admin-bridge": ["empty", "full"],
 };
 

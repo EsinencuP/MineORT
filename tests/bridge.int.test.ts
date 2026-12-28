@@ -10,7 +10,9 @@ import {
   issueBridgeKey,
   revokeBridgeKey,
 } from "@/lib/bridge/keys";
+import { confirmGameLogin } from "@/lib/bridge/login";
 import { getWhitelistState } from "@/lib/bridge/whitelist";
+import { getStageForUser } from "@/lib/onboarding/server";
 import { upsertTelegramUser } from "@/lib/auth/store";
 import { db } from "@/lib/supabase-admin";
 import { POST as heartbeat } from "@/app/api/bridge/v1/heartbeat/route";
@@ -18,6 +20,7 @@ import { POST as lease } from "@/app/api/bridge/v1/actions/lease/route";
 import { POST as result } from "@/app/api/bridge/v1/actions/[id]/result/route";
 import { POST as events } from "@/app/api/bridge/v1/events/route";
 import { POST as reconcileRoute } from "@/app/api/bridge/v1/reconcile/route";
+import { POST as login } from "@/app/api/bridge/v1/players/login/route";
 
 // Integration tests against a real Supabase project (service key + bridge keys in the environment).
 const enabled =
@@ -709,6 +712,62 @@ describe.skipIf(!enabled)("Bridge API v1 (staging)", () => {
         .from("minecraft_identities")
         .insert({ user_id: userId, nickname: nick() });
       expect(await syncAccess(userId)).toBe(0);
+    });
+  });
+
+  describe("first login", () => {
+    it("the code from the game confirms the nickname in the cabinet of its owner only", async () => {
+      const n = nick();
+      const owner = await approvedUser(n);
+      const stranger = await approvedUser(nick());
+      await db().from("whitelist_entries").insert({
+        user_id: owner,
+        nickname: n,
+        desired: "on",
+        applied_state: "applied",
+      });
+      const uuid = randomUUID();
+      const ask = async (code: boolean) =>
+        json(
+          await login(
+            bridgeRequest(
+              "/players/login",
+              { players: [{ uuid, nickname: n, code }] },
+              asA(),
+            ),
+          ),
+        );
+      expect((await ask(false)).body.players).toEqual([
+        { uuid, state: "unconfirmed" },
+      ]);
+      expect((await getStageForUser(owner)).stage).toBe("ready_to_install");
+
+      const { code } = (await ask(true)).body.players[0];
+      expect(code).toMatch(/^\d{6}$/);
+      expect((await getStageForUser(owner)).stage).toBe("first_login_pending");
+      await expect(confirmGameLogin(stranger, code)).rejects.toMatchObject({
+        code: "game_code_expired",
+      });
+      await expect(
+        confirmGameLogin(owner, code === "000000" ? "000001" : "000000"),
+      ).rejects.toMatchObject({ code: "game_code_wrong" });
+      await confirmGameLogin(owner, code);
+
+      expect((await ask(true)).body.players).toEqual([
+        { uuid, state: "confirmed" },
+      ]);
+      expect((await getStageForUser(owner)).stage).toBe("active");
+    });
+
+    it("rejects malformed lists", async () => {
+      for (const body of [
+        {},
+        { players: [{ uuid: "x", nickname: "Steve" }] },
+        { players: [null] },
+      ])
+        expect(
+          (await login(bridgeRequest("/players/login", body, asA()))).status,
+        ).toBe(400);
     });
   });
 

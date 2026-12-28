@@ -12,6 +12,7 @@ import {
   withdrawApplication,
 } from "@/lib/access/store";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { confirmGameLogin } from "@/lib/bridge/login";
 import { safeReturnTo } from "@/lib/auth/session-policy";
 
 const str = (v: FormDataEntryValue | null) =>
@@ -86,6 +87,13 @@ export async function submitApplicationAction(formData: FormData) {
     await ensureRulesAccepted(uid, formData);
     await submitApplication(uid, text.slice(0, 1000) || null);
   });
+}
+
+/** The one-time code the game shows at the first login. */
+export async function confirmGameLoginAction(formData: FormData) {
+  return run(formData, "/dashboard", "game_confirmed", (uid) =>
+    confirmGameLogin(uid, str(formData.get("code"))),
+  );
 }
 
 export async function withdrawApplicationAction(formData: FormData) {

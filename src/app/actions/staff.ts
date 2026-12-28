@@ -2,7 +2,12 @@
 
 import { redirect } from "next/navigation";
 import { confirmTotp, stepUp } from "@/lib/admin/store";
-import { deleteAccount, setAccountStatus } from "@/lib/admin/players";
+import {
+  changeNickname,
+  deleteAccount,
+  resetIdentity,
+  setAccountStatus,
+} from "@/lib/admin/players";
 import { AccessError } from "@/lib/access/store";
 import { requireStaff, requireStepUp } from "@/lib/auth/guards";
 import { safeReturnTo } from "@/lib/auth/session-policy";
@@ -66,6 +71,35 @@ export async function setStatusAction(formData: FormData) {
     error = e.code;
   }
   redirect(error ? `${path}?error=${error}` : `${path}?ok=${action}`);
+}
+
+/** reset: the nickname has to be confirmed again; rename: another nickname. */
+export async function identityAction(formData: FormData) {
+  const id = str(formData.get("user_id"));
+  if (!UUID.test(id)) redirect("/admin/players");
+  const path = `/admin/players/${id}`;
+  const actor = await requireStepUp(path);
+  const reason = str(formData.get("reason")) || null;
+  const rename = str(formData.get("action")) === "rename";
+  let error: string | null = null;
+  try {
+    if (rename)
+      await changeNickname(
+        actor.userId,
+        id,
+        str(formData.get("nickname")),
+        reason,
+      );
+    else await resetIdentity(actor.userId, id, reason);
+  } catch (e) {
+    if (!(e instanceof AccessError)) throw e;
+    error = e.code;
+  }
+  redirect(
+    error
+      ? `${path}?error=${error}`
+      : `${path}?ok=${rename ? "rename" : "reset"}`,
+  );
 }
 
 export async function adminDeleteAction(formData: FormData) {

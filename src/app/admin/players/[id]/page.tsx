@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { adminDeleteAction, setStatusAction } from "@/app/actions/staff";
+import {
+  adminDeleteAction,
+  identityAction,
+  setStatusAction,
+} from "@/app/actions/staff";
 import { getPlayer } from "@/lib/admin/players";
 import { isStepUpFresh } from "@/lib/admin/store";
 import { requireStaff } from "@/lib/auth/guards";
@@ -40,6 +44,8 @@ export default async function PlayerPage({
           ban: "Аккаунт забанен.",
           unban: "Ограничение снято.",
           deleted: "Аккаунт удалён.",
+          reset: "Привязка сброшена: игрок введёт новый код при входе.",
+          rename: "Ник изменён. Сервер получит новый список.",
         }}
       />
       <Card className="mb-6 flex flex-col gap-2">
@@ -142,6 +148,51 @@ export default async function PlayerPage({
               </Button>
             </form>
           )}
+          {p.user.account_status === "active" &&
+            p.identities[0] &&
+            p.identities[0].binding_status !== "released" && (
+              <>
+                {p.identities[0].binding_status === "confirmed" && (
+                  <form action={identityAction} className="flex flex-col gap-3">
+                    <input type="hidden" name="user_id" value={id} />
+                    <input type="hidden" name="action" value="reset" />
+                    <Field
+                      name="reason"
+                      label="Причина сброса подтверждения ника"
+                      hint="При следующем входе игра снова попросит код из кабинета. Подходит, если ник занял кто-то другой."
+                      required
+                    />
+                    <Button
+                      type="submit"
+                      variant="secondary"
+                      className="self-start"
+                    >
+                      Сбросить подтверждение
+                    </Button>
+                  </form>
+                )}
+                <form action={identityAction} className="flex flex-col gap-3">
+                  <input type="hidden" name="user_id" value={id} />
+                  <input type="hidden" name="action" value="rename" />
+                  <Field
+                    name="nickname"
+                    label="Новый ник"
+                    hint="Инвентарь и прогресс в игре останутся у старого ника: сервер хранит их по нику."
+                    minLength={3}
+                    maxLength={16}
+                    required
+                  />
+                  <Field name="reason" label="Причина смены ника" required />
+                  <Button
+                    type="submit"
+                    variant="secondary"
+                    className="self-start"
+                  >
+                    Сменить ник
+                  </Button>
+                </form>
+              </>
+            )}
           <form
             action={adminDeleteAction}
             className="border-line border-t pt-4"

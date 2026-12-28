@@ -94,6 +94,7 @@ export default async function DashboardPage({
             error={sp.error}
             ok={sp.ok}
             okTexts={{
+              game_confirmed: "Ник подтверждён. Возвращайтесь в игру!",
               joined: "Вы вступили в гильдию.",
               declined: "Приглашение отклонено.",
               left: "Вы покинули гильдию.",

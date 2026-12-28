@@ -172,6 +172,31 @@ export async function setAccountStatus(
   );
 }
 
+/** The owner confirms the nickname again with a new code at the next login. */
+export const resetIdentity = (
+  actorId: string,
+  targetId: string,
+  reason: string | null,
+) =>
+  rpc("admin_reset_identity", {
+    p_actor: actorId,
+    p_user: targetId,
+    p_reason: reason,
+  });
+
+export const changeNickname = (
+  actorId: string,
+  targetId: string,
+  nickname: string,
+  reason: string | null,
+) =>
+  rpc("admin_change_nickname", {
+    p_actor: actorId,
+    p_user: targetId,
+    p_nick: nickname,
+    p_reason: reason,
+  });
+
 /** Deletes an account (self-service or by an admin). Banned users cannot delete themselves. */
 export async function deleteAccount(actorId: string, targetId: string) {
   return rpc<{ nickname: string | null; already: boolean }>("delete_account", {

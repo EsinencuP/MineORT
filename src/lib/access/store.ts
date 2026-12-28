@@ -42,6 +42,12 @@ export const ACCESS_ERRORS = [
   "server_state_unchanged",
   "key_slot_busy",
   "key_not_active",
+  "game_code_wrong",
+  "game_code_expired",
+  "game_code_attempts",
+  "game_code_conflict",
+  "identity_not_confirmed",
+  "nick_unchanged",
 ] as const;
 export type AccessErrorCode = (typeof ACCESS_ERRORS)[number];
 

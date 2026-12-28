@@ -1,6 +1,7 @@
 import "server-only";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { hasAcceptedCurrentRules } from "@/lib/access/store";
+import { hasOpenLoginCode } from "@/lib/bridge/login";
 import { db } from "@/lib/supabase-admin";
 import { computeStage, type OnboardingStage } from "./stage";
 
@@ -26,7 +27,7 @@ export async function getStageForUser(userId: string): Promise<{
     hasAcceptedCurrentRules(userId),
     db()
       .from("minecraft_identities")
-      .select("game_identity")
+      .select("id, game_identity")
       .eq("user_id", userId)
       .in("binding_status", ["reserved", "confirmed"])
       .maybeSingle(),
@@ -47,6 +48,8 @@ export async function getStageForUser(userId: string): Promise<{
       }
     : null;
 
+  const unconfirmed =
+    identity.data?.game_identity === "unconfirmed" && membership === "approved";
   const stage = computeStage({
     signedIn: true,
     accountStatus: user.data?.account_status ?? null,
@@ -63,7 +66,8 @@ export async function getStageForUser(userId: string): Promise<{
     gameIdentity:
       (identity.data?.game_identity as
         "unconfirmed" | "confirmed" | undefined) ?? null,
-    firstLoginStarted: false, // becomes true with the game login challenge (US-E04-08)
+    firstLoginStarted:
+      unconfirmed && (await hasOpenLoginCode(identity.data!.id as string)),
   });
   return {
     stage,

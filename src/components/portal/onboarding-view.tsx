@@ -256,7 +256,7 @@ export function OnboardingView(p: OnboardingProps) {
             <p className="font-pixel truncate text-2xl">{p.nick}</p>
           </div>
           <StatusBadge tone="info">
-            Подтвердим при первом входе в игру
+            Подтвердите кодом при первом входе в игру
           </StatusBadge>
           {!p.nickLocked && !pending && (
             <details className="w-full">

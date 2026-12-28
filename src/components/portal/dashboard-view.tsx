@@ -18,6 +18,7 @@ import {
   type ServerCardProps,
   type VoteCardProps,
 } from "./cards";
+import { GameCodeForm } from "./game-code-form";
 import { MinecraftAvatar } from "./minecraft-avatar";
 import { PortalNav, type PortalNavItem } from "./portal-nav";
 
@@ -156,9 +157,11 @@ function Empty({
 function PriorityCard({
   stage,
   supportContact,
+  codeForm,
 }: {
   stage: OnboardingStage;
   supportContact?: string | null;
+  codeForm?: ReactNode;
 }) {
   const cta = ctaFor(stage);
   const copy: Partial<
@@ -190,11 +193,11 @@ function PriorityCard({
     },
     ready_to_install: {
       title: "Можно подключаться!",
-      text: "Установи игру и зайди на сервер под своим ником. Адрес и порядок действий: на странице подключения.",
+      text: "Зайди на сервер под своим ником. В чате игры появится код: введи его здесь, чтобы подтвердить, что ник твой.",
     },
     first_login_pending: {
       title: "Подтверди первый вход",
-      text: "Введи одноразовый код из игры, чтобы подтвердить ник.",
+      text: "Сервер ждёт код из чата игры. Введи его здесь: код действует 5 минут. Вводи только код, который видишь в своей игре.",
     },
     restricted: {
       title: "Доступ ограничен",
@@ -215,7 +218,8 @@ function PriorityCard({
         <h2 className="mt-1 text-2xl">{c.title}</h2>
         <p className="text-ink-muted mt-1 text-sm">{c.text}</p>
       </div>
-      {stage !== "restricted" && (
+      {codeForm}
+      {stage !== "restricted" && stage !== "first_login_pending" && (
         <ButtonLink
           href={
             stage === "application_pending" ||
@@ -267,14 +271,21 @@ export function DashboardView(p: DashboardProps) {
                 {p.minecraftConfirmed
                   ? `Minecraft · ${p.nick}`
                   : p.nick
-                    ? `Minecraft · ${p.nick} (подтвердим в игре)`
+                    ? `Minecraft · ${p.nick} (не подтверждён)`
                     : "Minecraft не указан"}
               </StatusBadge>
             </p>
           </div>
         </header>
 
-        <PriorityCard stage={p.stage} supportContact={p.supportContact} />
+        <PriorityCard
+          stage={p.stage}
+          supportContact={p.supportContact}
+          codeForm={
+            (p.stage === "ready_to_install" ||
+              p.stage === "first_login_pending") && <GameCodeForm />
+          }
+        />
 
         {/* server + access */}
         <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

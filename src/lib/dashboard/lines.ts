@@ -56,6 +56,6 @@ export function identityLine(confirmed: boolean): Line {
     ? { tone: "ok", text: "Подтверждена" }
     : {
         tone: "neutral",
-        text: "Не подтверждена: подтвердите при первом входе в игру",
+        text: "Не подтверждена: введите код из игры при первом входе",
       };
 }

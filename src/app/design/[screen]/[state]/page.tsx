@@ -256,6 +256,19 @@ const dashboard: Record<string, DashboardProps> = {
       { title: "Личность в игре", line: identityLine(false) },
     ],
   }),
+  code: dash({
+    stage: "first_login_pending",
+    canConnect: true,
+    statuses: [
+      { title: "Заявка", line: applicationLine("approved") },
+      { title: "Допуск", line: membershipLine("approved") },
+      {
+        title: "Доступ на сервере",
+        line: whitelistLine({ desired: "on", applied_state: "applied" }),
+      },
+      { title: "Личность в игре", line: identityLine(false) },
+    ],
+  }),
   active: dash({ stage: "active", ...activeData }),
   offline: dash({
     stage: "active",
