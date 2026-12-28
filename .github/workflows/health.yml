@@ -1,0 +1,20 @@
+name: Health
+
+# Asks the site from outside. A red run sends the repository owner an e-mail, also when the site or
+# the database is down and cannot send a Telegram alert. Set the repository variable SITE_URL.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    if: vars.SITE_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl --fail-with-body --silent --show-error --max-time 20 --retry 3 --retry-delay 20 --retry-all-errors "$SITE_URL/api/health"
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
