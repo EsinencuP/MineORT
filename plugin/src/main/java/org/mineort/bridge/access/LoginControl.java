@@ -1,7 +1,9 @@
 package org.mineort.bridge.access;
 
 import io.papermc.paper.event.player.AsyncChatEvent;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
@@ -50,6 +52,8 @@ public final class LoginControl implements Listener, LoginGate.Game {
     private final Backoff backoff = new Backoff();
     private boolean asking;
     private boolean passwords;
+    /** Players who have entered the password (or joined a server without AuthMe). */
+    private final Set<UUID> entered = ConcurrentHashMap.newKeySet();
 
     public LoginControl(JavaPlugin plugin, BridgeHttp bridge) {
         this.plugin = plugin;
@@ -91,9 +95,15 @@ public final class LoginControl implements Listener, LoginGate.Game {
         }
     }
 
+    /** True when it is really this player: nothing personal may be shown or recorded before. */
+    public boolean playing(UUID player) {
+        return entered.contains(player) && !gate.holds(player);
+    }
+
     private void arrived(Player player) {
         gate.arrived(player.getUniqueId(), player.getName(),
             player.getPersistentDataContainer().has(confirmed, PersistentDataType.BYTE));
+        entered.add(player.getUniqueId());
         ask();
     }
 
@@ -166,6 +176,7 @@ public final class LoginControl implements Listener, LoginGate.Game {
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         String nickname = event.getPlayer().getName();
+        entered.remove(event.getPlayer().getUniqueId());
         // a stranger must not leave a password behind that keeps the owner of the nickname out
         if (gate.left(event.getPlayer().getUniqueId()) && passwords
             && ActionVerifier.NICKNAME.matcher(nickname).matches()) {

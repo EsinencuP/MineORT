@@ -2,7 +2,9 @@ package org.mineort.bridge.map;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -15,10 +17,13 @@ public final class PositionReporter {
     private final JavaPlugin plugin;
     private final BridgeHttp bridge;
     private final MapDimensions dimensions;
+    private final Predicate<UUID> playing;
     private final Backoff backoff = new Backoff();
     private volatile boolean siteShowsPlayers;
 
-    public PositionReporter(JavaPlugin plugin, BridgeHttp bridge, MapDimensions dimensions) {
+    /** @param playing false until the player has entered the password and confirmed the nickname */
+    public PositionReporter(JavaPlugin plugin, BridgeHttp bridge, MapDimensions dimensions, Predicate<UUID> playing) {
+        this.playing = playing;
         this.plugin = plugin;
         this.bridge = bridge;
         this.dimensions = dimensions;
@@ -34,6 +39,7 @@ public final class PositionReporter {
     private void publish() {
         long started = System.nanoTime();
         List<Position> positions = plugin.getServer().getOnlinePlayers().stream()
+            .filter(player -> playing.test(player.getUniqueId()))
             .map(this::snapshot)
             .filter(Objects::nonNull)
             .limit(200)

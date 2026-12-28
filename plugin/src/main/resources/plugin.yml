@@ -8,6 +8,12 @@ commands:
   marker:
     description: Создаёт приватную метку на сайте
     usage: /marker new [название]
+  sms:
+    description: Личное сообщение, дойдёт и до игрока не в сети
+    usage: /sms <ник> <текст>
+  mineort:
+    description: Личный кабинет, события и Telegram-бот
+    usage: /mineort [events | link <код>]
 permissions:
   mineort.marker.create:
     description: Разрешает создавать метки через /marker new
