@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { withinRateLimit } from "@/lib/auth/store";
 import { flagGuard } from "@/lib/flags";
+import { isDim } from "@/lib/map/dims";
 import { loadTrails } from "@/lib/map/trails";
 import { loadViewer } from "@/lib/map/viewer";
 
@@ -12,7 +13,7 @@ export async function GET(req: NextRequest) {
   if (off) return off;
 
   const dim = req.nextUrl.searchParams.get("dim");
-  if (dim !== "overworld" && dim !== "nether")
+  if (!isDim(dim))
     return NextResponse.json({ error: "invalid dimension" }, { status: 400 });
 
   const user = await getCurrentUser();

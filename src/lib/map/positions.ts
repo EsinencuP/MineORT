@@ -1,10 +1,9 @@
 // Position batches from the Paper plugin, and their split into per-channel messages.
+import { isDim, type Dim } from "./dims";
 import { TOPIC_ADMIN, topicsFor, type MapVisibility } from "./visibility";
 
 export const MAX_PLAYERS_PER_BATCH = 200;
 const LIMIT = 30_000_000; // the world border of Minecraft
-
-export type Dim = "overworld" | "nether";
 
 export type Position = {
   uuid: string;
@@ -33,13 +32,7 @@ export function parsePositions(raw: unknown): Position[] {
     if (typeof p !== "object" || p === null) continue;
     const { uuid, dim, x, y, z, yaw } = p as Record<string, unknown>;
     if (typeof uuid !== "string" || !UUID.test(uuid)) continue;
-    if (
-      (dim !== "overworld" && dim !== "nether") ||
-      !finite(x) ||
-      !finite(y) ||
-      !finite(z)
-    )
-      continue;
+    if (!isDim(dim) || !finite(x) || !finite(y) || !finite(z)) continue;
     const id = uuid.toLowerCase();
     if (seen.has(id)) continue;
     seen.add(id);

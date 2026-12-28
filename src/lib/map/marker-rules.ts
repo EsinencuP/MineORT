@@ -1,12 +1,12 @@
 // Who sees and changes a marker (R13, R18), and what a valid marker is. Pure, so it is tested alone.
 import icons from "@/components/map/icons.json";
+import { isDim, type Dim } from "./dims";
 import { validPolygon, type Vertex } from "./polygon";
 import type { TrailPoint } from "./trail-geometry";
 
 export type Visibility = "public" | "guild" | "private";
 export type ModerationStatus = "pending" | "approved" | "hidden";
 export type MarkerKind = "point" | "label" | "path" | "route";
-export type Dim = "overworld" | "nether";
 
 export type MarkerViewer = {
   userId: string | null;
@@ -141,7 +141,7 @@ export function parseMarkerInput(
     typeof r.icon !== "string" ||
     !ICON_IDS.has(r.icon) ||
     color === undefined ||
-    (r.dim !== "overworld" && r.dim !== "nether") ||
+    !isDim(r.dim) ||
     (r.visibility !== "public" &&
       r.visibility !== "guild" &&
       r.visibility !== "private") ||

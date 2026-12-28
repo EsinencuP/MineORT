@@ -1,4 +1,4 @@
-import { inflateSync } from "node:zlib";
+import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createBridgeServer } from "@/lib/bridge/keys";
 import { COLUMNS, encodeChunk } from "@/lib/map/chunk-codec";
@@ -53,18 +53,17 @@ const stored = async (rx: number, rz: number) => {
   return data as { tile: string | null; dirty: boolean; built_version: number };
 };
 
-/** RGBA of one pixel of a PNG made by the tile encoder (filter 0 on every row). */
-function pixel(png: Buffer, x: number, y: number) {
-  const at = png.indexOf("IDAT");
-  const raw = inflateSync(
-    png.subarray(at + 4, at + 4 + png.readUInt32BE(at - 4)),
-  );
-  const o = y * (TILE_SIZE * 4 + 1) + 1 + x * 4;
-  return [...raw.subarray(o, o + 4)];
-}
+/** RGBA of one pixel of a tile. */
+const pixel = (tile: Buffer, x: number, y: number) => {
+  const at = (y * TILE_SIZE + x) * 4;
+  return [...tile.subarray(at, at + 4)];
+};
 const tileOf = async (rx: number, rz: number) => {
   const row = await stored(rx, rz);
-  return Buffer.from(row.tile!.slice(2), "hex");
+  return sharp(Buffer.from(row.tile!.slice(2), "hex"))
+    .ensureAlpha()
+    .raw()
+    .toBuffer();
 };
 const isWater = (p: number[]) => p[2] > p[0]; // blue-grey, unlike the sepia land
 
@@ -91,10 +90,10 @@ describe.skipIf(!enabled)("region rebuild", () => {
     const row = await stored(0, 0);
     expect(row.dirty).toBe(false);
     expect(row.built_version).toBe(7);
-    const png = await tileOf(0, 0);
-    expect(isWater(pixel(png, 168, 168))).toBe(true); // inside chunk 10,10
-    expect(isWater(pixel(png, 330, 330))).toBe(false); // the grass chunk 20,20
-    expect(pixel(png, 5, 5)[3]).toBe(0); // unexplored stays transparent
+    const tile = await tileOf(0, 0);
+    expect(isWater(pixel(tile, 168, 168))).toBe(true); // inside chunk 10,10
+    expect(isWater(pixel(tile, 330, 330))).toBe(false); // the grass chunk 20,20
+    expect(pixel(tile, 5, 5)[3]).toBe(0); // unexplored stays transparent
   });
 
   it("does nothing for a region that is not dirty", async () => {
@@ -107,9 +106,9 @@ describe.skipIf(!enabled)("region rebuild", () => {
 
     expect(await rebuildRegion(ref(0, 0))).toBe(true);
     expect((await stored(0, 0)).built_version).toBe(9);
-    const png = await tileOf(0, 0);
-    expect(isWater(pixel(png, 184, 184))).toBe(false); // the middle chunk is land now
-    expect(isWater(pixel(png, 168, 168))).toBe(true);
+    const tile = await tileOf(0, 0);
+    expect(isWater(pixel(tile, 184, 184))).toBe(false); // the middle chunk is land now
+    expect(isWater(pixel(tile, 168, 168))).toBe(true);
   });
 
   it("refuses to store a tile built before a newer chunk arrived", async () => {
@@ -153,7 +152,7 @@ describe.skipIf(!enabled)("region rebuild", () => {
 
     const tile = await loadTile(serverId, "overworld", 3, 0);
     expect(tile?.version).toBe(4);
-    expect(tile!.png.subarray(1, 4).toString()).toBe("PNG");
+    expect(tile!.image.subarray(8, 12).toString()).toBe("WEBP");
     expect((await stored(3, 0)).dirty).toBe(false);
   });
 

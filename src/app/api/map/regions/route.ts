@@ -1,8 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { listRegions, mapRegionAnchor, mapServerId } from "@/lib/map/server";
+import { listRegions, mapRegionAnchor, mapServer } from "@/lib/map/server";
 import { parseRegionBounds } from "@/lib/map/region-bounds";
 import { clientIp, withinRateLimit } from "@/lib/auth/store";
 import { flagGuard } from "@/lib/flags";
+import { jsonIfChanged } from "@/lib/http/etag";
+import { isDim } from "@/lib/map/dims";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +16,7 @@ export async function GET(req: NextRequest) {
   const off = flagGuard("ff_p1c_atlas");
   if (off) return off;
   const dim = req.nextUrl.searchParams.get("dim");
-  if (dim !== "overworld" && dim !== "nether") {
+  if (!isDim(dim)) {
     return NextResponse.json({ error: "bad dim" }, { status: 400 });
   }
   const params = req.nextUrl.searchParams;
@@ -33,12 +35,14 @@ export async function GET(req: NextRequest) {
       { status: 429, headers: { "Retry-After": "10" } },
     );
   }
-  const id = await mapServerId();
-  const regions = id && bounds ? await listRegions(id, dim, bounds) : [];
-  const anchor =
-    id && params.has("anchor") ? await mapRegionAnchor(id, dim) : null;
-  return NextResponse.json(
-    { regions, anchor },
-    { headers: { "Cache-Control": "no-store" } },
+  const server = await mapServer();
+  const [regions, anchor] = await Promise.all([
+    server && bounds ? listRegions(server.id, dim, bounds) : [],
+    server && params.has("anchor") ? mapRegionAnchor(server.id, dim) : null,
+  ]);
+  return jsonIfChanged(
+    req,
+    { regions, anchor, demo: server?.demo ?? false },
+    { "Cache-Control": "no-store" },
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { decideMarkerAction } from "@/app/actions/map";
 import { decideReportAction } from "@/app/actions/social";
 import { isEnabled } from "@/lib/flags";
+import { DIM_NAMES, type Dim } from "@/lib/map/dims";
 import { listPendingMarkers } from "@/lib/map/markers";
 import { requireStaff } from "@/lib/auth/guards";
 import { listOpenReports } from "@/lib/social/store";
@@ -146,7 +147,7 @@ export default async function ModerationPage({
                     />
                     <strong>{m.name}</strong>
                     <span className="text-ink-muted">
-                      {m.dim === "nether" ? "Незер" : "Верхний мир"} ·{" "}
+                      {DIM_NAMES[m.dim as Dim]} ·{" "}
                       {new Date(m.createdAt).toLocaleString("ru-RU")} · автор:{" "}
                       {m.author}
                     </span>

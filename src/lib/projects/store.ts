@@ -1,5 +1,6 @@
 import "server-only";
 import { likeTerm } from "@/lib/admin/players";
+import { DIM_NAMES, type Dim } from "@/lib/map/dims";
 import { writeAudit } from "@/lib/audit";
 import { userIdByNick } from "@/lib/guilds/store";
 import { db } from "@/lib/supabase-admin";
@@ -17,12 +18,8 @@ export const STATUS_LABEL = {
   cancelled: "Отменён",
 } as const;
 export type ProjectStatus = keyof typeof STATUS_LABEL;
-export const DIMENSIONS = {
-  overworld: "Верхний мир",
-  nether: "Незер",
-  end: "Энд",
-} as const;
-export type Dimension = keyof typeof DIMENSIONS;
+export const DIMENSIONS = DIM_NAMES;
+export type Dimension = Dim;
 
 export type Need = {
   id: string;

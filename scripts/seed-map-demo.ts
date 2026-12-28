@@ -8,6 +8,7 @@ import {
   encodeChunk,
   type Column,
 } from "../src/lib/map/chunk-codec.ts";
+import { DEMO_SERVER } from "../src/lib/map/dims.ts";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -19,7 +20,7 @@ if (process.env.APP_ENV === "production")
   throw new Error("refusing to seed production");
 
 const db = createClient(url, key, { auth: { persistSession: false } });
-const NAME = "map-demo";
+const NAME = DEMO_SERVER;
 
 const { data: found } = await db
   .from("bridge_servers")

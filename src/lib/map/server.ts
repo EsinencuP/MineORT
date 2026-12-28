@@ -1,23 +1,29 @@
 import "server-only";
 import { db } from "@/lib/supabase-admin";
 import type { RegionBounds } from "./region-bounds";
-import { rebuildRegion, type Dim } from "./regions";
+import { DEMO_SERVER, type Dim } from "./dims";
+import { rebuildRegion } from "./regions";
 
 /** The ingest pipeline gets this long to rebuild a changed region before a viewer's request does. */
 const REBUILD_AFTER_MS = 20_000;
 
-export type Tile = { png: Buffer; version: number };
+export type Tile = { image: Buffer; type: string; version: number };
 
 /** The game server whose map changed most recently; the site has one world. */
-export async function mapServerId(): Promise<string | null> {
+export async function mapServer(): Promise<{
+  id: string;
+  demo: boolean;
+} | null> {
   const { data, error } = await db()
     .from("map_regions")
-    .select("server_id")
+    .select("server_id, server:bridge_servers(name)")
     .order("dirty_at", { ascending: false })
     .limit(1)
     .maybeSingle();
   if (error) throw new Error(`map server lookup: ${error.message}`);
-  return (data?.server_id as string | undefined) ?? null;
+  if (!data) return null;
+  const server = data.server as unknown as { name: string } | null;
+  return { id: data.server_id as string, demo: server?.name === DEMO_SERVER };
 }
 
 type Row = {
@@ -78,8 +84,11 @@ export async function loadTile(
     row = await readRow(serverId, dim, rx, rz);
   }
   if (!row?.out_tile) return null;
+  const image = Buffer.from(row.out_tile, "base64");
   return {
-    png: Buffer.from(row.out_tile, "base64"),
+    image,
+    // tiles drawn before December 2026 are PNG until their region is drawn again
+    type: image[0] === 0x89 ? "image/png" : "image/webp",
     version: Number(row.out_version),
   };
 }

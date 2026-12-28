@@ -1,11 +1,11 @@
 import { CHUNK_CODEC_VERSION, decodeChunk } from "./chunk-codec";
+import { isDim, type Dim } from "./dims";
 
 export const MAX_CHUNKS_PER_BATCH = 50;
 const BORDER_CHUNKS = 1_875_000;
-const DIMENSIONS = new Set(["overworld", "nether"]);
 
 export type IncomingChunk = {
-  dim: "overworld" | "nether";
+  dim: Dim;
   cx: number;
   cz: number;
   codec: number;
@@ -40,8 +40,7 @@ export function parseChunkBatch(raw: unknown[]): {
       rejected.push({ dim: c.dim, cx: c.cx, cz: c.cz, code });
 
     if (
-      typeof c.dim !== "string" ||
-      !DIMENSIONS.has(c.dim) ||
+      !isDim(c.dim) ||
       !Number.isInteger(c.cx) ||
       !Number.isInteger(c.cz) ||
       Math.abs(c.cx as number) > BORDER_CHUNKS ||

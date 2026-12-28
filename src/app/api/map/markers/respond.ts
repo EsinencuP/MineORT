@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { messageFor } from "@/lib/access/messages";
 import { isEnabled } from "@/lib/flags";
+import { jsonIfChanged } from "@/lib/http/etag";
 import { MarkerError } from "@/lib/map/markers";
 import { SocialError } from "@/lib/social/errors";
 
@@ -34,10 +35,15 @@ export const fail = (code: string) =>
     { status: STATUS[code] ?? 400, headers: { "Cache-Control": "no-store" } },
   );
 
-/** Runs a marker operation and turns its stable errors into JSON answers. */
-export async function answer(fn: () => Promise<unknown>) {
+/**
+ * Runs a marker operation and turns its stable errors into JSON answers. With `req` an answer the
+ * viewer already has is not sent again.
+ */
+export async function answer(fn: () => Promise<unknown>, req?: NextRequest) {
   try {
     const body = await fn();
+    if (req)
+      return jsonIfChanged(req, body, { "Cache-Control": "private, no-store" });
     return NextResponse.json(body ?? { ok: true }, {
       headers: { "Cache-Control": "no-store" },
     });

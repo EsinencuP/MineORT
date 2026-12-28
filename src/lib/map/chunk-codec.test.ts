@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import {
@@ -66,6 +67,27 @@ describe("chunk codec", () => {
     const bytes = handBuilt();
     bytes[0] = CHUNK_CODEC_VERSION + 1;
     expect(() => decodeChunk(deflateSync(bytes))).toThrow(/codec version/);
+  });
+
+  it("reads the example the plugin writes", () => {
+    // MapExportTest.java compares its own output with the same file
+    const file = "plugin/src/test/resources/map-chunk.txt";
+    const { columns } = decodeChunk(
+      Buffer.from(readFileSync(file, "ascii"), "base64"),
+    );
+    const grass = { height: 63, color: 0xff7fb238, waterDepth: 0 };
+    expect(columns[0]).toEqual(grass);
+    expect(columns[1]).toEqual({
+      height: 64,
+      color: 0xff007c00,
+      waterDepth: 0,
+    });
+    expect(columns[16]).toEqual({
+      height: 63,
+      color: 0xff4040ff,
+      waterDepth: 4,
+    });
+    expect(columns[255]).toEqual(grass);
   });
 
   it("rejects a payload that is not zlib data", () => {

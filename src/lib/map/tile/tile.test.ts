@@ -1,9 +1,9 @@
-import { inflateSync } from "node:zlib";
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { COLUMNS, type ChunkColumns } from "../chunk-codec";
 import { papyrus } from "./papyrus";
-import { encodePng } from "./png";
-import { renderTile, TILE_SIZE } from "./render";
+import { emptySurface, putChunk } from "../surface";
+import { encodeTile, renderTile, TILE_SIZE } from "./render";
 
 const rgb = (argb: number) => [
   (argb >> 16) & 0xff,
@@ -46,23 +46,6 @@ describe("papyrus palette (port of the AtlasMap scanner)", () => {
   });
 });
 
-describe("png encoder", () => {
-  it("writes a decodable image with the requested pixels", () => {
-    const px = new Uint8Array(2 * 2 * 4);
-    px.set([255, 0, 0, 255], 0);
-    px.set([0, 255, 0, 128], 4);
-    const png = encodePng(px, 2, 2);
-    expect(png.subarray(0, 8)).toEqual(
-      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    );
-    expect(png.readUInt32BE(16)).toBe(2); // IHDR width
-    const idatAt = png.indexOf("IDAT");
-    const len = png.readUInt32BE(idatAt - 4);
-    const raw = inflateSync(png.subarray(idatAt + 4, idatAt + 4 + len));
-    expect([...raw.subarray(1, 9)]).toEqual([255, 0, 0, 255, 0, 255, 0, 128]);
-  });
-});
-
 describe("tile renderer", () => {
   const solid = (color: number, height = 64, waterDepth = 0): ChunkColumns => ({
     columns: Array.from({ length: COLUMNS }, () => ({
@@ -71,26 +54,42 @@ describe("tile renderer", () => {
       waterDepth,
     })),
   });
-  const pixels = (png: Buffer) => {
-    const at = png.indexOf("IDAT");
-    const len = png.readUInt32BE(at - 4);
-    const raw = inflateSync(png.subarray(at + 4, at + 4 + len));
-    const stride = TILE_SIZE * 4 + 1;
-    return (x: number, y: number) => [
-      ...raw.subarray(y * stride + 1 + x * 4, y * stride + 1 + x * 4 + 4),
-    ];
+  const pixels = (rgba: Uint8Array) => (x: number, y: number) => [
+    ...rgba.subarray((y * TILE_SIZE + x) * 4, (y * TILE_SIZE + x) * 4 + 4),
+  ];
+  /** Draws region rx, rz from chunks given by their world chunk coordinates. */
+  const draw = (
+    rx: number,
+    rz: number,
+    chunks: Record<string, ChunkColumns>,
+  ) => {
+    const region = (x: number, z: number) => {
+      const s = emptySurface();
+      for (const [key, chunk] of Object.entries(chunks)) {
+        const [cx, cz] = key.split(",").map(Number);
+        if (cx >> 5 === x && cz >> 5 === z) putChunk(s, cx, cz, chunk);
+      }
+      return s;
+    };
+    return renderTile(
+      rx,
+      rz,
+      region(rx, rz),
+      region(rx, rz - 1),
+      region(rx - 1, rz),
+    );
   };
 
   it("leaves unexplored blocks transparent and paints explored ones", () => {
-    const png = renderTile(0, 0, new Map([["0,0", solid(0xff7fb238)]]));
-    const at = pixels(png);
+    const tile = draw(0, 0, { "0,0": solid(0xff7fb238) });
+    const at = pixels(tile);
     expect(at(5, 5)[3]).toBe(255);
     expect(at(16, 5)).toEqual([0, 0, 0, 0]); // the next chunk is unexplored
   });
 
   it("places a chunk of another region at its own offset", () => {
-    const png = renderTile(1, -1, new Map([["32,-1", solid(0xff7fb238)]]));
-    const at = pixels(png);
+    const tile = draw(1, -1, { "32,-1": solid(0xff7fb238) });
+    const at = pixels(tile);
     expect(at(0, 496)[3]).toBe(255); // chunk (32,-1) is the region's column 0, row 31
     expect(at(0, 0)[3]).toBe(0);
   });
@@ -98,7 +97,7 @@ describe("tile renderer", () => {
   it("skips columns that have no colour", () => {
     const chunk = solid(0xff7fb238);
     chunk.columns[0].color = 0;
-    const at = pixels(renderTile(0, 0, new Map([["0,0", chunk]])));
+    const at = pixels(draw(0, 0, { "0,0": chunk }));
     expect(at(0, 0)[3]).toBe(0);
     expect(at(1, 0)[3]).toBe(255);
   });
@@ -107,31 +106,23 @@ describe("tile renderer", () => {
     const a = solid(0xff7fb238, 70);
     const lower = solid(0xff7fb238, 60); // the chunk to the west of a
     const withNeighbour = pixels(
-      renderTile(
-        0,
-        0,
-        new Map([
-          ["1,0", a],
-          ["0,0", lower],
-        ]),
-      ),
+      draw(0, 0, {
+        "1,0": a,
+        "0,0": lower,
+      }),
     )(16, 4);
-    const alone = pixels(renderTile(0, 0, new Map([["1,0", a]])))(16, 4);
+    const alone = pixels(draw(0, 0, { "1,0": a }))(16, 4);
     expect(withNeighbour).not.toEqual(alone);
   });
 
   it("shades the first pixel using adjacent regions to the north and west", () => {
     const color = 0xff7fb238;
     const at = pixels(
-      renderTile(
-        0,
-        0,
-        new Map([
-          ["0,0", solid(color, 70)],
-          ["0,-1", solid(color, 66)],
-          ["-1,0", solid(color, 60)],
-        ]),
-      ),
+      draw(0, 0, {
+        "0,0": solid(color, 70),
+        "0,-1": solid(color, 66),
+        "-1,0": solid(color, 60),
+      }),
     );
     expect(at(0, 0)).toEqual([
       ...rgb(papyrus(color, 70, 66, 60, 0, 0, 0)),
@@ -141,5 +132,18 @@ describe("tile renderer", () => {
       ...rgb(papyrus(color, 70, 70, 70, 0, 1, 1)),
       255,
     ]);
+  });
+
+  it("encodes without changing a single pixel", async () => {
+    const tile = draw(0, 0, {
+      "0,0": solid(0xff7fb238, 70),
+      "1,0": solid(0xff4040ff, 62, 5),
+    });
+    const { data, info } = await sharp(await encodeTile(tile))
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    expect([info.width, info.height]).toEqual([TILE_SIZE, TILE_SIZE]);
+    expect(data.equals(Buffer.from(tile.buffer))).toBe(true);
   });
 });

@@ -1,4 +1,5 @@
 import { METRICS } from "@/lib/community/metrics";
+import { isDim } from "@/lib/map/dims";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** The site keeps the ids of events for 90 days, so an older repeat could not be recognised. */
@@ -19,7 +20,6 @@ export type GameEvent = {
   z?: number;
 };
 
-const isDim = (d: unknown): d is string => d === "overworld" || d === "nether";
 const within = (n: unknown, limit: number): n is number =>
   typeof n === "number" && Number.isInteger(n) && Math.abs(n) <= limit;
 

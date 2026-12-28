@@ -11,11 +11,11 @@ import {
   canSee,
   GUEST_VIEWER,
   statusFor,
-  type Dim,
   type MarkerInput,
   type MarkerRow,
   type MarkerViewer,
 } from "./marker-rules";
+import type { Dim } from "./dims";
 import { loadViewer } from "./viewer";
 import type { Vertex } from "./polygon";
 import { awardProgress } from "@/lib/community/progress";

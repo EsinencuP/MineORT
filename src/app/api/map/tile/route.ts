@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { loadTile, mapServerId } from "@/lib/map/server";
+import { loadTile, mapServer } from "@/lib/map/server";
 import { clientIp, withinRateLimit } from "@/lib/auth/store";
 import { flagGuard } from "@/lib/flags";
+import { isDim } from "@/lib/map/dims";
 
 export const dynamic = "force-dynamic";
 
@@ -19,11 +20,7 @@ export async function GET(req: NextRequest) {
   const dim = q.get("dim");
   const rx = q.get("rx") ?? "";
   const rz = q.get("rz") ?? "";
-  if (
-    (dim !== "overworld" && dim !== "nether") ||
-    !INT.test(rx) ||
-    !INT.test(rz)
-  ) {
+  if (!isDim(dim) || !INT.test(rx) || !INT.test(rz)) {
     return NextResponse.json({ error: "bad tile" }, { status: 400 });
   }
   // A viewer loads several tiles at once. Limit work before opening or rebuilding each tile.
@@ -33,12 +30,12 @@ export async function GET(req: NextRequest) {
       { status: 429, headers: { "Retry-After": "10" } },
     );
   }
-  const serverId = await mapServerId();
+  const server = await mapServer();
   const expected = q.get("v");
   const version =
     expected && /^\d+$/.test(expected) ? Number(expected) : undefined;
-  const tile = serverId
-    ? await loadTile(serverId, dim, +rx, +rz, version)
+  const tile = server
+    ? await loadTile(server.id, dim, +rx, +rz, version)
     : null;
   if (!tile) return new NextResponse(null, { status: 404 });
 
@@ -53,7 +50,7 @@ export async function GET(req: NextRequest) {
   if (req.headers.get("if-none-match") === etag) {
     return new NextResponse(null, { status: 304, headers });
   }
-  return new NextResponse(new Uint8Array(tile.png), {
-    headers: { ...headers, "Content-Type": "image/png" },
+  return new NextResponse(new Uint8Array(tile.image), {
+    headers: { ...headers, "Content-Type": tile.type },
   });
 }

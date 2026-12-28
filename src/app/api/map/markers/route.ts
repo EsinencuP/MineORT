@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { isDim } from "@/lib/map/dims";
 import { parseMarkerInput } from "@/lib/map/marker-rules";
 import { validPolygon } from "@/lib/map/polygon";
 import { createMarker, getMarkerViewer, listMarkers } from "@/lib/map/markers";
@@ -14,7 +15,7 @@ export async function GET(req: NextRequest) {
   const off = guard(req, false);
   if (off) return off;
   const dim = req.nextUrl.searchParams.get("dim");
-  if (dim !== "overworld" && dim !== "nether") return fail("marker_invalid");
+  if (!isDim(dim)) return fail("marker_invalid");
   return answer(async () => {
     const v = await getMarkerViewer();
     return {
@@ -27,7 +28,7 @@ export async function GET(req: NextRequest) {
         inGuild: !!v.guildId,
       },
     };
-  });
+  }, req);
 }
 
 /** POST /api/map/markers puts a new marker. */

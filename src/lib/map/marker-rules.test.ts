@@ -138,7 +138,7 @@ describe("marker input", () => {
     expect(parseMarkerInput({ ...ok, x: 1.5 })).toBeNull();
     expect(parseMarkerInput({ ...ok, z: 40_000_000 })).toBeNull();
     expect(parseMarkerInput({ ...ok, visibility: "everyone" })).toBeNull();
-    expect(parseMarkerInput({ ...ok, dim: "end" })).toBeNull();
+    expect(parseMarkerInput({ ...ok, dim: "moon" })).toBeNull();
     expect(parseMarkerInput(null)).toBeNull();
   });
 

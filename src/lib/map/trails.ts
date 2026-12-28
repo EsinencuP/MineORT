@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/supabase-admin";
-import type { Dim, Position } from "./positions";
+import type { Dim } from "./dims";
+import type { Position } from "./positions";
 import {
   simplifyTrail,
   type TrailHistory,

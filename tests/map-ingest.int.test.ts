@@ -53,16 +53,19 @@ function chunk(cx: number, cz: number, version: number, height = 70) {
   return { dim: "overworld", cx, cz, codec: 2, version, data };
 }
 
+/** Version of a chunk after its region has been drawn: the row itself is gone by then. */
 const stored = async (cx: number, cz: number) => {
   const { data } = await db()
-    .from("map_chunks")
-    .select("version")
+    .from("map_regions")
+    .select("chunk_versions")
     .eq("server_id", serverId)
     .eq("dim", "overworld")
-    .eq("cx", cx)
-    .eq("cz", cz)
+    .eq("rx", cx >> 5)
+    .eq("rz", cz >> 5)
     .maybeSingle();
-  return data?.version as number | undefined;
+  const version = data?.chunk_versions?.[(cz & 31) * 32 + (cx & 31)] as
+    number | undefined;
+  return version === undefined || version < 0 ? undefined : version;
 };
 const region = async (rx: number, rz: number) => {
   const { data } = await db()
@@ -126,6 +129,14 @@ describe.skipIf(!enabled)("map chunk ingest", () => {
     const r = await send({ chunks: [chunk(300, 300, 2)] });
     expect(r.body.results[0].result).toBe("stored");
     expect(await stored(300, 300)).toBe(2);
+  });
+
+  it("waits with the drawing while more of the region is on its way", async () => {
+    await send({ chunks: [chunk(700, 700, 1)], more: true });
+    expect(await region(21, 21)).toMatchObject({ dirty: true, tile: null });
+    await send({ chunks: [chunk(701, 700, 1)], more: false });
+    expect(await region(21, 21)).toMatchObject({ dirty: false });
+    expect(await stored(700, 700)).toBe(1);
   });
 
   it("answers 401 for a bad signature and writes nothing", async () => {
