@@ -33,6 +33,16 @@ final class BridgeConfigTest {
         assertTrue(config.publicKeys().containsKey("k1"));
         assertTrue(config.mapEnabled());
         assertEquals("overworld", config.worlds().get("minecraft:overworld"));
+        assertEquals("end", config.worlds().get("minecraft:the_end"));
+    }
+
+    @Test
+    void aWorldWithoutANameStaysOffTheMap() throws Exception {
+        YamlConfiguration yaml = filled();
+        yaml.set("worlds.nether", "");
+        yaml.set("worlds.overworld", "survival");
+        assertEquals(Map.of("survival", "overworld", "minecraft:the_end", "end"),
+            BridgeConfig.read(yaml, Map.of()).worlds());
     }
 
     @Test

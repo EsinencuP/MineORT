@@ -14,7 +14,14 @@ commands:
   mineort:
     description: Личный кабинет, события и Telegram-бот
     usage: /mineort [events | link <код>]
+  mineortmap:
+    description: Выгрузка мира на карту сайта
+    usage: /mineortmap [status | pause | resume | resend]
+    permission: mineort.map.admin
 permissions:
+  mineort.map.admin:
+    description: Разрешает управлять выгрузкой карты
+    default: op
   mineort.marker.create:
     description: Разрешает создавать метки через /marker new
     default: true

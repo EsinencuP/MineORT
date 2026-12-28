@@ -10,9 +10,10 @@ key-secret: ""
 # Commands of the site are accepted only with a signature of one of these keys.
 public-keys: {}
 
-# Positions of players and the command /marker.
+# The drawn world, positions of players and the command /marker.
 map-enabled: true
-# Worlds shown on the map: the key (minecraft:overworld) or the name (world).
+# Worlds shown on the map: the key (minecraft:overworld) or the name (world). "" keeps a world off it.
 worlds:
   overworld: "minecraft:overworld"
   nether: "minecraft:the_nether"
+  end: "minecraft:the_end"

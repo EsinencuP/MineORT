@@ -80,11 +80,15 @@ public final class BridgeHttp implements AutoCloseable {
     }
 
     public CompletableFuture<Reply> post(String path, Object data, boolean retry) {
+        return post(path, data, retry, REQUEST_TIMEOUT);
+    }
+
+    public CompletableFuture<Reply> post(String path, Object data, boolean retry, Duration timeout) {
         String body = JSON.toJson(data);
-        return send(path, body).handle((reply, failure) -> {
+        return send(path, body, timeout).handle((reply, failure) -> {
             if (retry && (failure != null || reply.status() >= 500
                 || "ERR_TS_SKEW".equals(reply.text("error")))) {
-                return send(path, body);
+                return send(path, body, timeout);
             }
             return failure == null
                 ? CompletableFuture.completedFuture(reply)
@@ -92,13 +96,13 @@ public final class BridgeHttp implements AutoCloseable {
         }).thenCompose(response -> response);
     }
 
-    private CompletableFuture<Reply> send(String path, String body) {
+    private CompletableFuture<Reply> send(String path, String body, Duration timeout) {
         String timestamp = Long.toString(now().getEpochSecond());
         byte[] entropy = new byte[16];
         random.nextBytes(entropy);
         String nonce = HEX.formatHex(entropy);
         HttpRequest request = HttpRequest.newBuilder(site.resolve(path))
-            .timeout(REQUEST_TIMEOUT)
+            .timeout(timeout)
             .header("content-type", "application/json")
             .header("x-mineort-key-id", keyId)
             .header("x-mineort-timestamp", timestamp)

@@ -51,9 +51,18 @@ record BridgeConfig(
         if (!wrong.isEmpty()) throw new InvalidConfig(wrong);
         return new BridgeConfig(site, serverId, keyId, secret, Map.copyOf(keys),
             yaml.getBoolean("map-enabled", true),
-            Map.of(
-                yaml.getString("worlds.overworld", "minecraft:overworld"), "overworld",
-                yaml.getString("worlds.nether", "minecraft:the_nether"), "nether"));
+            worlds(yaml));
+    }
+
+    /** Which world of the server is which on the map. An empty value keeps that world off the map. */
+    private static Map<String, String> worlds(ConfigurationSection yaml) {
+        Map<String, String> worlds = new HashMap<>();
+        Map.of("overworld", "minecraft:overworld", "nether", "minecraft:the_nether", "end", "minecraft:the_end")
+            .forEach((dimension, usual) -> {
+                String world = yaml.getString("worlds." + dimension, usual).strip();
+                if (!world.isEmpty()) worlds.put(world, dimension);
+            });
+        return Map.copyOf(worlds);
     }
 
     private static URI site(String value) {
