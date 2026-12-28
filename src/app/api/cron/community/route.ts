@@ -3,21 +3,25 @@ import {
   maintainWaitlists,
   notificationsEnabled,
 } from "@/lib/community/notifications";
-import { calendarEnabled } from "@/lib/social/events";
+import { watchHealth } from "@/lib/ops/alerts";
+import { isCronRequest, runJob } from "@/lib/ops/jobs";
 
+export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
+/** Every minute, called by Supabase Cron: event queues, Telegram delivery, alerts. */
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (
-    !secret ||
-    request.headers.get("authorization") !== `Bearer ${secret}` ||
-    (!notificationsEnabled() && !calendarEnabled())
-  )
-    return new Response(null, { status: 404 });
-  await maintainWaitlists();
-  const sent = notificationsEnabled()
-    ? await deliverTelegramNotifications()
-    : 0;
-  return Response.json({ sent }, { headers: { "Cache-Control": "no-store" } });
+  if (!isCronRequest(request)) return new Response(null, { status: 404 });
+  const result = await runJob("site_minute", {
+    // Offers of free places create notifications, so they go before the delivery.
+    community: async () => {
+      await maintainWaitlists();
+      return notificationsEnabled() ? deliverTelegramNotifications() : 0;
+    },
+    health: watchHealth,
+  });
+  return Response.json(result.details, {
+    status: result.ok ? 200 : 500,
+    headers: { "Cache-Control": "no-store" },
+  });
 }

@@ -71,6 +71,27 @@ test("every answer carries the security headers", async ({ request }) => {
   }
 });
 
+test("the health check answers without telling a guest any details", async ({
+  request,
+}) => {
+  const res = await request.get("/api/health");
+  expect([200, 503]).toContain(res.status());
+  const body = await res.json();
+  expect(Object.keys(body)).toEqual(["status"]);
+  expect(body.status === "down").toBe(res.status() === 503);
+  expect(res.headers()["cache-control"]).toContain("no-store");
+});
+
+test("scheduled jobs are closed without the secret", async ({ request }) => {
+  for (const path of ["/api/cron/community", "/api/cron/purge-media"]) {
+    expect((await request.get(path)).status(), path).toBe(404);
+    const wrong = await request.get(path, {
+      headers: { authorization: "Bearer wrong" },
+    });
+    expect(wrong.status(), path).toBe(404);
+  }
+});
+
 test("search engines are kept out of anything but production", async ({
   request,
 }) => {

@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { isTestHost } from "../env.ts";
 
 /** Fixture users for E2E: fixed, clearly fake Telegram IDs (far above real ID ranges in use). */
 export const TEST_USERS = {
@@ -41,6 +42,7 @@ type Env = Record<string, string | undefined>;
  * Enabled only outside production, explicitly switched on, with a long enough secret.
  * APP_ENV (local | staging | preview | production) is authoritative when set; without it the
  * platform hints (VERCEL_ENV, NODE_ENV) are used and anything that looks like production is off.
+ * A wrong APP_ENV alone cannot open it: the site address must look like a test address as well.
  */
 export function isTestLoginEnabled(env: Env = process.env): boolean {
   const production = env.APP_ENV
@@ -48,6 +50,7 @@ export function isTestLoginEnabled(env: Env = process.env): boolean {
     : env.VERCEL_ENV === "production" || env.NODE_ENV === "production";
   return (
     !production &&
+    (!env.APP_URL || isTestHost(env.APP_URL)) &&
     env.TEST_LOGIN_ENABLED === "true" &&
     (env.TEST_LOGIN_SECRET?.length ?? 0) >= 32
   );

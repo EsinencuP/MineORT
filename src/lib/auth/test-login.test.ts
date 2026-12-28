@@ -38,6 +38,23 @@ describe("test login", () => {
     ).toBe(false);
   });
 
+  it("stays off on a real address even when APP_ENV says staging", () => {
+    const on = {
+      APP_ENV: "staging",
+      TEST_LOGIN_ENABLED: "true",
+      TEST_LOGIN_SECRET: secret,
+    };
+    expect(
+      isTestLoginEnabled({
+        ...on,
+        APP_URL: "https://mineort-staging.vercel.app",
+      }),
+    ).toBe(true);
+    expect(
+      isTestLoginEnabled({ ...on, APP_URL: "https://mineort.example" }),
+    ).toBe(false);
+  });
+
   it("accepts a signed token and rejects tampering, wrong secret and expiry", () => {
     const t = signTestToken({ u: "alice", exp, jti: "abcdefgh1" }, secret);
     expect(verifyTestToken(t, secret)?.u).toBe("alice");

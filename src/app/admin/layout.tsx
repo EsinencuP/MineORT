@@ -19,6 +19,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           { href: "/admin/rules", label: "Правила" },
           { href: "/admin/guides", label: "Гайдбук" },
           { href: "/admin/audit", label: "Аудит" },
+          { href: "/admin/system", label: "Состояние" },
         ]
       : []),
     { href: "/admin/security", label: "Безопасность" },
