@@ -2,7 +2,8 @@ name: MineOrtBridge
 version: "${version}"
 main: org.mineort.bridge.MineOrtBridgePlugin
 api-version: "26.3"
-description: MineOrt Atlas position and marker bridge
+description: Connects the server with the MineOrt site
+softdepend: [AuthMe]
 commands:
   marker:
     description: Создаёт приватную метку на сайте

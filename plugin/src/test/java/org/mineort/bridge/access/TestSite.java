@@ -33,6 +33,7 @@ final class TestSite implements AutoCloseable {
 
     final List<Answer> answers = new CopyOnWriteArrayList<>();
     volatile JsonArray actions = new JsonArray();
+    volatile JsonArray players = new JsonArray();
     volatile int leaseStatus = 200;
     volatile int resultStatus = 200;
     volatile String error = "";
@@ -55,6 +56,7 @@ final class TestSite implements AutoCloseable {
                     else reply.addProperty("error", error);
                 } else {
                     status = resultStatus;
+                    if (path.equals(LoginGate.ENDPOINT)) reply.add("players", players);
                     answers.add(new Answer(path, JsonParser.parseString(text).getAsJsonObject()));
                 }
                 byte[] bytes = reply.toString().getBytes(StandardCharsets.UTF_8);

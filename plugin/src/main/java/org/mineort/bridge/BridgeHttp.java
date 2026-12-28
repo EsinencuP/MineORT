@@ -75,6 +75,10 @@ public final class BridgeHttp implements AutoCloseable {
         return site.resolve("/map?m=" + markerId).toASCIIString();
     }
 
+    public String cabinetUrl() {
+        return site.resolve("/dashboard").toASCIIString();
+    }
+
     public CompletableFuture<Reply> post(String path, Object data, boolean retry) {
         String body = JSON.toJson(data);
         return send(path, body).handle((reply, failure) -> {

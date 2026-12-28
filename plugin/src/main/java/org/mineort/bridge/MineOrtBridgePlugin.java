@@ -5,6 +5,7 @@ import java.util.Objects;
 import java.util.logging.Level;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.mineort.bridge.access.AccessControl;
+import org.mineort.bridge.access.LoginControl;
 import org.mineort.bridge.map.MapDimensions;
 import org.mineort.bridge.map.MarkerCommand;
 import org.mineort.bridge.map.PositionReporter;
@@ -32,6 +33,7 @@ public final class MineOrtBridgePlugin extends JavaPlugin {
         }
         new HeartbeatReporter(this, bridge, access.journalEpoch()).start();
         access.start();
+        new LoginControl(this, bridge).start();
 
         var marker = Objects.requireNonNull(getCommand("marker"));
         if (config.mapEnabled()) {
