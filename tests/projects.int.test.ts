@@ -114,7 +114,7 @@ describe.skipIf(!enabled)("project rights and limits (staging)", () => {
     );
     await rejects(removeNeed(member(other), need.id), "project_not_found");
     await rejects(
-      removeSupporter(member(other), projectId, "Nobody_1"),
+      removeSupporter(member(other), projectId, owner),
       "project_not_found",
     );
     await rejects(

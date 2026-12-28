@@ -8,6 +8,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DIM_NAMES, type Dim } from "@/lib/map/dims";
+import { routeStart } from "@/lib/map/route-geometry";
 import type { TrailHistory } from "@/lib/map/trail-geometry";
 import "./atlas.css";
 import { AreaEditorPanel, useAreaEditor } from "./area-editor";
@@ -55,6 +56,7 @@ import {
   drawMarkerPath,
   drawMarkers,
   markerAt,
+  ROUTE_DONE_INK,
   type MapMarker,
 } from "./render/markers";
 import { drawPlayers } from "./render/players";
@@ -279,8 +281,17 @@ export function MapView({
       drawBoundary(ctx, c, viewport, outline.current, t.accent, false, true);
     else if (boundary) drawBoundary(ctx, c, viewport, boundary, t.accent, true);
     for (const m of shown)
-      if (m.geometry)
+      if (m.geometry) {
         drawMarkerPath(ctx, c, viewport, m.geometry, m.color ?? t.accent);
+        if (m.done)
+          drawMarkerPath(
+            ctx,
+            c,
+            viewport,
+            routeStart(m.geometry, m.done / 100),
+            ROUTE_DONE_INK,
+          );
+      }
     drawMarkers(ctx, c, viewport, shown, {
       g: gp,
       family: fontFamily.current,

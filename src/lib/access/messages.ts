@@ -47,8 +47,18 @@ export const ACCESS_MESSAGES: Record<string, string> = {
   project_rate_limited: "Можно создать не больше 5 проектов в сутки.",
   project_not_found: "Проект не найден.",
   project_closed: "Проект завершён или отменён: изменения недоступны.",
-  project_own: "Вы автор проекта, отдельная запись в поддержку не нужна.",
-  project_full: "Мест для поддержки больше нет.",
+  project_own: "Вы организатор и уже участвуете в проекте.",
+  project_full: "Мест в проекте больше нет.",
+  project_stage_invalid:
+    "Проверьте этап: название до 80 символов, заметка до 200.",
+  project_stage_not_found: "Этап не найден.",
+  project_stages_limit: "В проекте может быть до 20 этапов.",
+  project_marker_invalid:
+    "Эту метку нельзя указать. Подойдут ваши метки и публичные, для трассы нужен путь или маршрут.",
+  project_news_invalid: "Новость должна быть от 3 до 1000 символов.",
+  project_news_limited: "Можно опубликовать не больше 5 новостей в сутки.",
+  project_contribution_invalid: "Укажите, что вы принесли и сколько.",
+  project_contribution_not_found: "По этому вкладу решение уже принято.",
   project_need_not_found: "Такой потребности в проекте нет.",
   project_cover_invalid:
     "Обложкой может быть только ваше публичное изображение из галереи.",

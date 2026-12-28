@@ -24,6 +24,7 @@ import {
   type MediaRow,
 } from "./media";
 import { authorsOf } from "./authors";
+import { call } from "./call";
 import type { Viewer } from "./viewer";
 
 export const BUILDS_PAGE = 24;
@@ -190,6 +191,15 @@ export async function buildsAtMarker(markerId: string) {
   return toCards(data as unknown as Row[]);
 }
 
+export const toPlace = ({ id, name, icon, dim, x, z }: MarkerRow): Place => ({
+  id,
+  name,
+  icon,
+  dim,
+  x,
+  z,
+});
+
 async function markerRow(id: string | null) {
   if (!id) return null;
   const { data, error } = await db()
@@ -209,8 +219,7 @@ export async function placeOf(
   if (!markerId || !isEnabled("ff_p1c_atlas")) return null;
   const row = await markerRow(markerId);
   if (!row || !canSee(v ?? (await getMarkerViewer()), row)) return null;
-  const { name, icon, dim, x, z } = row;
-  return { id: row.id, name, icon, dim, x, z };
+  return toPlace(row);
 }
 
 export async function getBuild(
@@ -307,14 +316,6 @@ export async function myMarkers(userId: string, kinds = ["point", "path"]) {
 
 /* ---------------- changes ---------------- */
 const uuidOrNull = (v: string) => (EVENT_ID.test(v) ? v : null);
-
-/** Database functions raise the code of the message to show; anything else is a real fault. */
-async function call(name: string, args: Record<string, unknown>) {
-  const { data, error } = await db().rpc(name, args);
-  if (error?.code === "P0001") throw new SocialError(error.message);
-  if (error) throw new Error(`${name}: ${error.message}`);
-  return data;
-}
 
 export async function saveBuild(
   viewer: Viewer,

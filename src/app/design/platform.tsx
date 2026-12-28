@@ -3,6 +3,12 @@ import { WorkGrid } from "@/components/players/profile-view";
 import { CommentList } from "@/components/social/thread";
 import { ProfileView } from "@/components/players/profile-view";
 import { PrivacyForm } from "@/components/players/privacy-form";
+import {
+  ProjectView,
+  type ProjectViewProps,
+} from "@/components/projects/project-view";
+import type { ProjectDetail } from "@/lib/projects/store";
+import type { StageStatus } from "@/lib/projects/work";
 import { DEFAULT_PRIVACY } from "@/lib/community/privacy";
 import type { Profile } from "@/lib/community/profile";
 
@@ -148,6 +154,130 @@ const build = (): BuildViewProps => ({
   ),
 });
 
+const project = (over: Partial<ProjectDetail> = {}): ProjectViewProps => ({
+  project: {
+    id: "1",
+    title: "Железная дорога «Порт — Восток»",
+    description:
+      "Чтобы от причала до восточной станции доезжать за две минуты.",
+    status: "in_progress",
+    place: "От порта до восточной станции",
+    dimension: "overworld",
+    x: null,
+    y: null,
+    z: null,
+    coverMediaId: null,
+    progress: 60,
+    openNeeds: 2,
+    supporters: 3,
+    authorId: "alex",
+    authorName: "Alex_B",
+    authorNick: "Alex_B",
+    createdAt: inDays(-16),
+    needs: [
+      ["Рельсы", 1200, 640, 128],
+      ["Каменные плиты", 2400, 2100, 0],
+      ["Фонари", 96, 96, 0],
+    ].map(([title, needed, done, pledged], n) => ({
+      id: String(n),
+      title: title as string,
+      quantityNeeded: needed as number,
+      quantityDone: done as number,
+      unit: "",
+      done: needed === done,
+      pledged: pledged as number,
+    })),
+    supporterList: ["Noor_K", "Kai_Stone", "SunnyDay"].map((nick) => ({
+      userId: nick,
+      name: nick,
+      nick,
+      needTitle: nick === "SunnyDay" ? "Рельсы" : null,
+      quantity: nick === "SunnyDay" ? 128 : null,
+      note: "",
+      mine: false,
+    })),
+    maxSupporters: null,
+    cancelReason: null,
+    routeMarkerId: "1",
+    routeDone: 60,
+    isAuthor: false,
+    canManage: false,
+    mySupport: null,
+    ...over,
+  },
+  work: {
+    stages: [
+      ["Порт", "Станция и причал. Noor_K, 20 декабря", "done"],
+      ["Спавн", "Рельсы дошли 27 декабря", "done"],
+      ["Рыночная площадь", "Сбор в субботу, 2 января", "now"],
+      ["Восточная станция", "Платформа готова, ждёт рельсы", "todo"],
+    ].map(([title, note, status], n) => ({
+      id: String(n),
+      title,
+      note,
+      status: status as StageStatus,
+      place: null,
+      markerId: null,
+    })),
+    updates: [
+      {
+        id: "1",
+        body: "Мост через реку готов, рельсы дошли до спавна.",
+        createdAt: inDays(-1),
+      },
+      {
+        id: "2",
+        body: "Noor_K закончила западную станцию.",
+        createdAt: inDays(-8),
+      },
+    ],
+    waiting: over.isAuthor
+      ? [
+          {
+            id: "1",
+            needId: "0",
+            need: "Рельсы",
+            unit: "",
+            name: "SunnyDay",
+            quantity: 64,
+            note: "В сундуке у западной станции",
+            mine: false,
+          },
+        ]
+      : [],
+    brought: { alex: "Рельсы 512", Noor_K: "Каменные плиты 1 400" },
+    route: {
+      place: {
+        id: "1",
+        name: "Порт — Восток",
+        icon: "minecart",
+        dim: "overworld",
+        x: 0,
+        z: 0,
+      },
+      geometry: [
+        [
+          [-380, -40],
+          [-240, -20],
+          [-60, 40],
+          [180, 60],
+          [420, 130],
+        ],
+      ],
+      done: 60,
+    },
+    routeMarkerId: "1",
+    meeting: {
+      id: "1",
+      title: "Сбор на рыночной площади",
+      startsAt: inDays(5),
+    },
+    canMeet: true,
+  },
+  viewer: { signedIn: true, canPublish: true },
+  back: "/social/projects",
+});
+
 export const platformScreens: Record<string, () => React.ReactNode> = {
   profile: () => <ProfileView profile={open()} works={works} shots={[]} />,
   "profile-closed": () => (
@@ -160,6 +290,10 @@ export const platformScreens: Record<string, () => React.ReactNode> = {
       {...build()}
       build={{ ...build().build, invited: true, place: null, liked: false }}
     />
+  ),
+  project: () => <ProjectView {...project()} />,
+  "project-owner": () => (
+    <ProjectView {...project({ isAuthor: true, canManage: true })} />
   ),
   privacy: () => (
     <>

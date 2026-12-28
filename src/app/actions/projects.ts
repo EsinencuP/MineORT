@@ -11,6 +11,16 @@ import {
   updateNeed,
   updateProject,
 } from "@/lib/projects/store";
+import {
+  addUpdate,
+  contribute,
+  decideContribution,
+  raiseStage,
+  removeStage,
+  removeUpdate,
+  saveStage,
+  setRoute,
+} from "@/lib/projects/work";
 import { run, str } from "./run";
 
 const int = (v: FormDataEntryValue | null) => {
@@ -125,6 +135,78 @@ export async function joinSupportAction(formData: FormData) {
   );
 }
 
+export async function contributeAction(formData: FormData) {
+  const id = str(formData.get("project_id"));
+  return run(formData, `/social/projects/${id}`, "contributed", (viewer) =>
+    contribute(viewer, id, {
+      needId: str(formData.get("need_id")),
+      quantity: int(formData.get("quantity")),
+      note: str(formData.get("note")),
+    }),
+  );
+}
+
+export async function decideContributionAction(formData: FormData) {
+  const accept = formData.get("answer") === "yes";
+  return run(
+    formData,
+    `/social/projects/${str(formData.get("project_id"))}`,
+    accept ? "confirmed" : "declined",
+    (viewer) =>
+      decideContribution(
+        viewer,
+        str(formData.get("contribution_id")),
+        accept,
+        int(formData.get("quantity")),
+      ),
+  );
+}
+
+export async function addProjectUpdateAction(formData: FormData) {
+  const id = str(formData.get("project_id"));
+  return run(formData, `/social/projects/${id}`, "news_added", (viewer) =>
+    addUpdate(viewer, id, str(formData.get("body"))),
+  );
+}
+
+export async function removeProjectUpdateAction(formData: FormData) {
+  const id = str(formData.get("project_id"));
+  return run(formData, `/social/projects/${id}`, "news_removed", (viewer) =>
+    removeUpdate(viewer, id, str(formData.get("update_id"))),
+  );
+}
+
+/** One form per stage: the pressed button says what to do with it. */
+export async function stageAction(formData: FormData) {
+  const id = str(formData.get("project_id"));
+  const stage = str(formData.get("stage_id"));
+  const mode = str(formData.get("mode"));
+  return run(formData, `/social/projects/${id}/edit`, "stages", (viewer) =>
+    mode === "remove"
+      ? removeStage(viewer, id, stage)
+      : mode === "raise"
+        ? raiseStage(viewer, id, stage)
+        : saveStage(viewer, id, stage, {
+            title: str(formData.get("title")),
+            note: str(formData.get("note")),
+            status: str(formData.get("status")),
+            markerId: str(formData.get("marker_id")),
+          }),
+  );
+}
+
+export async function setRouteAction(formData: FormData) {
+  const id = str(formData.get("project_id"));
+  return run(formData, `/social/projects/${id}/edit`, "route", (viewer) =>
+    setRoute(
+      viewer,
+      id,
+      str(formData.get("marker_id")),
+      int(formData.get("done")) ?? 0,
+    ),
+  );
+}
+
 export async function leaveSupportAction(formData: FormData) {
   const id = str(formData.get("project_id"));
   return run(formData, `/social/projects/${id}`, "left", (viewer) =>
@@ -138,7 +220,7 @@ export async function removeSupporterAction(formData: FormData) {
     formData,
     `/social/projects/${id}`,
     "supporter_removed",
-    (viewer) => removeSupporter(viewer, id, str(formData.get("nick"))),
+    (viewer) => removeSupporter(viewer, id, str(formData.get("user_id"))),
   );
 }
 

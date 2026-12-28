@@ -144,11 +144,13 @@ test("a member creates a project with needs, a place and coordinates", async ({
       .locator("[data-need-id]", { hasText: "Дизайнер ограждений" })
       .getByText("Нужно", { exact: true }),
   ).toBeVisible();
-  // the author does not sign up for their own project
-  await expect(bob.getByText("Вы автор проекта")).toBeVisible();
+  // the author takes part already and gets the settings instead
   await expect(
-    bob.getByRole("button", { name: "Записаться в поддержку" }),
-  ).toHaveCount(0);
+    bob.getByRole("link", { name: "Настроить проект" }),
+  ).toBeVisible();
+  await expect(bob.getByRole("button", { name: "Присоединиться" })).toHaveCount(
+    0,
+  );
 });
 
 test("a guest and a player without admission read the project but cannot sign up", async ({
@@ -162,20 +164,19 @@ test("a guest and a player without admission read the project but cannot sign up
   await guest.getByRole("link", { name: new RegExp(TITLE) }).click();
   await expect(guest.getByRole("heading", { name: TITLE })).toBeVisible();
   await expect(
-    guest.getByText("Список помощников виден вошедшим игрокам."),
+    guest.getByRole("link", { name: "Войти и присоединиться" }),
   ).toBeVisible();
   await expect(
-    guest.getByRole("link", { name: "Войти через Telegram" }),
-  ).toBeVisible();
-  await expect(
-    guest.getByRole("button", { name: "Записаться в поддержку" }),
+    guest.getByRole("button", { name: "Присоединиться" }),
   ).toHaveCount(0);
-  await expect(guest.getByText("Управление")).toHaveCount(0);
+  await expect(
+    guest.getByRole("link", { name: "Настроить проект" }),
+  ).toHaveCount(0);
 
   const dave = await asUser(browser, "dave");
   await dave.goto(`/social/projects/${await projectId()}`);
   await expect(
-    dave.getByText("Записаться могут участники сервера."),
+    dave.getByText("Присоединиться могут участники сервера."),
   ).toBeVisible();
   await expect(dave.getByRole("link", { name: "Создать проект" })).toHaveCount(
     0,
@@ -186,139 +187,143 @@ test("a guest and a player without admission read the project but cannot sign up
   ).toBeVisible();
 });
 
-test("a member signs up for support with a pledge, changes it and leaves", async ({
+test("a member joins, promises a share, leaves and brings something that waits for the organiser", async ({
   browser,
 }) => {
   const id = await projectId();
   const carol = await asUser(browser, "carol");
-  await carol.goto(`/social/projects/${id}`);
-  await carol.getByLabel("Чем помогу").selectOption({ label: "Железо" });
-  await carol.getByLabel("Сколько принесу").fill("64");
-  await carol.getByLabel(/Заметка автору/).fill("Принесу в субботу");
-  await carol.getByRole("button", { name: "Записаться в поддержку" }).click();
-  await expect(carol.getByText("Вы записаны в поддержку.")).toBeVisible();
-  await expect(carol.getByText("Вы в поддержке")).toBeVisible();
-  await expect(
-    carol.getByText(/Железо · 64 · Принесу в субботу/),
-  ).toBeVisible();
+  const open = () => carol.goto(`/social/projects/${id}`);
+  const mySupport = () => carol.getByText("Моё участие").click();
+  await open();
+  await carol.getByRole("button", { name: "Присоединиться" }).click();
+  await expect(carol.getByText("Вы участвуете в проекте.")).toBeVisible();
   await expect(carol.getByText("это вы")).toBeVisible();
-  await expect(carol.getByText(/Обещано помощниками: 64 шт\./)).toBeVisible();
 
-  // a second sign-up updates the same row
+  await mySupport();
+  await carol.getByLabel("Чем помогу").selectOption({ label: "Железо" });
   await carol.getByLabel("Сколько принесу").fill("100");
-  await carol.getByRole("button", { name: "Обновить запись" }).click();
-  await expect(carol.getByText(/Железо · 100/)).toBeVisible();
+  await carol.getByLabel("Заметка организатору").fill("Принесу в субботу");
+  await carol.getByRole("button", { name: "Сохранить" }).click();
+  await expect(
+    carol.getByText(/Железо · 100 · Принесу в субботу/),
+  ).toBeVisible();
+  await expect(
+    carol.getByText(/Обещано помощниками: Железо 100 шт\./),
+  ).toBeVisible();
   const { count } = await db
     .from("project_supporters")
     .select("user_id", { count: "exact", head: true })
     .eq("project_id", id);
   expect(count).toBe(1);
-
-  // a supporter sees no management controls
-  await expect(carol.getByRole("heading", { name: "Управление" })).toHaveCount(
-    0,
-  );
+  // a participant sees no management controls and cannot open the settings
+  expect(
+    (await carol.request.get(`/social/projects/${id}/edit`)).status(),
+  ).toBe(404);
 
   // the cabinet lists the project with the role
   await carol.goto("/dashboard");
   await expect(carol.getByRole("link", { name: TITLE })).toBeVisible();
   await expect(carol.getByText("Поддерживаю")).toBeVisible();
 
-  await carol.goto(`/social/projects/${id}`);
-  await carol.getByRole("button", { name: "Выйти из поддержки" }).click();
-  await expect(carol.getByText("Вы вышли из поддержки проекта.")).toBeVisible();
-  await expect(carol.getByText("Пока никто не записался.")).toBeVisible();
-  // and signs up again for the later steps
-  await carol.getByRole("button", { name: "Записаться в поддержку" }).click();
-  await expect(carol.getByText("Вы записаны в поддержку.")).toBeVisible();
+  await open();
+  await mySupport();
+  await carol.getByRole("button", { name: "Выйти из проекта" }).click();
+  await expect(carol.getByText("Вы вышли из проекта.")).toBeVisible();
+
+  // bringing something joins again; nothing counts before the organiser confirms
+  await carol.getByText("Отметить свой вклад").click();
+  await carol
+    .getByLabel("Что вы принесли или сделали")
+    .selectOption({ label: "Железо" });
+  await carol.getByLabel("Сколько", { exact: true }).fill("90");
+  await carol.getByRole("button", { name: "Отправить организатору" }).click();
+  await expect(carol.getByText("Ваш вклад ждёт подтверждения")).toBeVisible();
+  await expect(carol.getByText("0 из 192 шт.")).toBeVisible();
 });
 
-test("the author sees supporters, records progress and removes a supporter; progress is weighted by quantity", async ({
-  browser,
-}) => {
-  const bob = await asUser(browser, "bob");
-  await bob.goto(`/social/projects/${await projectId()}`);
-  await expect(bob.getByText(/Carol_/)).toBeVisible();
-
-  const iron = bob.locator("[data-need-id]", { hasText: "Железо" });
-  await iron.getByLabel("Сделано").fill("96");
-  await iron.getByRole("button", { name: "Сохранить" }).click();
-  await expect(bob.getByText("Прогресс сохранён.")).toBeVisible();
-  await expect(
-    bob
-      .locator("[data-need-id]", { hasText: "Железо" })
-      .getByText("96 из 192 шт."),
-  ).toBeVisible();
-  // 96 of 192 + a yes/no need = 96/193 -> 50 %
-  await expect(
-    bob.getByRole("progressbar", { name: "Готовность проекта" }),
-  ).toHaveAttribute("aria-valuenow", "50");
-
-  await bob
-    .locator("[data-need-id]", { hasText: "Дизайнер ограждений" })
-    .getByRole("button", { name: "Отметить сделанным" })
-    .click();
-  await expect(bob.getByText("Прогресс сохранён.")).toBeVisible();
-  await expect(
-    bob.getByRole("progressbar", { name: "Готовность проекта" }),
-  ).toHaveAttribute("aria-valuenow", "50"); // 97 / 193
-
-  await bob
-    .locator("[data-need-id]", { hasText: "Железо" })
-    .getByLabel("Сделано")
-    .fill("192");
-  await bob
-    .locator("[data-need-id]", { hasText: "Железо" })
-    .getByRole("button", { name: "Сохранить" })
-    .click();
-  await expect(
-    bob.getByRole("progressbar", { name: "Готовность проекта" }),
-  ).toHaveAttribute("aria-valuenow", "100");
-  await expect(
-    bob.locator("[data-need-id]", { hasText: "Железо" }).getByText(/Закрыто$/),
-  ).toBeVisible();
-
-  // a new need and its removal
-  await bob.locator("#nn-title").fill("Факелы");
-  await bob.locator("#nn-qty").fill("64");
-  await bob.getByRole("button", { name: "Добавить", exact: true }).click();
-  await expect(bob.getByText("Потребность добавлена.")).toBeVisible();
-  await bob
-    .locator("[data-need-id]", { hasText: "Факелы" })
-    .getByRole("button", { name: "Удалить" })
-    .click();
-  await expect(bob.getByText("Потребность удалена.")).toBeVisible();
-
-  await bob
-    .locator("li", { hasText: /Carol_/ })
-    .getByRole("button", { name: "Убрать" })
-    .click();
-  await expect(bob.getByText("Помощник убран из списка.")).toBeVisible();
-  await expect(bob.getByText("Пока никто не записался.")).toBeVisible();
-});
-
-test("the author changes the status; a finished project takes no more supporters", async ({
+test("the organiser confirms a share, tells the news, keeps stages and needs; progress is weighted by quantity", async ({
   browser,
 }) => {
   const id = await projectId();
   const bob = await asUser(browser, "bob");
   await bob.goto(`/social/projects/${id}`);
-  await bob.getByRole("button", { name: "В работе" }).click();
-  await expect(bob.getByText("Статус изменён.")).toBeVisible();
+  await bob.getByLabel(/^Сколько принято: Железо/).fill("96");
+  await bob.getByRole("button", { name: "Подтвердить" }).click();
+  await expect(bob.getByText("Вклад подтверждён.")).toBeVisible();
+  await expect(bob.getByText("96 из 192 шт.")).toBeVisible();
+  await expect(bob.getByText("Железо 96 шт.")).toBeVisible();
+
+  await bob.getByText("Рассказать новость").click();
+  await bob.getByLabel("Что сделали").fill("Опоры моста готовы.");
+  await bob.getByRole("button", { name: "Опубликовать" }).click();
+  await expect(bob.getByText("Опоры моста готовы.")).toBeVisible();
+
+  const settings = `/social/projects/${id}/edit`;
+  const need = (title: string) =>
+    bob.locator("[data-need-edit]", { hasText: title });
+  await bob.goto(settings);
+  await need("Дизайнер ограждений")
+    .getByRole("button", { name: "Отметить сделанным" })
+    .click();
+  await expect(bob.getByText("Прогресс сохранён.")).toBeVisible();
+  // 96 of 192 and a yes/no need: 97 / 193
+  const progress = async (value: string) => {
+    await bob.goto("/social/projects?mine=1");
+    await expect(
+      bob.getByRole("progressbar", { name: `Готовность ${TITLE}` }),
+    ).toHaveAttribute("aria-valuenow", value);
+    await bob.goto(settings);
+  };
+  await progress("50");
+  await need("Железо")
+    .getByLabel(/^Собрано из/)
+    .fill("192");
+  await need("Железо").getByRole("button", { name: "Сохранить" }).click();
+  await expect(need("Железо").getByText("закрыто")).toBeVisible();
+  await progress("100");
+
+  // a new need and its removal
+  await bob.getByLabel("Новая потребность").fill("Факелы");
+  await bob.getByLabel("Сколько", { exact: true }).fill("64");
+  await bob.getByRole("button", { name: "Добавить", exact: true }).click();
+  await expect(bob.getByText("Потребность добавлена.")).toBeVisible();
+  await need("Факелы").getByRole("button", { name: "Удалить" }).click();
+  await expect(bob.getByText("Потребность удалена.")).toBeVisible();
+
+  await bob.getByLabel("Этап").last().fill("Опоры");
+  await bob.getByLabel("Состояние").last().selectOption({ label: "Готово" });
+  await bob.getByRole("button", { name: "Добавить этап" }).click();
+  await expect(bob.getByText("Этапы сохранены.")).toBeVisible();
+
+  await bob.goto(`/social/projects/${id}`);
+  await expect(bob.getByRole("heading", { name: "Этапы" })).toBeVisible();
+  await bob.getByRole("button", { name: /^Убрать Carol_/ }).click();
+  await expect(bob.getByText("Участник убран из проекта.")).toBeVisible();
   await expect(
-    bob.getByText("В работе", { exact: false }).first(),
+    bob.getByRole("heading", { name: "Участники, 1" }),
   ).toBeVisible();
-  await bob.getByRole("button", { name: "Готово", exact: true }).click();
-  await expect(bob.getByText("Статус изменён.")).toBeVisible();
+});
+
+test("the author changes the status; a finished project takes no more participants", async ({
+  browser,
+}) => {
+  const id = await projectId();
+  const bob = await asUser(browser, "bob");
+  await bob.goto(`/social/projects/${id}/edit`);
+  for (const status of ["В работе", "Готово"]) {
+    const button = bob.getByRole("button", { name: status, exact: true });
+    await button.click();
+    await expect(button).toBeDisabled();
+  }
 
   const carol = await asUser(browser, "carol");
   await carol.goto(`/social/projects/${id}`);
+  await expect(carol.getByText("Готово", { exact: true })).toBeVisible();
   await expect(
-    carol.getByText("Проект завершён: запись в поддержку закрыта."),
-  ).toBeVisible();
+    carol.getByRole("button", { name: "Присоединиться" }),
+  ).toHaveCount(0);
   // back to recruiting for the moderation step
   await bob.getByRole("button", { name: "Нужна помощь" }).click();
-  await expect(bob.getByText("Статус изменён.")).toBeVisible();
   await expect
     .poll(async () => {
       const { data: row } = await db
@@ -342,7 +347,7 @@ test("a moderator closes a project with a reason; it disappears for others; the 
     alice.getByText("Укажите причину (не короче 3 символов)."),
   ).toBeVisible();
   await alice.goto(`/social/projects/${id}`);
-  await alice.locator("#mod-reason").fill("Нарушает правила сервера");
+  await alice.getByLabel("Причина закрытия").fill("Нарушает правила сервера");
   await alice.getByRole("button", { name: "Закрыть проект" }).click();
   await expect(alice.getByText("Проект закрыт.")).toBeVisible();
 

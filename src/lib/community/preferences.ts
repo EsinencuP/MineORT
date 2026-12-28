@@ -20,6 +20,8 @@ export const NOTIFICATION_TYPES = {
   post_reactions: ["social", "Реакции"],
   build_invited: ["social", "Приглашение в соавторы"],
   raid_contribution: ["guilds", "Подтверждение вклада"],
+  project_contribution: ["guilds", "Вклад в ваш проект"],
+  project_news: ["guilds", "Новости проекта"],
   achievement: ["progress", "Достижение"],
 } as const satisfies Record<string, readonly [Category, string]>;
 

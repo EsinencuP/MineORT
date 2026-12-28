@@ -56,6 +56,13 @@ alter table public.moderation_reports drop constraint moderation_reports_target_
 alter table public.posts drop constraint posts_linked_type_check,
   add constraint posts_linked_type_check check (linked_type in ('marker', 'event', 'project', 'guild', 'collection', 'build'));
 
+-- What a player may tie their build or project to: their own marker or a public one.
+create function public.marker_usable(p_user uuid, p_marker uuid)
+returns boolean language sql stable set search_path = '' as $$
+  select exists (select 1 from public.map_markers m where m.id = p_marker and m.deleted_at is null
+    and (m.author_id = p_user or (m.visibility = 'public' and m.moderation_status = 'approved')))
+$$;
+
 -- Creates (p_build is null) or changes a build. Pictures are added in the same transaction, so a build
 -- never appears without the pictures its author sent.
 create function public.build_save(p_actor uuid, p_build uuid, p_title text, p_description text, p_category text,
@@ -72,9 +79,7 @@ begin
     select * into b from public.builds where id = p_build and author_id = p_actor and deleted_at is null for update;
     if not found then raise exception 'build_not_found'; end if;
   end if;
-  if p_marker is not null and p_marker is distinct from b.marker_id and not exists (
-    select 1 from public.map_markers m where m.id = p_marker and m.deleted_at is null
-      and (m.author_id = p_actor or (m.visibility = 'public' and m.moderation_status = 'approved')))
+  if p_marker is not null and p_marker is distinct from b.marker_id and not public.marker_usable(p_actor, p_marker)
     then raise exception 'build_marker_invalid'; end if;
   if p_project is not null and p_project is distinct from b.project_id and not exists (
     select 1 from public.projects p where p.id = p_project and p.status <> 'cancelled' and (p.author_id = p_actor
@@ -285,7 +290,7 @@ begin
   return done;
 end $$;
 
-revoke execute on function public.build_save(uuid, uuid, text, text, text, uuid, uuid, uuid[]),
+revoke execute on function public.marker_usable(uuid, uuid), public.build_save(uuid, uuid, text, text, text, uuid, uuid, uuid[]),
   public.build_invite(uuid, uuid, uuid), public.build_like(uuid, uuid) from public, anon, authenticated;
-grant execute on function public.build_save(uuid, uuid, text, text, text, uuid, uuid, uuid[]),
+grant execute on function public.marker_usable(uuid, uuid), public.build_save(uuid, uuid, text, text, text, uuid, uuid, uuid[]),
   public.build_invite(uuid, uuid, uuid), public.build_like(uuid, uuid) to service_role;

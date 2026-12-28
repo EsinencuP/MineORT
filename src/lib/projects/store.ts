@@ -2,9 +2,9 @@ import "server-only";
 import { likeTerm } from "@/lib/admin/players";
 import { DIM_NAMES, type Dim } from "@/lib/map/dims";
 import { writeAudit } from "@/lib/audit";
-import { userIdByNick } from "@/lib/guilds/store";
 import { db } from "@/lib/supabase-admin";
 import { SocialError } from "@/lib/social/errors";
+import { authorsOf } from "@/lib/social/authors";
 import type { Viewer } from "@/lib/social/viewer";
 
 export const PAGE_SIZE = 12;
@@ -48,11 +48,14 @@ export type ProjectCardData = {
   supporters: number;
   authorId: string;
   authorName: string;
+  authorNick: string | null;
   createdAt: string;
 };
 
 export type Supporter = {
-  nick: string;
+  userId: string;
+  name: string;
+  nick: string | null;
   needTitle: string | null;
   quantity: number | null;
   note: string;
@@ -64,6 +67,9 @@ export type ProjectDetail = ProjectCardData & {
   supporterList: Supporter[] | null; // null for guests
   maxSupporters: number | null;
   cancelReason: string | null;
+  routeMarkerId: string | null;
+  /** Percent of the route that already works. */
+  routeDone: number;
   isAuthor: boolean;
   canManage: boolean;
   mySupport: {
@@ -121,28 +127,6 @@ export function progressOf(
   return total === 0 ? 0 : Math.round((achieved / total) * 100);
 }
 
-async function names(ids: string[]) {
-  const map = new Map<string, string>();
-  if (ids.length === 0) return map;
-  const [{ data: users }, { data: nicks }] = await Promise.all([
-    db().from("users").select("id, display_name").in("id", ids),
-    db()
-      .from("minecraft_identities")
-      .select("user_id, nickname")
-      .in("user_id", ids)
-      .in("binding_status", ["reserved", "confirmed"]),
-  ]);
-  const nickOf = new Map(
-    (nicks ?? []).map((n) => [n.user_id, n.nickname as string]),
-  );
-  for (const u of users ?? [])
-    map.set(
-      u.id as string,
-      nickOf.get(u.id) ?? (u.display_name as string | null) ?? "Игрок",
-    );
-  return map;
-}
-
 type Row = Record<string, unknown>;
 
 function toNeed(r: Row, pledged: Map<string, number>): Need {
@@ -167,7 +151,7 @@ async function hydrate(rows: Row[]): Promise<ProjectCardData[]> {
       .in("project_id", ids)
       .order("position"),
     db().from("project_supporters").select("project_id").in("project_id", ids),
-    names([...new Set(rows.map((r) => r.author_id as string))]),
+    authorsOf([...new Set(rows.map((r) => r.author_id as string))]),
   ]);
   return rows.map((r) => {
     const mine = (needs ?? [])
@@ -193,7 +177,8 @@ async function hydrate(rows: Row[]): Promise<ProjectCardData[]> {
       openNeeds: open.length,
       supporters: (sup ?? []).filter((s) => s.project_id === r.id).length,
       authorId: r.author_id as string,
-      authorName: authors.get(r.author_id as string) ?? "Игрок",
+      authorName: authors.get(r.author_id as string)?.name ?? "Игрок",
+      authorNick: authors.get(r.author_id as string)?.nick ?? null,
       createdAt: r.created_at as string,
     };
   });
@@ -391,7 +376,9 @@ export async function getProject(
           ((s.quantity as number | null) ?? 0),
       );
   const needs = (needRows ?? []).map((n) => toNeed(n, pledged));
-  const nick = await names((supRows ?? []).map((s) => s.user_id as string));
+  const people = await authorsOf(
+    (supRows ?? []).map((s) => s.user_id as string),
+  );
   const [card] = await hydrate([row]);
   const mine = (supRows ?? []).find((s) => s.user_id === viewer.userId);
   return {
@@ -402,7 +389,9 @@ export async function getProject(
       viewer.cls === "guest"
         ? null
         : (supRows ?? []).map((s) => ({
-            nick: nick.get(s.user_id as string) ?? "Игрок",
+            userId: s.user_id as string,
+            name: people.get(s.user_id as string)?.name ?? "Игрок",
+            nick: people.get(s.user_id as string)?.nick ?? null,
             needTitle: needs.find((n) => n.id === s.need_id)?.title ?? null,
             quantity: (s.quantity as number | null) ?? null,
             note: s.note as string,
@@ -410,6 +399,8 @@ export async function getProject(
           })),
     maxSupporters: (row.max_supporters as number | null) ?? null,
     cancelReason: (row.cancel_reason as string | null) ?? null,
+    routeMarkerId: (row.route_marker_id as string | null) ?? null,
+    routeDone: (row.route_done as number | null) ?? 0,
     isAuthor,
     canManage: isAuthor && row.status !== "cancelled",
     mySupport: mine
@@ -626,16 +617,14 @@ export async function removeNeed(viewer: Viewer, needId: string) {
 export async function removeSupporter(
   viewer: Viewer,
   projectId: string,
-  nick: string,
+  userId: string,
 ) {
   await ownProject(viewer, projectId);
-  const uid = await userIdByNick(nick);
-  if (!uid) throw new SocialError("project_not_found");
   await db()
     .from("project_supporters")
     .delete()
     .eq("project_id", projectId)
-    .eq("user_id", uid);
+    .eq("user_id", userId);
 }
 
 /* ---------------- support ---------------- */

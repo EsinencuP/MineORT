@@ -21,6 +21,7 @@ import {
   getComment,
   type ThreadType,
 } from "./discussions";
+import { getProject } from "@/lib/projects/store";
 import { buildsEnabled, getBuild } from "@/lib/social/builds";
 import { getFeedPost } from "@/lib/social/store";
 import { smsEnabled, smsMessage } from "./sms";
@@ -38,6 +39,8 @@ export const notificationLabels: Record<string, string> = {
   sms: "Личное сообщение",
   achievement: "Получено достижение",
   raid_contribution: "Вклад в стройку подтверждён",
+  project_contribution: "Участник отметил вклад в ваш проект",
+  project_news: "Новость проекта",
 };
 
 export type Notification = {
@@ -171,6 +174,16 @@ export async function notificationTarget(
       href: `/social/builds/${build.id}`,
       deadline: null,
       scope: `build:${build.id}`,
+    };
+  }
+  if (notification.target_type === "project" && isEnabled("ff_p1a")) {
+    const project = await getProject(viewer, notification.target_id);
+    if (!project) return null;
+    return {
+      title: project.title,
+      href: `/social/projects/${project.id}`,
+      deadline: null,
+      scope: `project:${project.id}`,
     };
   }
   if (

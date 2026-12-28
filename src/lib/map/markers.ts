@@ -38,6 +38,8 @@ const COLUMNS = "*";
 export type MarkerDto = {
   boundary?: Vertex[] | null;
   geometry?: TrailPoint[][];
+  /** Percent of the route that already works, for the route of a project. */
+  done?: number;
   bookmarked?: boolean;
   id: string;
   kind: MarkerRow["kind"];
@@ -72,6 +74,26 @@ export async function getMarkerViewer(): Promise<MarkerViewer> {
   };
 }
 
+/** How much of these routes is ready, for the routes that belong to a project. */
+async function routesDone(ids: string[]) {
+  const done = new Map<string, number>();
+  if (!ids.length || !isEnabled("ff_p1a")) return done;
+  const { data, error } = await db()
+    .from("projects")
+    .select("route_marker_id, route_done")
+    .not("route_marker_id", "is", null)
+    .gt("route_done", 0)
+    .neq("status", "cancelled")
+    .limit(1000);
+  // the map stays usable without it
+  if (error) console.error("project routes:", error.message);
+  const wanted = new Set(ids);
+  for (const row of data ?? [])
+    if (wanted.has(row.route_marker_id))
+      done.set(row.route_marker_id, row.route_done);
+  return done;
+}
+
 async function toDtos(
   v: MarkerViewer,
   rows: MarkerRow[],
@@ -79,8 +101,9 @@ async function toDtos(
   const bookmarkEnabled = Boolean(
     v.userId && (v.member || v.moderator) && isEnabled("ff_social_comments"),
   );
-  const [authors, bookmarks] = await Promise.all([
+  const [authors, done, bookmarks] = await Promise.all([
     authorsOf([...new Set(rows.map((r) => r.author_id))]),
+    routesDone(rows.filter((r) => r.geometry).map((r) => r.id)),
     bookmarkEnabled
       ? db()
           .from("community_bookmarks")
@@ -102,6 +125,7 @@ async function toDtos(
     z: m.z,
     ...(m.boundary ? { boundary: m.boundary } : {}),
     ...(m.geometry ? { geometry: m.geometry } : {}),
+    ...(done.has(m.id) ? { done: done.get(m.id) } : {}),
     ...(bookmarkEnabled && saved ? { bookmarked: saved.has(m.id) } : {}),
     ...(v.staff ? { y: m.y } : {}),
     name: m.name,

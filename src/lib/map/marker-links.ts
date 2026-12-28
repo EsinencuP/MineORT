@@ -1,5 +1,7 @@
 import "server-only";
 import { isEnabled } from "@/lib/flags";
+import { STATUS_LABEL } from "@/lib/projects/store";
+import { projectsAtMarker, type StageStatus } from "@/lib/projects/work";
 import { buildsAtMarker, buildsEnabled } from "@/lib/social/builds";
 import { getViewer } from "@/lib/social/viewer";
 import { db } from "@/lib/supabase-admin";
@@ -13,6 +15,13 @@ export type MarkerLinks = {
     title: string;
     authors: string[];
     image: string | null;
+  }[];
+  projects: {
+    id: string;
+    title: string;
+    status: string;
+    stages: { title: string; note: string; status: StageStatus }[];
+    needs: { title: string; amount: string }[];
   }[];
   events: { id: string; title: string; startsAt: string }[];
   /** The marker is the viewer's own, so they may tell about what they built here. */
@@ -44,8 +53,9 @@ export async function markerLinks(
 ): Promise<MarkerLinks> {
   const marker = await getVisibleMarkerRow(v, id);
   if (!marker) throw new MarkerError("marker_not_found");
-  const [builds, events] = await Promise.all([
+  const [builds, projects, events] = await Promise.all([
     buildsEnabled() ? buildsAtMarker(id) : [],
+    isEnabled("ff_p1a") ? projectsAtMarker(id) : [],
     eventsAt(id),
   ]);
   return {
@@ -55,6 +65,7 @@ export async function markerLinks(
       authors,
       image,
     })),
+    projects: projects.map((p) => ({ ...p, status: STATUS_LABEL[p.status] })),
     events,
     canAddBuild: buildsEnabled() && v.member && v.userId === marker.author_id,
   };

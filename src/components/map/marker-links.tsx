@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import type { MarkerLinks as Links } from "@/lib/map/marker-links";
 import { shortDate } from "@/lib/site/dates";
 
@@ -59,6 +59,8 @@ function Line({
   );
 }
 
+const MARK = { done: "✓", now: "›", todo: "·" } as const;
+
 /** What the site has about the place of this marker, in the paper of the map. */
 export function MarkerLinks({ id }: { id: string }) {
   const [links, setLinks] = useState<Links | null>(null);
@@ -90,6 +92,56 @@ export function MarkerLinks({ id }: { id: string }) {
           ))}
         </Section>
       )}
+      {links.projects.map((p) => (
+        <Section key={p.id} title="Проект">
+          <Line
+            href={`/social/projects/${p.id}${back}`}
+            title={p.title}
+            note={p.status}
+          />
+          {p.stages.length > 0 && (
+            <ol style={{ marginTop: "calc(var(--g) * 3)" }}>
+              {p.stages.map((s, n) => (
+                <li
+                  key={n}
+                  style={{
+                    color: s.status === "todo" ? "var(--ink-soft)" : "",
+                  }}
+                >
+                  {MARK[s.status]} {s.title}
+                  {s.note && (
+                    <span
+                      className="block"
+                      style={{ color: "var(--ink-soft)" }}
+                    >
+                      {s.note}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          )}
+          {p.needs.length > 0 && (
+            <dl
+              className="grid grid-cols-[1fr_auto]"
+              style={{
+                marginTop: "calc(var(--g) * 3)",
+                columnGap: "calc(var(--g) * 4)",
+              }}
+            >
+              <dt className="col-span-2" style={{ color: "var(--ink-soft)" }}>
+                Не хватает
+              </dt>
+              {p.needs.map((need, n) => (
+                <Fragment key={n}>
+                  <dt className="break-words">{need.title}</dt>
+                  <dd>{need.amount}</dd>
+                </Fragment>
+              ))}
+            </dl>
+          )}
+        </Section>
+      ))}
       {links.events.length > 0 && (
         <Section title="Скоро здесь">
           {links.events.map((e) => (

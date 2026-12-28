@@ -11,6 +11,7 @@ import type { TrailPoint } from "@/lib/map/trail-geometry";
 export type MapMarker = {
   boundary?: Vertex[] | null;
   geometry?: TrailPoint[][];
+  done?: number;
   bookmarked?: boolean;
   id: string;
   kind: MarkerKind;
@@ -89,6 +90,9 @@ export function drawMarkerPath(
   }
   ctx.restore();
 }
+
+/** The part of a project's route that already works, in the red ink of the approved design. */
+export const ROUTE_DONE_INK = "#b4382e";
 
 const images = new Map<string, HTMLImageElement>();
 const tinted = new Map<string, HTMLCanvasElement>();
