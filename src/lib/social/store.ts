@@ -1,14 +1,16 @@
 import "server-only";
 import { writeAudit } from "@/lib/audit";
 import { db } from "@/lib/supabase-admin";
+import { authorsOf } from "./authors";
 import { SocialError } from "./errors";
 import {
   MAX_IMAGES_PER_POST,
+  detachMedia,
   discardUnpublishedMedia,
   ingestUploads,
-  releaseUnusedMedia,
   type MediaRow,
 } from "./media";
+import { removeBuild } from "./builds";
 import { moderateMedia } from "./gallery";
 import { canSeePost, type Viewer } from "./viewer";
 import { discussionsEnabled, threadVisible } from "@/lib/community/discussions";
@@ -42,7 +44,7 @@ export type FeedPost = {
   mine: boolean;
   reactions: Record<Reaction, { count: number; mine: boolean }>;
   linked: {
-    type: "marker" | "event" | "project" | "guild" | "collection";
+    type: "marker" | "event" | "project" | "guild" | "collection" | "build";
     id: string;
   } | null;
   followingAuthor: boolean;
@@ -57,42 +59,6 @@ async function withinLimit(key: string, windowSeconds: number, limit: number) {
   });
   if (error) throw new Error(`hit_rate_limit: ${error.message}`);
   return data === true;
-}
-
-export async function authorsOf(ids: string[]) {
-  const map = new Map<
-    string,
-    { id: string; name: string; nick: string | null }
-  >();
-  if (ids.length === 0) return map;
-  const [{ data: users }, { data: nicks }, { data: tgs }] = await Promise.all([
-    db().from("users").select("id, display_name").in("id", ids),
-    db()
-      .from("minecraft_identities")
-      .select("user_id, nickname")
-      .in("user_id", ids)
-      .in("binding_status", ["reserved", "confirmed"]),
-    db()
-      .from("telegram_identities")
-      .select("user_id, username")
-      .in("user_id", ids),
-  ]);
-  const nickOf = new Map(
-    (nicks ?? []).map((n) => [n.user_id, n.nickname as string]),
-  );
-  const tgOf = new Map(
-    (tgs ?? []).map((t) => [t.user_id, t.username as string | null]),
-  );
-  for (const u of users ?? []) {
-    const nick = nickOf.get(u.id) ?? null;
-    map.set(u.id as string, {
-      id: u.id as string,
-      nick,
-      name:
-        nick ?? (u.display_name as string | null) ?? tgOf.get(u.id) ?? "Игрок",
-    });
-  }
-  return map;
 }
 
 /** Turns raw post rows into cards: authors, images, reaction counts. */
@@ -282,6 +248,8 @@ export async function postLink(
       label: "Открыть событие",
     };
   }
+  if (type === "build")
+    return { href: `/social/builds/${id}`, label: "Открыть постройку" };
   return { href: `/social/projects/${id}`, label: "Помочь стройке" };
 }
 
@@ -496,17 +464,7 @@ export async function deletePost(
     .update({ deleted_at: new Date().toISOString(), pinned: false })
     .eq("id", postId);
   if (error) throw new Error(`post deletion: ${error.message}`);
-  const { data: atts } = await db()
-    .from("media_attachments")
-    .select("media_id")
-    .eq("target_type", "post")
-    .eq("target_id", postId);
-  await db()
-    .from("media_attachments")
-    .delete()
-    .eq("target_type", "post")
-    .eq("target_id", postId);
-  await releaseUnusedMedia((atts ?? []).map((a) => a.media_id as string));
+  await detachMedia("post", postId);
   await writeAudit(viewer.userId, "post.deleted", {
     post_id: postId,
     by: own ? "author" : "moderator",
@@ -633,6 +591,18 @@ export async function listOpenReports() {
         .in("id", markerIds)
     : { data: [] };
   const byMarker = new Map((markers ?? []).map((m) => [m.id as string, m]));
+  const buildIds = reports
+    .filter((r) => r.target_type === "build")
+    .map((r) => r.target_id as string);
+  const { data: builds } = buildIds.length
+    ? await db()
+        .from("builds")
+        .select(
+          "id, author_id, title, description, moderation_status, deleted_at",
+        )
+        .in("id", buildIds)
+    : { data: [] };
+  const byBuild = new Map((builds ?? []).map((b) => [b.id as string, b]));
   const commentIds = reports
     .filter((r) => r.target_type === "comment")
     .map((r) => r.target_id as string);
@@ -683,6 +653,7 @@ export async function listOpenReports() {
       ...(posts ?? []).map((p) => p.author_id as string),
       ...(media ?? []).map((m) => m.uploader_id as string),
       ...(markers ?? []).map((m) => m.author_id as string),
+      ...(builds ?? []).map((b) => b.author_id as string),
       ...comments.data.map((comment) => comment.author_id as string),
       ...messages.data.map((message) => message.sender_id as string),
     ]),
@@ -719,11 +690,13 @@ export async function listOpenReports() {
         author: authorId ? (authors.get(authorId)?.name ?? "Игрок") : "—",
       };
     }
-    if (r.target_type === "marker") {
-      const m = byMarker.get(r.target_id as string);
+    if (r.target_type === "marker" || r.target_type === "build") {
+      const b = byBuild.get(r.target_id as string);
+      const m =
+        byMarker.get(r.target_id as string) ?? (b && { ...b, name: b.title });
       return {
         ...base,
-        kind: "marker" as const,
+        kind: r.target_type as "marker" | "build",
         postId: r.target_id as string,
         mediaId: null as string | null,
         postBody: m
@@ -731,7 +704,7 @@ export async function listOpenReports() {
               .filter(Boolean)
               .join(" — ")
           : "",
-        postKind: "marker",
+        postKind: r.target_type as string,
         postState: !m
           ? "gone"
           : m.deleted_at
@@ -799,7 +772,7 @@ export async function decideReport(
   if (!rep) throw new SocialError("report_not_found");
   if (rep.status !== "open") throw new SocialError("report_closed");
   const targetType = rep.target_type as
-    "post" | "media" | "marker" | "sms" | "comment";
+    "post" | "media" | "marker" | "sms" | "comment" | "build";
   const targetId = rep.target_id as string;
 
   if (targetType === "comment") {
@@ -810,6 +783,12 @@ export async function decideReport(
         .eq("id", targetId);
       if (error) throw new Error(`hide comment: ${error.message}`);
     }
+  } else if (targetType === "build") {
+    if (decision !== "dismiss")
+      await removeBuild(viewer, targetId, decision, reason).catch((e) => {
+        if (!(e instanceof SocialError && e.code === "build_not_found"))
+          throw e;
+      });
   } else if (targetType === "sms") {
     if (decision !== "dismiss") {
       const { error } = await db()

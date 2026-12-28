@@ -1,3 +1,6 @@
+import { BuildView, type BuildViewProps } from "@/components/builds/build-view";
+import { WorkGrid } from "@/components/players/profile-view";
+import { CommentList } from "@/components/social/thread";
 import { ProfileView } from "@/components/players/profile-view";
 import { PrivacyForm } from "@/components/players/privacy-form";
 import { DEFAULT_PRIVACY } from "@/lib/community/privacy";
@@ -77,10 +80,86 @@ const works = [
   image,
 }));
 
+const comment = (n: number, author: string, body: string) => ({
+  id: String(n),
+  author_id: author,
+  author,
+  nick: author,
+  parent_id: null,
+  body,
+  pinned: false,
+  created_at: inDays(-n),
+  target_type: "build" as const,
+  target_id: "1",
+  unread: false,
+});
+
+const build = (): BuildViewProps => ({
+  build: {
+    id: "1",
+    authorId: "demo",
+    title: "Мельница в Медовой долине",
+    description:
+      "Крылья из белой шерсти, внутри склад и жилой этаж. Начинали вдвоём в середине декабря, крышу перекладывали трижды.",
+    category: "farm",
+    image: null,
+    images: [],
+    authors: [
+      { name: "SunnyDay", nick: "SunnyDay" },
+      { name: "Kai_Stone", nick: "Kai_Stone" },
+    ],
+    likes: 18,
+    createdAt: inDays(-4),
+    hidden: false,
+    hiddenReason: null,
+    mine: false,
+    liked: true,
+    bookmarked: false,
+    invited: false,
+    coAuthor: false,
+    waiting: [],
+    project: null,
+    place: {
+      id: "1",
+      name: "Мельница",
+      icon: "house",
+      dim: "overworld",
+      x: 128,
+      z: 64,
+    },
+    markerId: "1",
+  },
+  viewer: { signedIn: true, canAct: true, canModerate: false },
+  bookmarks: true,
+  back: "/social/builds",
+  comments: (
+    <section>
+      <h2 className="text-lg">Комментарии, 2</h2>
+      <CommentList
+        comments={[
+          comment(2, "Noor_K", "Крыша лучше, чем у моего маяка."),
+          comment(1, "demo", "Привезу пшеницу для склада в субботу."),
+        ]}
+        viewer={{ userId: "demo", canPublish: true }}
+        type="build"
+        id="1"
+      />
+    </section>
+  ),
+});
+
 export const platformScreens: Record<string, () => React.ReactNode> = {
   profile: () => <ProfileView profile={open()} works={works} shots={[]} />,
   "profile-closed": () => (
     <ProfileView profile={closed()} works={[]} shots={[]} />
+  ),
+  builds: () => <WorkGrid works={works} />,
+  build: () => <BuildView {...build()} />,
+  "build-invited": () => (
+    <BuildView
+      {...build()}
+      build={{ ...build().build, invited: true, place: null, liked: false }}
+    />
   ),
   privacy: () => (
     <>

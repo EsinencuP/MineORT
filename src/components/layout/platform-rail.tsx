@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/auth/current-user";
 import { railMenu } from "@/lib/menu";
 import { safely } from "@/lib/safe";
 import { getPublicServerInfo } from "@/lib/site/server-status";
-import { authorsOf } from "@/lib/social/store";
+import { authorsOf } from "@/lib/social/authors";
 import { RailLinks } from "./rail-links";
 import { ThemeToggle } from "./theme-toggle";
 

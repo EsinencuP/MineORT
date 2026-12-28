@@ -18,6 +18,7 @@ export const NOTIFICATION_TYPES = {
   sms: ["game", "Личное сообщение"],
   comment_reply: ["social", "Ответ или упоминание"],
   post_reactions: ["social", "Реакции"],
+  build_invited: ["social", "Приглашение в соавторы"],
   raid_contribution: ["guilds", "Подтверждение вклада"],
   achievement: ["progress", "Достижение"],
 } as const satisfies Record<string, readonly [Category, string]>;

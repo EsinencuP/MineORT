@@ -8,7 +8,7 @@ import { playerProgress } from "@/lib/community/progress";
 import { requireFlag } from "@/lib/flags";
 import { getMyGuild } from "@/lib/guilds/store";
 import { safely } from "@/lib/safe";
-import { authorsOf } from "@/lib/social/store";
+import { authorsOf } from "@/lib/social/authors";
 import { getViewer } from "@/lib/social/viewer";
 
 export const metadata = { title: "Кто что видит" };

@@ -10,6 +10,7 @@ import { requireFlag } from "@/lib/flags";
 import { safeBack, withBack } from "@/lib/nav/back";
 import { safely } from "@/lib/safe";
 import { fullDate } from "@/lib/site/dates";
+import { buildsEnabled, buildTile, listBuilds } from "@/lib/social/builds";
 import { listPublicGallery } from "@/lib/social/gallery";
 import { getViewer } from "@/lib/social/viewer";
 
@@ -43,7 +44,14 @@ export default async function PlayerPage({
     !profile.mine &&
     viewer.userId &&
     viewer.cls !== "restricted";
-  const [shots, following] = await Promise.all([
+  const [builds, shots, following] = await Promise.all([
+    buildsEnabled()
+      ? safely(
+          "profile builds",
+          () => listBuilds({ author: profile.nickname }, 6),
+          null,
+        )
+      : null,
     safely(
       "profile gallery",
       () => listPublicGallery({ author: profile.nickname }, 6),
@@ -66,7 +74,9 @@ export default async function PlayerPage({
       <div className="mt-3">
         <ProfileView
           profile={profile}
-          works={[]}
+          works={(builds?.builds ?? []).map((b) =>
+            buildTile(b, profile.nickname),
+          )}
           shots={(shots?.items ?? []).map((g) => ({
             id: g.id,
             href: `/social/gallery/${g.id}`,

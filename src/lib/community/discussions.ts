@@ -2,14 +2,15 @@ import "server-only";
 import { isEnabled } from "@/lib/flags";
 import { EVENT_ID } from "@/lib/social/events";
 import { SocialError } from "@/lib/social/errors";
-import { authorsOf } from "@/lib/social/store";
+import { authorsOf } from "@/lib/social/authors";
 import type { Viewer } from "@/lib/social/viewer";
 import { db } from "@/lib/supabase-admin";
 
 export const discussionsEnabled = () => isEnabled("ff_social_comments");
-export type ThreadType = "post" | "event" | "project" | "guild";
+const THREADS = ["post", "event", "project", "guild", "build"] as const;
+export type ThreadType = (typeof THREADS)[number];
 export const threadType = (raw: string): raw is ThreadType =>
-  ["post", "event", "project", "guild"].includes(raw);
+  THREADS.includes(raw as ThreadType);
 export const threadPath = (type: ThreadType, id: string) =>
   `/social/discussion/${type}/${id}`;
 
@@ -31,7 +32,7 @@ export async function isFollowing(
 
 export async function isBookmarked(
   userId: string,
-  type: "media" | "marker",
+  type: "media" | "marker" | "build",
   targetId: string,
 ) {
   const { data, error } = await db()
@@ -53,6 +54,7 @@ export async function threadVisible(
   if (!EVENT_ID.test(id)) return false;
   if (type === "event" && !isEnabled("ff_p1b_social")) return false;
   if (type === "guild" && !isEnabled("ff_p1b_guilds")) return false;
+  if (type === "build" && !isEnabled("ff_community_builds")) return false;
   const { data, error } = await db().rpc("community_thread_visible", {
     uid: viewer.userId,
     p_type: type,
@@ -113,6 +115,7 @@ export async function getThread(
     comments: rows.map((row) => ({
       ...row,
       author: authors.get(row.author_id)?.name ?? "Игрок",
+      nick: authors.get(row.author_id)?.nick ?? null,
       unread: !read.data || row.created_at > read.data.read_at,
     })),
   };
@@ -176,5 +179,17 @@ export async function addComment(
     if (error.code === "P0001") throw new SocialError(error.message);
     throw new Error(`comment insert: ${error.message}`);
   }
-  return commentPath({ id: data, target_id: id, target_type: type });
+  return data as string;
+}
+
+/** The author takes a comment back; answers to it stay. */
+export async function deleteComment(viewer: Viewer, id: string) {
+  const comment = await getComment(viewer, id);
+  if (!comment || comment.author_id !== viewer.userId)
+    throw new SocialError("comment_not_found");
+  const { error } = await db()
+    .from("community_comments")
+    .update({ hidden_at: new Date().toISOString(), pinned: false })
+    .eq("id", id);
+  if (error) throw new Error(`comment delete: ${error.message}`);
 }

@@ -74,7 +74,7 @@ export function BookmarkControl({
   saved,
   back,
 }: {
-  type: "media" | "marker" | "post";
+  type: "media" | "marker" | "post" | "build";
   id: string;
   saved: boolean;
   back: string;

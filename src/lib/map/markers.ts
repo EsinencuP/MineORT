@@ -2,7 +2,7 @@ import "server-only";
 import { writeAudit } from "@/lib/audit";
 import { withinRateLimit } from "@/lib/auth/store";
 import { getCurrentUser } from "@/lib/auth/current-user";
-import { authorsOf } from "@/lib/social/store";
+import { authorsOf } from "@/lib/social/authors";
 import { getViewer } from "@/lib/social/viewer";
 import { db } from "@/lib/supabase-admin";
 import {

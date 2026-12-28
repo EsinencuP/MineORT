@@ -1,8 +1,5 @@
 "use server";
 
-import { redirect } from "next/navigation";
-import { requireFlag } from "@/lib/flags";
-import { safeReturnTo } from "@/lib/auth/session-policy";
 import {
   addNeed,
   cancelProject,
@@ -14,52 +11,14 @@ import {
   updateNeed,
   updateProject,
 } from "@/lib/projects/store";
-import { SocialError } from "@/lib/social/errors";
-import { getViewer, type Viewer } from "@/lib/social/viewer";
+import { run, str } from "./run";
 
-const str = (v: FormDataEntryValue | null) =>
-  typeof v === "string" ? v.trim() : "";
 const int = (v: FormDataEntryValue | null) => {
   const s = str(v);
   if (s === "") return null;
   const n = Number(s);
   return Number.isFinite(n) ? Math.trunc(n) : Number.NaN;
 };
-
-async function viewerOrLogin(back: string) {
-  await requireFlag("ff_p1a");
-  const viewer = await getViewer();
-  if (!viewer.userId)
-    redirect(`/api/auth/telegram/start?return_to=${encodeURIComponent(back)}`);
-  return viewer;
-}
-
-function done(back: string, error: string | null, ok: string): never {
-  const url = new URL(back, "http://x");
-  url.searchParams.delete("error");
-  url.searchParams.delete("ok");
-  url.searchParams.set(error ? "error" : "ok", error ?? ok);
-  redirect(url.pathname + url.search);
-}
-
-/** Runs one project action as the current viewer and ends in a redirect with ?error=code or ?ok=key. */
-async function run(
-  formData: FormData,
-  fallback: string,
-  okKey: string,
-  fn: (viewer: Viewer) => Promise<unknown>,
-): Promise<never> {
-  const back = safeReturnTo(str(formData.get("return_to")) || fallback);
-  const viewer = await viewerOrLogin(back);
-  let error: string | null = null;
-  try {
-    await fn(viewer);
-  } catch (e) {
-    if (!(e instanceof SocialError)) throw e;
-    error = e.code;
-  }
-  return done(back, error, okKey);
-}
 
 function needsFrom(formData: FormData) {
   const titles = formData
@@ -93,21 +52,18 @@ function fieldsFrom(formData: FormData) {
 }
 
 export async function createProjectAction(formData: FormData) {
-  const back = "/social/projects/new";
-  const viewer = await viewerOrLogin(back);
-  let id: string | null = null;
-  let error: string | null = null;
-  try {
-    id = await createProject(viewer, {
-      ...fieldsFrom(formData),
-      needs: needsFrom(formData),
-    });
-  } catch (e) {
-    if (!(e instanceof SocialError)) throw e;
-    error = e.code;
-  }
-  if (id) redirect(`/social/projects/${id}?ok=created`);
-  return done(back, error, "created");
+  return run(
+    formData,
+    "/social/projects/new",
+    "created",
+    (viewer) =>
+      createProject(viewer, {
+        ...fieldsFrom(formData),
+        needs: needsFrom(formData),
+      }),
+    "ff_p1a",
+    (id) => `/social/projects/${id}`,
+  );
 }
 
 export async function updateProjectAction(formData: FormData) {

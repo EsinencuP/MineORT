@@ -1,5 +1,5 @@
 import "server-only";
-import { authorsOf } from "@/lib/social/store";
+import { authorsOf } from "@/lib/social/authors";
 import { db } from "@/lib/supabase-admin";
 import { isEnabled } from "@/lib/flags";
 import type { AchievementCode } from "./achievements";

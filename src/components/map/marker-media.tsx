@@ -80,7 +80,7 @@ export function MarkerMedia({ id, canEdit }: { id: string; canEdit: boolean }) {
   const selected = active === null ? undefined : screenshots?.[active];
 
   return (
-    <section className="atlas-scroll mt-2 min-h-0" aria-label="Скриншоты метки">
+    <section className="atlas-scroll mt-2 min-h-0 pb-1" aria-label="Скриншоты метки">
       {count > 0 && (
         <div className="grid grid-cols-5 gap-1">
           {screenshots?.map((mediaId, index) => (

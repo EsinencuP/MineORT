@@ -21,6 +21,7 @@ import {
   getComment,
   type ThreadType,
 } from "./discussions";
+import { buildsEnabled, getBuild } from "@/lib/social/builds";
 import { getFeedPost } from "@/lib/social/store";
 import { smsEnabled, smsMessage } from "./sms";
 
@@ -33,6 +34,7 @@ export const notificationLabels: Record<string, string> = {
   event_seat: "Для вас освободилось место",
   comment_reply: "Новый ответ или упоминание",
   post_reactions: "Реакции на вашу публикацию",
+  build_invited: "Вас назвали соавтором постройки",
   sms: "Личное сообщение",
   achievement: "Получено достижение",
   raid_contribution: "Вклад в стройку подтверждён",
@@ -158,6 +160,17 @@ export async function notificationTarget(
       href: `/social/post/${post.id}`,
       deadline: null,
       scope: `post:${post.id}`,
+    };
+  }
+  if (notification.target_type === "build" && buildsEnabled()) {
+    const build = await getBuild(viewer, notification.target_id);
+    if (!build || (notification.kind === "build_invited" && !build.invited))
+      return null;
+    return {
+      title: build.title,
+      href: `/social/builds/${build.id}`,
+      deadline: null,
+      scope: `build:${build.id}`,
     };
   }
   if (

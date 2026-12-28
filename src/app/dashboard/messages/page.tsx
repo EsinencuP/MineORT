@@ -13,7 +13,7 @@ import { Card } from "@/components/ui/card";
 import { Notice } from "@/components/ui/notice";
 import { listSms, smsEnabled } from "@/lib/community/sms";
 import { isConfirmedPlayer } from "@/lib/community/player";
-import { authorsOf } from "@/lib/social/store";
+import { authorsOf } from "@/lib/social/authors";
 import { getViewer } from "@/lib/social/viewer";
 import { db } from "@/lib/supabase-admin";
 

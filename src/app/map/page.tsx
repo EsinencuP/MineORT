@@ -13,6 +13,8 @@ export default async function Page({ searchParams }: PageProps<"/map">) {
   await requireFlag("ff_p1c_atlas");
   const params = await searchParams;
   const back = safeBack(params.back, [
+    "/wiki",
+    "/players",
     "/social",
     "/dashboard",
     "/map/collections",

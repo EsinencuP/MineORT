@@ -3,7 +3,7 @@ import { raidContributionAction } from "@/app/actions/raids";
 import { Card } from "@/components/ui/card";
 import { progressEnabled } from "@/lib/community/progress";
 import type { EventView } from "@/lib/social/events";
-import { authorsOf } from "@/lib/social/store";
+import { authorsOf } from "@/lib/social/authors";
 import type { Viewer } from "@/lib/social/viewer";
 import { db } from "@/lib/supabase-admin";
 import { PendingButton } from "./pending-button";

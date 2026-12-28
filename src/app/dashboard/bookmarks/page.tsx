@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { discussionsEnabled } from "@/lib/community/discussions";
 import { isEnabled } from "@/lib/flags";
 import { getMarker, getMarkerViewer } from "@/lib/map/markers";
+import { buildsEnabled, getBuild } from "@/lib/social/builds";
 import { getGalleryItem } from "@/lib/social/gallery";
 import { getFeedPost } from "@/lib/social/store";
 import { getViewer } from "@/lib/social/viewer";
@@ -48,6 +49,10 @@ export default async function BookmarksPage() {
           href: `/social/gallery/${id}`,
         };
       }
+      if (type === "build") {
+        const build = buildsEnabled() ? await getBuild(viewer, id) : null;
+        return { id, type, title: build?.title, href: `/social/builds/${id}` };
+      }
       const marker = mapViewer ? await getMarker(await mapViewer, id) : null;
       return { id, type, title: marker?.name, href: `/map?m=${id}` };
     }),
@@ -60,7 +65,7 @@ export default async function BookmarksPage() {
       <h1 className="text-3xl">Закладки</h1>
       {!targets.length && (
         <p className="text-ink-muted text-sm">
-          Здесь появятся сохранённые публикации, снимки и метки.
+          Здесь появятся сохранённые публикации, постройки, снимки и метки.
         </p>
       )}
       {targets.map((target) => (

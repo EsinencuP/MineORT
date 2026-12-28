@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { safeReturnTo } from "@/lib/auth/session-policy";
 import {
   addComment,
+  deleteComment,
   discussionsEnabled,
   getComment,
   threadPath,
@@ -26,14 +27,32 @@ async function actor() {
   return { ...viewer, userId: viewer.userId };
 }
 
+/** The page the form was sent from, or the page of the discussion, with the result in the address. */
+function answer(
+  form: FormData,
+  fallback: string,
+  result: { error?: string; ok?: string },
+  hash = "comments",
+): never {
+  const url = new URL(
+    safeReturnTo(str(form, "return_to") || fallback),
+    "http://x",
+  );
+  for (const key of ["error", "ok"] as const) {
+    url.searchParams.delete(key);
+    if (result[key]) url.searchParams.set(key, result[key]);
+  }
+  redirect(`${url.pathname}${url.search}#${hash}`);
+}
+
 export async function addCommentAction(form: FormData) {
   const viewer = await actor();
   const type = str(form, "type");
   const id = str(form, "target");
   if (!threadType(type) || !EVENT_ID.test(id)) notFound();
-  let destination: string;
+  let comment: string;
   try {
-    destination = await addComment(
+    comment = await addComment(
       viewer,
       type,
       id,
@@ -43,9 +62,24 @@ export async function addCommentAction(form: FormData) {
     );
   } catch (error) {
     if (!(error instanceof SocialError)) throw error;
-    destination = `${threadPath(type, id)}?error=${encodeURIComponent(error.code)}`;
+    answer(form, threadPath(type, id), { error: error.code });
   }
-  redirect(destination);
+  answer(form, threadPath(type, id), {}, `comment-${comment}`);
+}
+
+export async function deleteCommentAction(form: FormData) {
+  const viewer = await actor();
+  const id = str(form, "comment");
+  const comment = await getComment(viewer, id);
+  if (!comment) notFound();
+  const back = threadPath(comment.target_type, comment.target_id);
+  try {
+    await deleteComment(viewer, id);
+  } catch (error) {
+    if (!(error instanceof SocialError)) throw error;
+    answer(form, back, { error: error.code });
+  }
+  answer(form, back, { ok: "comment_deleted" });
 }
 
 export async function readThreadAction(form: FormData) {
@@ -60,7 +94,7 @@ export async function readThreadAction(form: FormData) {
     read_at: new Date().toISOString(),
   });
   if (error) throw new Error(`thread read: ${error.message}`);
-  redirect(threadPath(type, id));
+  answer(form, threadPath(type, id), {});
 }
 
 export async function reportCommentAction(form: FormData) {
@@ -69,16 +103,17 @@ export async function reportCommentAction(form: FormData) {
   if (!comment || comment.author_id === viewer.userId) notFound();
   const back = threadPath(comment.target_type, comment.target_id);
   const reason = str(form, "reason").slice(0, 500);
-  if (reason.length < 3) redirect(`${back}?error=reason_too_short`);
+  if (reason.length < 3) answer(form, back, { error: "reason_too_short" });
   const { error } = await db().from("moderation_reports").insert({
     reporter_id: viewer.userId,
     target_id: comment.id,
     target_type: "comment",
     reason,
   });
-  if (error?.code === "23505") redirect(`${back}?error=report_duplicate`);
+  if (error?.code === "23505")
+    answer(form, back, { error: "report_duplicate" });
   if (error) throw new Error(`comment report: ${error.message}`);
-  redirect(`${back}?ok=reported`);
+  answer(form, back, { ok: "reported" });
 }
 
 export async function reactPostAction(form: FormData) {
@@ -148,7 +183,7 @@ export async function bookmarkAction(form: FormData) {
   const id = str(form, "target");
   if (
     !EVENT_ID.test(id) ||
-    !["post", "media", "marker"].includes(type) ||
+    !["post", "media", "marker", "build"].includes(type) ||
     viewer.cls === "restricted"
   )
     notFound();
@@ -160,7 +195,9 @@ export async function bookmarkAction(form: FormData) {
         ? await threadVisible(viewer, "post", id)
         : type === "media"
           ? await getGalleryItem(viewer, id)
-          : await getMarker(await getMarkerViewer(), id);
+          : type === "build"
+            ? await threadVisible(viewer, "build", id)
+            : await getMarker(await getMarkerViewer(), id);
     if (!visible) notFound();
   }
   const { error } = remove

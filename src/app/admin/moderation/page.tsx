@@ -55,7 +55,13 @@ export default async function ModerationPage({
                       ? "Жалоба на изображение"
                       : r.kind === "marker"
                         ? "Жалоба на метку карты"
-                        : "Жалоба на публикацию"}
+                        : r.kind === "build"
+                          ? "Жалоба на постройку"
+                          : r.kind === "comment"
+                            ? "Жалоба на комментарий"
+                            : r.kind === "sms"
+                              ? "Жалоба на личное сообщение"
+                              : "Жалоба на публикацию"}
                   </StatusBadge>
                   <span className="text-ink-muted">
                     {new Date(r.createdAt).toLocaleString("ru-RU")} · автор:{" "}

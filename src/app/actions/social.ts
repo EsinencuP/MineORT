@@ -1,9 +1,6 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { requireFlag, type FlagName } from "@/lib/flags";
-import { safeReturnTo } from "@/lib/auth/session-policy";
-import { SocialError } from "@/lib/social/errors";
 import {
   addToGallery,
   deleteGalleryItem,
@@ -29,47 +26,16 @@ import {
   rescheduleEvent,
 } from "@/lib/social/events";
 import { castVote, closePoll, createPoll } from "@/lib/social/polls";
-import { getViewer, type Viewer } from "@/lib/social/viewer";
-
-const str = (v: FormDataEntryValue | null) =>
-  typeof v === "string" ? v.trim() : "";
-const strs = (formData: FormData, name: string) =>
-  formData
-    .getAll(name)
-    .filter((v): v is string => typeof v === "string" && v.length > 0);
-
-/**
- * Runs a Social mutation as the current viewer (re-checked on every call: actions are reachable by
- * a direct POST) and always ends in a redirect with ?error=code or ?ok=key.
- */
-async function run(
-  formData: FormData,
-  fallback: string,
-  okKey: string,
-  fn: (viewer: Viewer) => Promise<unknown>,
-  flag: FlagName = "ff_p1a",
-): Promise<never> {
-  await requireFlag(flag);
-  const back = safeReturnTo(str(formData.get("return_to")) || fallback);
-  const viewer = await getViewer();
-  if (!viewer.userId)
-    redirect(`/api/auth/telegram/start?return_to=${encodeURIComponent(back)}`);
-  let error: string | null = null;
-  try {
-    await fn(viewer);
-  } catch (e) {
-    if (!(e instanceof SocialError)) throw e;
-    error = e.code;
-  }
-  const url = new URL(back, "http://x");
-  url.searchParams.delete("error");
-  url.searchParams.delete("ok");
-  url.searchParams.set(error ? "error" : "ok", error ?? okKey);
-  redirect(url.pathname + url.search + url.hash);
-}
+import { run, str, strs } from "./run";
 
 const visibilityOf = (v: string): "public" | "private" =>
   v === "private" ? "private" : "public";
+
+const LINKED = {
+  calendar: "event",
+  projects: "project",
+  builds: "build",
+} as const;
 
 function linkedObject(value: string) {
   const path = URL.parse(value, "https://mineort.invalid");
@@ -79,13 +45,12 @@ function linkedObject(value: string) {
     path?.pathname ?? "",
   );
   if (collection) return { type: "collection" as const, id: collection[1] };
-  const match = /^\/social\/(calendar|projects)\/([0-9a-f-]+)$/i.exec(
+  const match = /^\/social\/(calendar|projects|builds)\/([0-9a-f-]+)$/i.exec(
     path?.pathname ?? "",
   );
   return match
     ? {
-        type:
-          match[1] === "calendar" ? ("event" as const) : ("project" as const),
+        type: LINKED[match[1].toLowerCase() as keyof typeof LINKED],
         id: match[2],
       }
     : null;

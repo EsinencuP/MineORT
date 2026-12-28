@@ -126,6 +126,13 @@ export const SCREENS = [
         note: "Скрытые блоки не показаны",
       },
       { id: "privacy", title: "Кто что видит", note: "Таблица уровней" },
+      { id: "builds", title: "Постройки", note: "Список" },
+      { id: "build", title: "Постройка", note: "С местом и комментариями" },
+      {
+        id: "build-invited",
+        title: "Приглашение в соавторы",
+        note: "Место не указано",
+      },
     ],
   },
   {

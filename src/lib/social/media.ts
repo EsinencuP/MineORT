@@ -201,6 +201,19 @@ export async function releaseUnusedMedia(mediaIds: string[]) {
   if (error) throw new Error(`media release: ${error.message}`);
 }
 
+/** Takes pictures off an object (one, or all of them); files nothing else uses go after 30 days. */
+export async function detachMedia(type: string, id: string, mediaId?: string) {
+  let q = db()
+    .from("media_attachments")
+    .delete()
+    .eq("target_type", type)
+    .eq("target_id", id);
+  if (mediaId) q = q.eq("media_id", mediaId);
+  const { data, error } = await q.select("media_id");
+  if (error) throw new Error(`media detach: ${error.message}`);
+  await releaseUnusedMedia(data.map((row) => row.media_id as string));
+}
+
 /** Removes uploads that never became part of a post (older than one hour). */
 export async function purgeStaleIncoming() {
   const cutoff = Date.now() - 3_600_000;
@@ -244,9 +257,20 @@ async function canReadAttachment(
     return false;
   if (list.some((a) => a.target_type === "gallery")) return true;
   if (await isCoverOfOpenProject(id)) return true;
-  const postIds = list
-    .filter((a) => a.target_type === "post")
-    .map((a) => a.target_id as string);
+  const idsOf = (type: string) =>
+    list.filter((a) => a.target_type === type).map((a) => a.target_id);
+  const buildIds = idsOf("build");
+  if (buildIds.length) {
+    const { count, error } = await db()
+      .from("builds")
+      .select("id", { count: "exact", head: true })
+      .in("id", buildIds)
+      .eq("moderation_status", "approved")
+      .is("deleted_at", null);
+    if (error) throw new Error(`media build audience: ${error.message}`);
+    if (count) return true;
+  }
+  const postIds = idsOf("post");
   if (postIds.length === 0) return false;
   const { data: posts, error } = await db()
     .from("posts")

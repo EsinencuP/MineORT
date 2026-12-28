@@ -9,6 +9,7 @@ import { toolIcon, type AtlasTheme } from "./atlas-theme";
 import { IconButton, Panel, TextButton } from "./atlas-ui";
 import { fmtDistance, PALETTE } from "./drawing";
 import icons from "./icons.json";
+import { MarkerLinks } from "./marker-links";
 import { MarkerMedia } from "./marker-media";
 import { DIM_NAMES, type Dim } from "@/lib/map/dims";
 import { routeLength } from "@/lib/map/route-geometry";
@@ -407,6 +408,7 @@ export function MarkerCard(props: {
         {m.description || "— описания нет —"}
       </div>
       <MarkerMedia key={m.id} id={m.id} canEdit={m.canEdit} />
+      <MarkerLinks key={`links-${m.id}`} id={m.id} />
       <div className="flex-1" />
       <div className="grid grid-cols-2" style={{ gap: u(g, 4) }}>
         <TextButton
