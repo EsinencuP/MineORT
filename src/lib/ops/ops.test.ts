@@ -19,7 +19,7 @@ vi.mock("@/lib/supabase-admin", () => ({
             done,
           ),
       };
-      for (const m of ["select", "eq", "in", "order", "limit"])
+      for (const m of ["select", "eq", "in", "gte", "order", "limit"])
         chain[m] = () => chain;
       chain.update = (values: unknown) => {
         updates.push({ table, values });

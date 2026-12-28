@@ -33,7 +33,15 @@ export const ACCESS_ERRORS = [
   "user_deleted",
   "bad_transition",
   "delete_forbidden_banned",
-  "access_queue_failed",
+  "action_not_found",
+  "action_not_retryable",
+  "action_outdated",
+  "drift_not_open",
+  "server_not_found",
+  "server_name_invalid",
+  "server_state_unchanged",
+  "key_slot_busy",
+  "key_not_active",
 ] as const;
 export type AccessErrorCode = (typeof ACCESS_ERRORS)[number];
 
@@ -43,7 +51,10 @@ export class AccessError extends Error {
   }
 }
 
-async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
+export async function rpc<T>(
+  name: string,
+  args: Record<string, unknown>,
+): Promise<T> {
   const { data, error } = await db().rpc(name, args);
   if (error) {
     const code = (ACCESS_ERRORS as readonly string[]).includes(error.message)

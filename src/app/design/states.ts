@@ -109,4 +109,17 @@ export const SCREENS = [
       },
     ],
   },
+  {
+    id: "admin-bridge",
+    title: "Админка · Игровой сервер",
+    route: "/admin/bridge",
+    states: [
+      { id: "empty", title: "Сервер не добавлен", note: "Первое подключение" },
+      {
+        id: "full",
+        title: "Сервер работает",
+        note: "Ключи, расхождения, очередь и ошибки",
+      },
+    ],
+  },
 ] as const;

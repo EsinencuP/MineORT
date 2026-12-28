@@ -9,9 +9,6 @@ import {
   revokeInvitation,
 } from "@/lib/access/store";
 import { requireStaff } from "@/lib/auth/guards";
-import { followUp } from "@/lib/bridge/follow-up";
-import { onMembershipApproved } from "@/lib/bridge/whitelist";
-import { db } from "@/lib/supabase-admin";
 import { messageFor } from "@/lib/access/messages";
 
 const str = (v: FormDataEntryValue | null) =>
@@ -79,28 +76,12 @@ export async function decideApplicationAction(formData: FormData) {
   const decision = str(formData.get("decision"));
   if (decision !== "approve" && decision !== "reject")
     redirect("/admin/applications?error=bad_decision");
-  const applicationId = str(formData.get("application_id"));
-  return staffRun(["moderator", "admin"], "/admin/applications", async (id) => {
-    await decideApplication(
+  return staffRun(["moderator", "admin"], "/admin/applications", (id) =>
+    decideApplication(
       id,
-      applicationId,
+      str(formData.get("application_id")),
       decision,
       str(formData.get("reason")) || null,
-    );
-    if (decision === "approve") {
-      const { data, error } = await db()
-        .from("applications")
-        .select("user_id")
-        .eq("id", applicationId)
-        .single();
-      if (error) throw new Error(`approved application: ${error.message}`);
-      const userId = data.user_id as string;
-      if (
-        !(await followUp(id, userId, "grant", () =>
-          onMembershipApproved(userId),
-        ))
-      )
-        throw new AccessError("access_queue_failed");
-    }
-  });
+    ),
+  );
 }

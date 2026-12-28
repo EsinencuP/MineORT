@@ -10,6 +10,10 @@ import {
 } from "@/lib/dashboard/lines";
 import type { OnboardingStage } from "@/lib/onboarding/stage";
 import {
+  BridgeView,
+  type BridgeViewProps,
+} from "@/components/admin/bridge-view";
+import {
   DashboardView,
   type DashboardProps,
 } from "@/components/portal/dashboard-view";
@@ -266,6 +270,83 @@ const dashboard: Record<string, DashboardProps> = {
   }),
 };
 
+/* ---------- admin: game server ---------- */
+const ago = (minutes: number) =>
+  new Date(Date.now() - minutes * 60_000).toISOString();
+const SERVER = "11111111-1111-4111-8111-111111111111";
+const command = (
+  n: number,
+  type: string,
+  nickname: string,
+  status: string,
+  error_code: string | null = null,
+) => ({
+  id: `22222222-2222-4222-8222-${String(n).padStart(12, "0")}`,
+  type,
+  args: { nickname },
+  status,
+  attempt: status === "queued" ? 0 : 3,
+  error_code,
+  created_at: ago(n * 7),
+  finished_at: null,
+  server_id: SERVER,
+});
+const bridge: Record<string, () => BridgeViewProps> = {
+  empty: () => ({
+    servers: [],
+    open: [],
+    failed: [],
+    done: [],
+    drift: [],
+    siteUrl: "https://mineort.example",
+    confirmed: false,
+  }),
+  full: () => ({
+    servers: [
+      {
+        id: SERVER,
+        name: "Выживание",
+        status: "online",
+        live: "online",
+        paused_reason: null,
+        last_heartbeat_at: ago(0),
+        bridge_version: "0.2.0",
+        server_version: "26.3-258-stable",
+        online_count: 7,
+        max_players: 40,
+        last_reconcile_at: ago(9),
+        suspicious_snapshot_at: ago(9),
+        whitelist_enabled: false,
+        keys: [
+          { key_id: "9f86d081884c7d65", slot: "A", created_at: ago(9000) },
+        ],
+      },
+    ],
+    open: [
+      command(1, "whitelist.add", "Steve_01", "queued"),
+      command(
+        2,
+        "whitelist.remove",
+        "LongNickname_16x",
+        "failed_retryable",
+        "ERR_LEASE_EXPIRED",
+      ),
+    ],
+    failed: [command(3, "whitelist.add", "Alex", "expired")],
+    done: [command(4, "player.kick", "Griefer", "succeeded")],
+    drift: [
+      {
+        id: SERVER,
+        server_id: SERVER,
+        nickname: "Stranger",
+        created_at: ago(30),
+      },
+    ],
+    siteUrl: "https://mineort.example",
+    confirmed: true,
+  }),
+};
+
 const loginStates: Record<
   string,
   { error?: LoginError; detail?: string; loading?: boolean }
@@ -302,6 +383,13 @@ export default async function DesignState({
     body = <OnboardingView {...onboarding[state]} />;
   } else if (screen === "dashboard" && dashboard[state]) {
     body = <DashboardView {...dashboard[state]} />;
+  } else if (screen === "admin-bridge" && bridge[state]) {
+    body = (
+      <div className="mx-auto w-full max-w-5xl px-4 py-6">
+        <h1 className="mb-4 text-2xl font-bold">Сервер</h1>
+        <BridgeView {...bridge[state]()} />
+      </div>
+    );
   }
   if (!body) notFound();
 

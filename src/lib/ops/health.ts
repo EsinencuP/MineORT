@@ -41,12 +41,16 @@ export type ServerRow = {
   name: string;
   status: string;
   last_heartbeat_at: string | null;
+  suspicious_snapshot_at: string | null;
+  whitelist_enabled: boolean | null;
 };
 export type HealthState = {
   jobs: JobRow[];
   servers: ServerRow[];
   /** Creation time of the oldest command that no server has taken yet. */
   oldestQueued: string | null;
+  /** Commands of the last day that were given up. */
+  failedCommands: number;
 };
 export type Problem = { key: string; text: string; critical: boolean };
 
@@ -84,6 +88,26 @@ export function findProblems(state: HealthState, now = Date.now()): Problem[] {
         text: `Игровой сервер «${s.name}» не выходит на связь`,
         critical: false,
       });
+  for (const s of live) {
+    if (s.whitelist_enabled === false)
+      out.push({
+        key: `whitelist-off:${s.name}`,
+        text: `На сервере «${s.name}» выключен whitelist: войти может кто угодно`,
+        critical: false,
+      });
+    if (s.suspicious_snapshot_at)
+      out.push({
+        key: `whitelist-empty:${s.name}`,
+        text: `Сервер «${s.name}» прислал пустой whitelist, изменения остановлены`,
+        critical: false,
+      });
+  }
+  if (state.failedCommands > 0)
+    out.push({
+      key: "commands-failed",
+      text: `Невыполненных команд для игрового сервера за сутки: ${state.failedCommands}`,
+      critical: false,
+    });
   if (
     live.length &&
     state.oldestQueued &&
@@ -98,23 +122,33 @@ export function findProblems(state: HealthState, now = Date.now()): Problem[] {
 }
 
 export async function readHealth(): Promise<HealthState> {
-  const [jobs, servers, queue] = await Promise.all([
+  const [jobs, servers, queue, failed] = await Promise.all([
     db()
       .from("job_runs")
       .select("job, last_run_at, last_ok_at, last_error, details"),
-    db().from("bridge_servers").select("name, status, last_heartbeat_at"),
+    db()
+      .from("bridge_servers")
+      .select(
+        "name, status, last_heartbeat_at, suspicious_snapshot_at, whitelist_enabled",
+      ),
     db()
       .from("server_actions")
       .select("created_at")
       .in("status", ["queued", "leased", "failed_retryable"])
       .order("created_at")
       .limit(1),
+    db()
+      .from("server_actions")
+      .select("id", { count: "exact", head: true })
+      .in("status", ["failed", "expired"])
+      .gte("finished_at", new Date(Date.now() - 24 * HOUR).toISOString()),
   ]);
-  const error = jobs.error ?? servers.error ?? queue.error;
+  const error = jobs.error ?? servers.error ?? queue.error ?? failed.error;
   if (error) throw new Error(`health: ${error.message}`);
   return {
     jobs: jobs.data as JobRow[],
     servers: servers.data as ServerRow[],
     oldestQueued: (queue.data?.[0]?.created_at as string | undefined) ?? null,
+    failedCommands: failed.count ?? 0,
   };
 }

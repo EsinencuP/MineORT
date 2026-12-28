@@ -7,7 +7,8 @@ import { loadBridgeKey } from "./keys";
 export const TS_WINDOW_S = 60;
 export type LimitClass = "general" | "auth";
 const LIMITS: Record<LimitClass, { per: number; window: number }> = {
-  general: { per: 120, window: 60 },
+  // positions once a second while somebody watches the map, plus commands and their results
+  general: { per: 240, window: 60 },
   auth: { per: 600, window: 60 },
 };
 

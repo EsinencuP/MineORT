@@ -4,12 +4,14 @@ import { reconcile } from "@/lib/bridge/whitelist";
 
 export const dynamic = "force-dynamic";
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function POST(req: NextRequest) {
   const raw = await req.text();
   const auth = await authenticateBridge(req, raw, "general");
   if (isAuthError(auth)) return auth;
 
-  let entries: { nickname: string; uuid?: string | null }[];
+  let entries: { nickname: string; uuid: string | null }[];
   try {
     const body = JSON.parse(raw);
     if (!Array.isArray(body.entries) || body.entries.length > 5000)
@@ -22,7 +24,7 @@ export async function POST(req: NextRequest) {
         throw new Error("nickname");
       return {
         nickname: e.nickname,
-        uuid: typeof e.uuid === "string" ? e.uuid : null,
+        uuid: typeof e.uuid === "string" && UUID.test(e.uuid) ? e.uuid : null,
       };
     });
   } catch {

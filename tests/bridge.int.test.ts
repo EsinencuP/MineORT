@@ -10,11 +10,7 @@ import {
   issueBridgeKey,
   revokeBridgeKey,
 } from "@/lib/bridge/keys";
-import { enqueueAction } from "@/lib/bridge/queue";
-import {
-  getWhitelistState,
-  onMembershipApproved,
-} from "@/lib/bridge/whitelist";
+import { getWhitelistState } from "@/lib/bridge/whitelist";
 import { upsertTelegramUser } from "@/lib/auth/store";
 import { db } from "@/lib/supabase-admin";
 import { POST as heartbeat } from "@/app/api/bridge/v1/heartbeat/route";
@@ -102,6 +98,28 @@ async function report(
       params: Promise.resolve({ id: actionId }),
     } as never),
   );
+}
+/** The database creates commands itself; these call the same functions directly. */
+async function enqueueAction(p: {
+  serverId: string;
+  type: string;
+  args: Record<string, unknown>;
+}) {
+  const { data, error } = await db().rpc("enqueue_action", {
+    p_server: p.serverId,
+    p_user: null,
+    p_type: p.type,
+    p_args: p.args,
+  });
+  if (error) throw new Error(error.message);
+  return data as string;
+}
+async function syncAccess(userId: string) {
+  const { data, error } = await db().rpc("sync_player_access", {
+    p_user: userId,
+  });
+  if (error) throw new Error(error.message);
+  return data as number;
 }
 const nick = () => "B" + randomUUID().replace(/-/g, "").slice(0, 9);
 const settle = () =>
@@ -442,7 +460,7 @@ describe.skipIf(!enabled)("Bridge API v1 (staging)", () => {
     it("whitelist.add past expires_at becomes expired and the entry shows failed", async () => {
       const n = nick();
       const user = await approvedUser(n);
-      await onMembershipApproved(user);
+      await syncAccess(user);
       const { data: act } = await db()
         .from("server_actions")
         .select("id")
@@ -532,10 +550,8 @@ describe.skipIf(!enabled)("Bridge API v1 (staging)", () => {
     it("approval queues whitelist.add; access is ready only after the server confirms", async () => {
       const n = nick();
       const user = await approvedUser(n);
-      expect((await onMembershipApproved(user)).queued).toBeGreaterThanOrEqual(
-        1,
-      );
-      expect((await onMembershipApproved(user)).queued).toBe(0); // idempotent
+      expect(await syncAccess(user)).toBeGreaterThanOrEqual(1);
+      expect(await syncAccess(user)).toBe(0); // idempotent
       expect(await getWhitelistState(user)).toMatchObject({
         desired: "on",
         applied_state: "pending",
@@ -564,7 +580,7 @@ describe.skipIf(!enabled)("Bridge API v1 (staging)", () => {
         desired: "on",
         applied_state: "pending",
       });
-      await onMembershipApproved(user);
+      await syncAccess(user);
       const act = (await leaseAll()).find((x) => x.args.nickname === n)!;
       await report(act.action_id, {
         attempt: act.attempt,
@@ -582,7 +598,7 @@ describe.skipIf(!enabled)("Bridge API v1 (staging)", () => {
       try {
         const n = nick();
         const user = await approvedUser(n);
-        await onMembershipApproved(user);
+        await syncAccess(user);
         const first = (await leaseAll()).find((x) => x.args.nickname === n)!;
         await report(first.action_id, {
           attempt: first.attempt,
@@ -630,7 +646,7 @@ describe.skipIf(!enabled)("Bridge API v1 (staging)", () => {
         .from("minecraft_identities")
         .update({ nickname: newNick })
         .eq("user_id", user); // an admin-driven change
-      await onMembershipApproved(user);
+      await syncAccess(user);
       const { data } = await db()
         .from("server_actions")
         .select("type, args")
@@ -664,7 +680,7 @@ describe.skipIf(!enabled)("Bridge API v1 (staging)", () => {
         .from("minecraft_identities")
         .insert({ user_id: user, nickname: nick() });
       const newOwner = await approvedUser(oldNick); // the nickname was re-issued to another player
-      await onMembershipApproved(user);
+      await syncAccess(user);
       const { data } = await db()
         .from("server_actions")
         .select("type, args")
@@ -676,7 +692,7 @@ describe.skipIf(!enabled)("Bridge API v1 (staging)", () => {
 
     it("with the server offline the action stays pending", async () => {
       const user = await approvedUser(nick());
-      await onMembershipApproved(user);
+      await syncAccess(user);
       await new Promise((r) => setTimeout(r, 300));
       expect((await getWhitelistState(user))?.applied_state).toBe("pending");
     });
@@ -688,11 +704,11 @@ describe.skipIf(!enabled)("Bridge API v1 (staging)", () => {
         name: "it",
       });
       userIds.push(userId);
-      expect((await onMembershipApproved(userId)).queued).toBe(0);
+      expect(await syncAccess(userId)).toBe(0);
       await db()
         .from("minecraft_identities")
         .insert({ user_id: userId, nickname: nick() });
-      expect((await onMembershipApproved(userId)).queued).toBe(0);
+      expect(await syncAccess(userId)).toBe(0);
     });
   });
 

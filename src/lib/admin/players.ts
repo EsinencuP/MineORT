@@ -1,16 +1,6 @@
 import "server-only";
-import {
-  AccessError,
-  ACCESS_ERRORS,
-  type AccessErrorCode,
-} from "@/lib/access/store";
-import { followUp } from "@/lib/bridge/follow-up";
-import {
-  cancelPendingRevocations,
-  enqueueRevocation,
-  getWhitelistState,
-  onMembershipApproved,
-} from "@/lib/bridge/whitelist";
+import { rpc } from "@/lib/access/store";
+import { getWhitelistState } from "@/lib/bridge/whitelist";
 import { telegramIdHash } from "@/lib/secrets";
 import { db } from "@/lib/supabase-admin";
 
@@ -158,20 +148,10 @@ async function telegramHashFor(userId: string): Promise<string | null> {
   return data ? telegramIdHash(String(data.telegram_id)) : null;
 }
 
-async function rpcJson<T>(
-  name: string,
-  args: Record<string, unknown>,
-): Promise<T> {
-  const { data, error } = await db().rpc(name, args);
-  if (error) {
-    if ((ACCESS_ERRORS as readonly string[]).includes(error.message))
-      throw new AccessError(error.message as AccessErrorCode);
-    throw new Error(`${name}: ${error.message}`);
-  }
-  return data as T;
-}
-
-/** suspend | ban | unban. The database does the state change atomically; the game side follows. */
+/**
+ * suspend | ban | unban. One database transaction changes the account and creates the commands
+ * for the game server.
+ */
 export async function setAccountStatus(
   actorId: string,
   targetId: string,
@@ -179,8 +159,7 @@ export async function setAccountStatus(
   reason: string | null,
   until: Date | null,
 ) {
-  const hash = await telegramHashFor(targetId);
-  const out = await rpcJson<{ nickname: string | null; restored: boolean }>(
+  return rpc<{ nickname: string | null; restored: boolean }>(
     "admin_set_account_status",
     {
       p_actor: actorId,
@@ -188,41 +167,16 @@ export async function setAccountStatus(
       p_action: action,
       p_reason: reason,
       p_until: until?.toISOString() ?? null,
-      p_tg_hash: hash,
+      p_tg_hash: await telegramHashFor(targetId),
     },
   );
-  // The decision is saved already; `queued` tells the caller whether the game server will hear of it.
-  const nickname = out.nickname;
-  let queued = true;
-  if (action !== "unban" && nickname)
-    queued = await followUp(actorId, targetId, "revoke", () =>
-      enqueueRevocation(targetId, nickname),
-    );
-  if (action === "unban" && out.restored)
-    queued = await followUp(actorId, targetId, "restore", async () => {
-      // Revocations that have not started must not undo the restoration.
-      await cancelPendingRevocations(targetId);
-      await onMembershipApproved(targetId);
-    });
-  return { ...out, queued };
 }
 
 /** Deletes an account (self-service or by an admin). Banned users cannot delete themselves. */
 export async function deleteAccount(actorId: string, targetId: string) {
-  const hash = await telegramHashFor(targetId);
-  const out = await rpcJson<{ nickname: string | null; already: boolean }>(
-    "delete_account",
-    {
-      p_user: targetId,
-      p_actor: actorId,
-      p_tg_hash: hash,
-    },
-  );
-  const nickname = out.nickname;
-  const queued = nickname
-    ? await followUp(actorId, targetId, "revoke", () =>
-        enqueueRevocation(targetId, nickname),
-      )
-    : true;
-  return { ...out, queued };
+  return rpc<{ nickname: string | null; already: boolean }>("delete_account", {
+    p_user: targetId,
+    p_actor: actorId,
+    p_tg_hash: await telegramHashFor(targetId),
+  });
 }

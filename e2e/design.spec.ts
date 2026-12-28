@@ -15,6 +15,7 @@ const STATES: Record<string, string[]> = {
     "rejected",
   ],
   dashboard: ["new", "pending", "preparing", "ready", "active", "offline"],
+  "admin-bridge": ["empty", "full"],
 };
 
 for (const [screen, states] of Object.entries(STATES)) {

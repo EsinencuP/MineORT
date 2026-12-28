@@ -12,8 +12,6 @@ import {
   withdrawApplication,
 } from "@/lib/access/store";
 import { getCurrentUser } from "@/lib/auth/current-user";
-import { followUp } from "@/lib/bridge/follow-up";
-import { onMembershipApproved } from "@/lib/bridge/whitelist";
 import { safeReturnTo } from "@/lib/auth/session-policy";
 
 const str = (v: FormDataEntryValue | null) =>
@@ -61,19 +59,15 @@ export async function acceptRulesAction(formData: FormData) {
 }
 
 export async function reserveNickAction(formData: FormData) {
-  return run(formData, "/onboarding/minecraft", "nick", async (uid) => {
-    await reserveNickname(uid, str(formData.get("nick")));
-    // An invitation can be redeemed before the nickname is chosen: access is granted then, but the
-    // server can only be told once there is a nickname. Does nothing without an approved membership.
-    await followUp(uid, uid, "grant", () => onMembershipApproved(uid));
-  });
+  return run(formData, "/onboarding/minecraft", "nick", (uid) =>
+    reserveNickname(uid, str(formData.get("nick"))),
+  );
 }
 
 export async function redeemInvitationAction(formData: FormData) {
   return run(formData, "/onboarding/minecraft", "invite", async (uid) => {
     await ensureRulesAccepted(uid, formData);
     await redeemInvitation(uid, str(formData.get("token")));
-    await followUp(uid, uid, "grant", () => onMembershipApproved(uid));
   });
 }
 

@@ -66,6 +66,8 @@ describe.skipIf(!enabled)("access rules (staging)", () => {
 
   afterAll(async () => {
     const ids = userIds;
+    await db().from("server_actions").delete().in("user_id", ids);
+    await db().from("whitelist_entries").delete().in("user_id", ids);
     await db().from("access_memberships").delete().in("user_id", ids);
     await db().from("invitation_redemptions").delete().in("user_id", ids);
     await db().from("applications").delete().in("user_id", ids);

@@ -83,6 +83,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/map-tile-edges.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/guild-pin-rights.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/maintenance.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/bridge-queue.sql
         env:
           PGHOST: 127.0.0.1
           PGUSER: postgres

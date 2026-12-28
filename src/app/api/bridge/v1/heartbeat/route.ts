@@ -11,6 +11,11 @@ const count = (v: unknown) =>
 const str = (v: unknown, max = 64) =>
   typeof v === "string" ? v.slice(0, max) : null;
 
+const instant = (v: unknown) =>
+  typeof v === "string" && !Number.isNaN(Date.parse(v))
+    ? new Date(v).toISOString()
+    : null;
+
 export async function POST(req: NextRequest) {
   const raw = await req.text();
   // heartbeat stays available to an outdated Bridge so the admin can see why it is rejected
@@ -37,8 +42,11 @@ export async function POST(req: NextRequest) {
       server_version: str(body.server_version),
       online_count: count(body.online_count),
       max_players: count(body.max_players),
-      journal_epoch:
-        typeof body.journal_epoch === "string" ? body.journal_epoch : null,
+      journal_epoch: instant(body.journal_epoch),
+      whitelist_enabled:
+        typeof body.whitelist_enabled === "boolean"
+          ? body.whitelist_enabled
+          : null,
     })
     .eq("id", auth.serverId);
   if (error) throw new Error(`heartbeat update: ${error.message}`);
