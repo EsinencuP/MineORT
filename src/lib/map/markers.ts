@@ -180,10 +180,7 @@ export async function listMarkers(v: MarkerViewer, dim: Dim) {
     rows.push(...(data as MarkerRow[]));
     if (data.length < PAGE) break;
   }
-  return toDtos(
-    v,
-    rows.filter((m) => canSee(v, m)).reverse(),
-  );
+  return toDtos(v, rows.filter((m) => canSee(v, m)).reverse());
 }
 
 /** One marker for a direct link; null when it does not exist or is not this viewer's to see. */
