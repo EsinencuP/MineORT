@@ -1,34 +1,43 @@
 package org.mineort.bridge;
 
-import java.net.URI;
+import java.io.IOException;
 import java.util.Objects;
+import java.util.logging.Level;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.mineort.bridge.access.AccessControl;
+import org.mineort.bridge.map.MapDimensions;
 import org.mineort.bridge.map.MarkerCommand;
 import org.mineort.bridge.map.PositionReporter;
 
 public final class MineOrtBridgePlugin extends JavaPlugin {
+    private BridgeHttp bridge;
+    private AccessControl access;
+
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        String keyId = System.getenv("MINEORT_BRIDGE_KEY_ID");
-        String secret = System.getenv("MINEORT_BRIDGE_SECRET");
-        URI site;
+        BridgeConfig config;
         try {
-            site = URI.create(getConfig().getString("site-url", "").strip());
-            if (!validSite(site) || keyId == null || keyId.isBlank() || secret == null || secret.isBlank()) {
-                throw new IllegalArgumentException();
-            }
-        } catch (IllegalArgumentException invalidConfiguration) {
-            getLogger().severe("Configure site-url and both MINEORT_BRIDGE environment variables.");
+            config = BridgeConfig.read(getConfig(), System.getenv());
+            bridge = new BridgeHttp(config.site(), config.keyId(), config.secret(), getPluginMeta().getVersion());
+            access = new AccessControl(this, bridge, config.serverId(), config.publicKeys());
+        } catch (BridgeConfig.InvalidConfig invalid) {
+            getLogger().severe(invalid.getMessage());
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        } catch (IOException error) {
+            getLogger().log(Level.SEVERE, "The command journal cannot be opened", error);
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
-        BridgeHttp bridge = new BridgeHttp(site, keyId, secret, getPluginMeta().getVersion());
-        new HeartbeatReporter(this, bridge).start();
+        new HeartbeatReporter(this, bridge, access.journalEpoch()).start();
+        access.start();
+
         var marker = Objects.requireNonNull(getCommand("marker"));
-        if (getConfig().getBoolean("map-enabled", true)) {
-            marker.setExecutor(new MarkerCommand(this, bridge));
-            new PositionReporter(this, bridge).start();
+        if (config.mapEnabled()) {
+            var dimensions = new MapDimensions(config.worlds());
+            marker.setExecutor(new MarkerCommand(this, bridge, dimensions));
+            new PositionReporter(this, bridge, dimensions).start();
         } else {
             marker.setExecutor((sender, command, label, args) -> {
                 sender.sendMessage("Карта отключена в настройках сервера.");
@@ -37,13 +46,10 @@ public final class MineOrtBridgePlugin extends JavaPlugin {
         }
     }
 
-    private static boolean validSite(URI site) {
-        String host = site.getHost();
-        if (host == null || site.getRawUserInfo() != null || site.getRawQuery() != null
-            || site.getRawFragment() != null || !(site.getPath().isEmpty() || "/".equals(site.getPath()))) {
-            return false;
-        }
-        return "https".equals(site.getScheme())
-            || ("http".equals(site.getScheme()) && ("localhost".equals(host) || "127.0.0.1".equals(host)));
+    /** Scheduled work is cancelled by the server. A command in progress is sent again after the start. */
+    @Override
+    public void onDisable() {
+        if (bridge != null) bridge.close();
+        if (access != null) access.close();
     }
 }

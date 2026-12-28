@@ -1,3 +1,18 @@
-# Base URL of the MineOrt site. HTTPS is required outside localhost.
+# MineOrt Bridge. The site shows these lines ready to copy when a key is issued:
+# admin area -> "Сервер" -> "Выпустить ключ".
+
+# Address of the site. HTTPS is required outside localhost.
 site-url: ""
+server-id: ""
+# The key can also come from the environment: MINEORT_BRIDGE_KEY_ID and MINEORT_BRIDGE_SECRET.
+key-id: ""
+key-secret: ""
+# Commands of the site are accepted only with a signature of one of these keys.
+public-keys: {}
+
+# Positions of players and the command /marker.
 map-enabled: true
+# Worlds shown on the map: the key (minecraft:overworld) or the name (world).
+worlds:
+  overworld: "minecraft:overworld"
+  nether: "minecraft:the_nether"

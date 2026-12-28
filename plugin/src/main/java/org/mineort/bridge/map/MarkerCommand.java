@@ -19,11 +19,13 @@ public final class MarkerCommand implements CommandExecutor {
     private static final String ENDPOINT = "/api/bridge/v1/community/marker";
     private final JavaPlugin plugin;
     private final BridgeHttp bridge;
+    private final MapDimensions dimensions;
     private final MarkerCooldown cooldown = new MarkerCooldown();
 
-    public MarkerCommand(JavaPlugin plugin, BridgeHttp bridge) {
+    public MarkerCommand(JavaPlugin plugin, BridgeHttp bridge, MapDimensions dimensions) {
         this.plugin = plugin;
         this.bridge = bridge;
+        this.dimensions = dimensions;
     }
 
     private record Request(
@@ -43,7 +45,7 @@ public final class MarkerCommand implements CommandExecutor {
             return true;
         }
         Location location = player.getLocation();
-        String dimension = MapDimensions.forWorld(location.getWorld());
+        String dimension = dimensions.forWorld(location.getWorld());
         if (dimension == null) {
             player.sendMessage(Component.text("В этом мире метки Атласа недоступны."));
             return true;

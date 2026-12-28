@@ -22,10 +22,12 @@ import java.util.concurrent.atomic.AtomicLong;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
-public final class BridgeHttp {
+public final class BridgeHttp implements AutoCloseable {
     private static final Gson JSON = new Gson();
     private static final HexFormat HEX = HexFormat.of();
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(5);
+    /** Smaller differences are the time an answer travels, not a wrong clock. */
+    private static final long CLOCK_TOLERANCE_SECONDS = 5;
     private final HttpClient http = HttpClient.newBuilder()
         .connectTimeout(Duration.ofSeconds(3))
         .build();
@@ -36,7 +38,7 @@ public final class BridgeHttp {
     private final String secret;
     private final String version;
 
-    BridgeHttp(URI site, String keyId, String secret, String version) {
+    public BridgeHttp(URI site, String keyId, String secret, String version) {
         this.site = site;
         this.keyId = keyId;
         this.secret = secret;
@@ -58,6 +60,17 @@ public final class BridgeHttp {
         }
     }
 
+    /** The time of the site: every answer carries it, so a wrong clock here does no harm. */
+    public Instant now() {
+        return Instant.now().plusSeconds(clockOffset.get());
+    }
+
+    /** Stops at once; requests in progress are dropped. */
+    @Override
+    public void close() {
+        http.shutdownNow();
+    }
+
     public String markerUrl(UUID markerId) {
         return site.resolve("/map?m=" + markerId).toASCIIString();
     }
@@ -76,8 +89,7 @@ public final class BridgeHttp {
     }
 
     private CompletableFuture<Reply> send(String path, String body) {
-        long now = Instant.now().getEpochSecond() + clockOffset.get();
-        String timestamp = Long.toString(now);
+        String timestamp = Long.toString(now().getEpochSecond());
         byte[] entropy = new byte[16];
         random.nextBytes(entropy);
         String nonce = HEX.formatHex(entropy);
@@ -95,9 +107,9 @@ public final class BridgeHttp {
             .thenApply(response -> {
                 JsonObject data = readObject(response.body());
                 Reply reply = new Reply(response.statusCode(), data);
-                long localTime = Instant.now().getEpochSecond();
-                if ("ERR_TS_SKEW".equals(reply.text("error"))) {
-                    clockOffset.set(reply.integer("server_time", localTime) - localTime);
+                long siteTime = reply.integer("server_time", 0);
+                if (siteTime > 0 && Math.abs(siteTime - now().getEpochSecond()) > CLOCK_TOLERANCE_SECONDS) {
+                    clockOffset.set(siteTime - Instant.now().getEpochSecond());
                 }
                 return reply;
             });

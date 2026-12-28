@@ -1,15 +1,12 @@
 package org.mineort.bridge.map;
 
+import java.util.Map;
 import org.bukkit.World;
 
-final class MapDimensions {
-    private MapDimensions() {}
-
-    static String forWorld(World world) {
-        return switch (world.getEnvironment()) {
-            case NORMAL -> "overworld";
-            case NETHER -> "nether";
-            default -> null;
-        };
+/** Which worlds are on the map. Others (a lobby, a test world) are never reported. */
+public record MapDimensions(Map<String, String> byWorld) {
+    String forWorld(World world) {
+        String dimension = byWorld.get(world.getKey().asString());
+        return dimension != null ? dimension : byWorld.get(world.getName());
     }
 }
