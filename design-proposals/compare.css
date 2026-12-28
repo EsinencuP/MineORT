@@ -1,0 +1,368 @@
+/* The comparison page stays neutral; only each concept's own block wears its look. */
+body {
+  color: #1d2125;
+  background: #fff;
+  font:
+    400 17px/1.6 "Golos Text",
+    system-ui,
+    sans-serif;
+}
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+:focus-visible {
+  outline: 3px solid #2b6fd6;
+  outline-offset: 3px;
+}
+.cmp-head,
+main > section:not(#concepts) {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 56px 32px 0;
+}
+.cmp-head p,
+main > section > p,
+#verdict ol {
+  max-width: 68ch;
+}
+.cmp-head p {
+  margin-top: 14px;
+}
+h1 {
+  font-size: clamp(34px, 5vw, 56px);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+section > h2 {
+  font-size: 32px;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  margin-bottom: 12px;
+}
+.cmp-head nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-top: 20px;
+}
+.cmp-head nav a {
+  padding: 10px 0;
+  font-weight: 500;
+}
+.cmp-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.cmp-pick button,
+.cmp-open {
+  min-height: 44px;
+  padding: 0 16px;
+  background: #fff;
+  border: 1px solid #9aa3ab;
+  border-radius: 8px;
+}
+.cmp-pick button:hover {
+  border-color: #1d2125;
+}
+.cmp-pick [aria-pressed="true"] {
+  color: #fff;
+  background: #1d2125;
+  border-color: #1d2125;
+}
+.cmp-three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin: 28px 0 16px;
+}
+.cmp-three a {
+  text-decoration: none;
+}
+.cmp-three b {
+  display: block;
+  margin-bottom: 10px;
+}
+.cmp-three img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #c4cacf;
+}
+.cmp-three a:hover img {
+  border-color: #1d2125;
+}
+.cmp-three[data-size="phone"] img {
+  max-width: 300px;
+}
+.cmp-note {
+  color: #555f68;
+}
+
+/* each concept in its own material */
+#concepts {
+  margin-top: 72px;
+}
+#concepts article {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-rows: auto auto 1fr;
+  gap: 24px 64px;
+  padding: 72px max(32px, calc(50vw - 628px));
+}
+#concepts header p {
+  margin-top: 12px;
+  font-size: 21px;
+}
+.cmp-text {
+  grid-column: 2;
+  grid-row: 1 / 4;
+}
+.cmp-text > p {
+  font-size: 19px;
+}
+.cmp-text h3 {
+  margin: 28px 0 8px;
+  font-size: 19px;
+}
+.cmp-text dl {
+  margin-top: 24px;
+}
+.cmp-text dl div {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--edge);
+}
+.cmp-text dt {
+  font-weight: 700;
+}
+.cmp-pros {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+}
+.cmp-pros ul {
+  padding-left: 20px;
+  list-style: square;
+}
+.cmp-pros li + li {
+  margin-top: 6px;
+}
+.cmp-refs li {
+  padding: 10px 0;
+  border-top: 1px solid var(--edge);
+}
+.cmp-refs a {
+  display: block;
+  font-weight: 700;
+}
+.cmp-colors {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-self: start;
+  font-size: 13px;
+}
+.cmp-colors li {
+  padding-top: 72px;
+  background: linear-gradient(var(--c), var(--c)) top / 100% 64px no-repeat;
+}
+.cmp-art {
+  position: relative;
+}
+.cmp-art img {
+  display: block;
+  width: 100%;
+}
+.cmp-open {
+  display: inline-grid;
+  place-items: center;
+  min-height: 48px;
+  margin-top: 28px;
+  padding: 0 24px;
+  text-decoration: none;
+  font-weight: 700;
+}
+.cmp-a {
+  --edge: #333e48;
+  color: #e9eef2;
+  background: #12171c;
+  font-family: Inter, system-ui, sans-serif;
+}
+.cmp-a h2 {
+  font:
+    700 64px/1 "Pixar One",
+    system-ui;
+}
+.cmp-a .cmp-art {
+  padding: 24px;
+  background: linear-gradient(#1c3654, #2b5277);
+  border-radius: 14px;
+}
+.cmp-a .cmp-open {
+  color: #06210f;
+  background: #2fbf71;
+  border: 0;
+  border-radius: 10px;
+}
+.cmp-a .cmp-colors li:first-child,
+.cmp-a .cmp-colors li:nth-child(2) {
+  box-shadow: inset 0 1px 0 #333e48;
+}
+.cmp-b {
+  --edge: #c3d0d4;
+  color: #14242a;
+  background: #e6edef;
+}
+.cmp-b h2 {
+  font:
+    800 112px/0.82 "Sofia Sans Extra Condensed",
+    sans-serif;
+}
+.cmp-b .cmp-art {
+  padding-left: 48px;
+}
+.cmp-spine {
+  position: absolute;
+  inset: 0 auto 0 8px;
+  width: 8px;
+  background: linear-gradient(
+    #c2562b 0 24%,
+    #b0714e 0 48%,
+    #7c8f68 0 74%,
+    #3f8f7f 0
+  );
+}
+.cmp-b .cmp-open {
+  color: #fff;
+  background: #1d6358;
+  border: 0;
+  border-radius: 3px;
+}
+.cmp-c {
+  --edge: #cdb88c;
+  color: #3a2616;
+  background: #f1e5c6;
+  font:
+    400 18px/1.5 "Alegreya Sans",
+    system-ui,
+    sans-serif;
+}
+.cmp-c h2 {
+  font:
+    800 76px/0.95 "Alegreya Sans SC",
+    system-ui;
+}
+.cmp-c .cmp-art img {
+  border: 2px solid #3a2616;
+  image-rendering: pixelated;
+}
+.cmp-c .cmp-open {
+  color: #fffbe9;
+  background: #35602a;
+  border: 2px solid #3a2616;
+  border-radius: 0;
+}
+
+.cmp-scroll {
+  margin-top: 24px;
+  overflow-x: auto;
+}
+.cmp-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+}
+.cmp-table th,
+.cmp-table td {
+  padding: 14px 20px 14px 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid #d5dadd;
+}
+.cmp-table tbody th {
+  width: 22%;
+}
+.cmp-table td b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cmp-table [data-r] b::before {
+  content: "";
+  width: 36px;
+  height: 10px;
+  background: repeating-linear-gradient(
+    90deg,
+    #1d2125 0 10px,
+    transparent 10px 13px
+  );
+}
+.cmp-table [data-r="1"] b::before {
+  background: linear-gradient(90deg, #1d2125 10px, transparent 0);
+}
+.cmp-table [data-r="2"] b::before {
+  background: linear-gradient(
+    90deg,
+    #1d2125 0 10px,
+    transparent 0 13px,
+    #1d2125 0 23px,
+    transparent 0
+  );
+}
+.cmp-mods td {
+  width: 40%;
+}
+#verdict {
+  padding-bottom: 96px !important;
+}
+#verdict ol {
+  display: grid;
+  gap: 14px;
+  margin: 24px 0;
+  padding-left: 24px;
+  list-style: decimal;
+}
+.cmp-lead {
+  font-size: 20px;
+}
+@media (max-width: 900px) {
+  .cmp-head,
+  main > section:not(#concepts) {
+    padding: 40px 18px 0;
+  }
+  #concepts article {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    padding: 48px 18px;
+  }
+  .cmp-text {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .cmp-three {
+    display: flex;
+    margin-right: -18px;
+    overflow-x: auto;
+  }
+  .cmp-three a {
+    flex: 0 0 min(86%, 440px);
+  }
+  .cmp-three[data-size="phone"] a {
+    flex-basis: 250px;
+  }
+  .cmp-pros {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .cmp-text dl div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .cmp-colors {
+    font-size: 11px;
+  }
+}

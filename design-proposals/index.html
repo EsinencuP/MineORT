@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>MineOrt: три варианта дизайна</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Alegreya+Sans+SC:wght@800&family=Alegreya+Sans:wght@400;700&family=Golos+Text:wght@400;500;600;700&family=Inter:wght@400;600&family=Sofia+Sans+Extra+Condensed:wght@800&display=swap"
+    />
+    <link rel="stylesheet" href="shared/proto.css" />
+    <link rel="stylesheet" href="compare.css" />
+  </head>
+  <body>
+    <header class="cmp-head">
+      <h1>Три варианта MineOrt</h1>
+      <p>
+        Во всех трёх одни и те же разделы, игроки и события. Отличается вопрос,
+        на который сайт отвечает первым: что у меня сейчас, что произошло или
+        где это. Карта Atlas везде одна и та же, вы просили её не менять.
+      </p>
+      <p>
+        Это макеты. Кнопки переключают картинки, но ничего не сохраняют, а все
+        данные вымышлены.
+      </p>
+      <nav aria-label="На этой странице">
+        <a href="#screens">Сравнить экраны</a
+        ><a href="#concepts">Подробно о каждом</a><a href="#table">Таблица</a
+        ><a href="#modules">Что уже есть в коде</a
+        ><a href="#verdict">Что решить</a>
+      </nav>
+    </header>
+
+    <main>
+      <section id="screens">
+        <h2>Один экран, три варианта</h2>
+        <div class="cmp-pick" role="group" aria-label="Экран">
+          <button data-screen-pick="feed" aria-pressed="true">Главная</button
+          ><button data-screen-pick="build">Постройка</button
+          ><button data-screen-pick="project">Проект</button
+          ><button data-screen-pick="events">События</button
+          ><button data-screen-pick="event">Событие</button
+          ><button data-screen-pick="profile">Профиль</button
+          ><button data-screen-pick="privacy">Приватность</button
+          ><button data-screen-pick="map">Карта</button
+          ><button data-screen-pick="wiki">Энциклопедия</button
+          ><button data-screen-pick="bot">Telegram</button
+          ><button data-screen-pick="system">Кнопки и цвета</button>
+        </div>
+        <div class="cmp-pick cmp-size" role="group" aria-label="Устройство">
+          <button data-size-pick="desktop" aria-pressed="true">Компьютер</button
+          ><button data-size-pick="tablet">Планшет</button
+          ><button data-size-pick="phone">Телефон</button>
+        </div>
+        <div class="cmp-three" data-size="desktop">
+          <a data-shot="a" data-dir="a-baza" href="a-baza/index.html#/feed"
+            ><b>A · База</b
+            ><img
+              src="previews/a-feed-desktop.webp"
+              alt="Концепция A, главная"
+              width="760"
+              height="475"
+          /></a>
+          <a
+            data-shot="b"
+            data-dir="b-letopis"
+            href="b-letopis/index.html#/feed"
+            ><b>B · Летопись</b
+            ><img
+              src="previews/b-feed-desktop.webp"
+              alt="Концепция B, главная"
+              width="760"
+              height="475"
+          /></a>
+          <a data-shot="c" data-dir="c-atlas" href="c-atlas/index.html#/feed"
+            ><b>C · Атлас</b
+            ><img
+              src="previews/c-feed-desktop.webp"
+              alt="Концепция C, главная"
+              width="760"
+              height="475"
+          /></a>
+        </div>
+        <p class="cmp-note">
+          Нажмите на картинку, чтобы открыть этот экран в макете. Внутри
+          работают меню, карта, запись на событие и вторая цветовая тема.
+        </p>
+      </section>
+
+      <section id="concepts">
+        <article class="cmp-a">
+          <header>
+            <h2>База</h2>
+            <p>Что у меня сейчас</p>
+          </header>
+          <div class="cmp-art">
+            <img src="../public/art/hero.webp" alt="" />
+          </div>
+          <ul class="cmp-colors">
+            <li style="--c: #12171c">#12171C</li>
+            <li style="--c: #1a2026">#1A2026</li>
+            <li style="--c: #e9eef2">#E9EEF2</li>
+            <li style="--c: #2fbf71">#2FBF71</li>
+            <li style="--c: #d4ae52">#D4AE52</li>
+          </ul>
+          <div class="cmp-text">
+            <p>
+              Продолжение нынешнего сайта. Меню стоит слева, а главная собрана
+              из плиток: чем важнее дело, тем крупнее плитка. Настроение
+              спокойное и собранное, как у хорошо разложенного сундука.
+            </p>
+            <dl>
+              <div>
+                <dt>Шрифты</dt>
+                <dd>
+                  Pixar One для названий экранов, Inter для текста. Оба уже на
+                  сайте.
+                </dd>
+              </div>
+              <div>
+                <dt>Профиль</dt>
+                <dd>
+                  Карточка игрока, цифры, достижения в ячейках инвентаря.
+                  Приватность — таблица «кто что видит».
+                </dd>
+              </div>
+              <div>
+                <dt>Сообщество</dt>
+                <dd>Лента карточек, рядом проект, которому нужны руки.</dd>
+              </div>
+              <div>
+                <dt>События</dt>
+                <dd>Календарь на месяц и список ближайших.</dd>
+              </div>
+              <div>
+                <dt>Карта</dt>
+                <dd>Atlas на весь экран рядом с меню.</dd>
+              </div>
+              <div>
+                <dt>Telegram</dt>
+                <dd>Короткие сообщения с кнопками действий.</dd>
+              </div>
+            </dl>
+            <div class="cmp-pros">
+              <div>
+                <h3>Сильные стороны</h3>
+                <ul>
+                  <li>
+                    Делать меньше всего: цвета, шрифты и обе темы уже есть.
+                  </li>
+                  <li>На компьютере главное видно без прокрутки.</li>
+                  <li>Таблица приватности понятна сразу.</li>
+                </ul>
+              </div>
+              <div>
+                <h3>Слабые стороны</h3>
+                <ul>
+                  <li>
+                    Запоминается хуже других: такие плитки есть у многих
+                    сервисов.
+                  </li>
+                  <li>Когда построек и событий мало, плитки пустуют.</li>
+                  <li>На телефоне плитки превращаются в длинную ленту.</li>
+                </ul>
+              </div>
+            </div>
+            <h3>Откуда идеи</h3>
+            <ul class="cmp-refs">
+              <li>
+                <a href="https://store.steampowered.com/points/shop"
+                  >Steam, магазин очков</a
+                >Беру постоянную колонку разделов слева. Не беру витрину с
+                ценами. Разделов у нас пять, и колонка держит их на виду.
+              </li>
+              <li>
+                <a href="https://osu.ppy.sh/users/2">osu!, профиль игрока</a
+                >Беру цифры и достижения одной сеткой. Не беру рейтинги: у
+                сервера для друзей нет таблицы лидеров.
+              </li>
+              <li>
+                <a href="https://luma.com/tokyo">Luma, календарь города</a>Беру
+                карточку события, где сразу видны дата и место. Не беру афиши:
+                их некому рисовать к каждому событию.
+              </li>
+              <li>
+                <a href="https://modrinth.com/plugin/bluemap/gallery"
+                  >Modrinth, галерея</a
+                >Беру ровную сетку кадров. Не беру технические подписи и версии.
+              </li>
+            </ul>
+            <a class="cmp-open" href="a-baza/index.html">Открыть макет A</a>
+          </div>
+        </article>
+
+        <article class="cmp-b">
+          <header>
+            <h2>Летопись</h2>
+            <p>Что произошло и когда</p>
+          </header>
+          <div class="cmp-art">
+            <i class="cmp-spine" aria-hidden="true"></i
+            ><img src="../public/art/meadow.webp" alt="" />
+          </div>
+          <ul class="cmp-colors">
+            <li style="--c: #e6edef">#E6EDEF</li>
+            <li style="--c: #14242a">#14242A</li>
+            <li style="--c: #c2562b">#C2562B</li>
+            <li style="--c: #7c8f68">#7C8F68</li>
+            <li style="--c: #3f8f7f">#3F8F7F</li>
+          </ul>
+          <div class="cmp-text">
+            <p>
+              Сайт как история мира. Всё стоит на одной оси времени: сверху
+              будущее, ниже сегодня и прошлое. Ось медная и с возрастом
+              зеленеет, как медь в игре. Настроение светлое, как у хорошей книги
+              с крупными датами.
+            </p>
+            <dl>
+              <div>
+                <dt>Шрифты</dt>
+                <dd>
+                  Sofia Sans Extra Condensed для дат и заголовков, Golos Text
+                  для чтения.
+                </dd>
+              </div>
+              <div>
+                <dt>Профиль</dt>
+                <dd>
+                  Рассказ об игроке и его личная летопись. Приватность — фразы
+                  вроде «Мою статистику видят участники».
+                </dd>
+              </div>
+              <div>
+                <dt>Сообщество</dt>
+                <dd>Постройка показана по этапам, проект по главам.</dd>
+              </div>
+              <div>
+                <dt>События</dt>
+                <dd>Шкала на пять недель и страница дня с огромной датой.</dd>
+              </div>
+              <div>
+                <dt>Карта</dt>
+                <dd>Рядом с Atlas список мест по дате появления.</dd>
+              </div>
+              <div>
+                <dt>Telegram</dt>
+                <dd>Каждое сообщение начинается с даты.</dd>
+              </div>
+            </dl>
+            <div class="cmp-pros">
+              <div>
+                <h3>Сильные стороны</h3>
+                <ul>
+                  <li>Сервер выглядит живым, даже если играет пять человек.</li>
+                  <li>
+                    Легче всего читать, на телефоне почти ничего не теряется.
+                  </li>
+                  <li>Узнаётся по одной детали — медной оси.</li>
+                </ul>
+              </div>
+              <div>
+                <h3>Слабые стороны</h3>
+                <ul>
+                  <li>Кто сейчас в игре, видно хуже, чем в A.</li>
+                  <li>
+                    Через год понадобятся поиск и переход к нужному месяцу.
+                  </li>
+                  <li>На широком экране остаётся много свободного места.</li>
+                </ul>
+              </div>
+            </div>
+            <h3>Откуда идеи</h3>
+            <ul class="cmp-refs">
+              <li>
+                <a href="https://ourworldindata.org/latest"
+                  >Our World in Data, новости</a
+                >Беру ленту, разбитую по датам. Не беру длинные тексты: у нас
+                записи в две строки.
+              </li>
+              <li>
+                <a href="https://itch.io/jams">itch.io, геймджемы</a>Беру шкалу,
+                где события лежат на неделях. Не беру плотность: у них десятки
+                полос, у нас четыре.
+              </li>
+              <li>
+                <a href="https://histography.io/">Histography</a>Беру время как
+                главный способ передвижения. Не беру россыпь точек без подписей.
+              </li>
+              <li>
+                <a href="https://hermitcraft.com/">HermitCraft</a>Беру мысль,
+                что сервер — это прежде всего его люди. Не беру опору на видео.
+              </li>
+            </ul>
+            <a class="cmp-open" href="b-letopis/index.html">Открыть макет B</a>
+          </div>
+        </article>
+
+        <article class="cmp-c">
+          <header>
+            <h2>Атлас</h2>
+            <p>Где это</p>
+          </header>
+          <div class="cmp-art"><img src="shared/cut.webp" alt="" /></div>
+          <ul class="cmp-colors">
+            <li style="--c: #f1e5c6">#F1E5C6</li>
+            <li style="--c: #3a2616">#3A2616</li>
+            <li style="--c: #35602a">#35602A</li>
+            <li style="--c: #2f5d6b">#2F5D6B</li>
+            <li style="--c: #b4382e">#B4382E</li>
+          </ul>
+          <div class="cmp-text">
+            <p>
+              Весь сайт становится продолжением карты. Слева лист с закладками,
+              справа всегда открыт Atlas. Наводите на запись — на карте
+              загорается её точка. Настроение экспедиции: чернила, пергамент,
+              прямые углы.
+            </p>
+            <dl>
+              <div>
+                <dt>Шрифты</dt>
+                <dd>
+                  Alegreya Sans SC для названий, Alegreya Sans для текста,
+                  Modula только внутри карты.
+                </dd>
+              </div>
+              <div>
+                <dt>Профиль</dt>
+                <dd>
+                  Следы игрока на карте и печати за достижения. Приватность —
+                  круги «я, участники, все».
+                </dd>
+              </div>
+              <div>
+                <dt>Сообщество</dt>
+                <dd>
+                  У каждой постройки расстояние от спавна, проект нарисован
+                  маршрутом.
+                </dd>
+              </div>
+              <div>
+                <dt>События</dt>
+                <dd>Флаги на карте и подсказка, как дойти.</dd>
+              </div>
+              <div>
+                <dt>Карта</dt>
+                <dd>Она и есть основа сайта.</dd>
+              </div>
+              <div>
+                <dt>Telegram</dt>
+                <dd>К анонсу приложен кусочек карты.</dd>
+              </div>
+            </dl>
+            <div class="cmp-pros">
+              <div>
+                <h3>Сильные стороны</h3>
+                <ul>
+                  <li>
+                    Самый узнаваемый вариант, растёт из карты, которая вам
+                    нравится.
+                  </li>
+                  <li>Постройки, события и маршруты связаны с местом.</li>
+                  <li>Хорошо занимает широкий экран.</li>
+                </ul>
+              </div>
+              <div>
+                <h3>Слабые стороны</h3>
+                <ul>
+                  <li>
+                    Новостям, профилю и настройкам карта не нужна, там она
+                    просто фон.
+                  </li>
+                  <li>На телефоне карта забирает треть экрана.</li>
+                  <li>
+                    Пока нет хостинга, карта пустая, и идея не работает в полную
+                    силу.
+                  </li>
+                </ul>
+              </div>
+            </div>
+            <h3>Откуда идеи</h3>
+            <ul class="cmp-refs">
+              <li>
+                <a href="https://www.openstreetmap.org/">OpenStreetMap</a>Беру
+                лист с описанием рядом с картой. Не беру инструменты редактора.
+              </li>
+              <li>
+                <a
+                  href="https://www.gamerguides.com/the-legend-of-zelda-tears-of-the-kingdom/maps/hyrule-surface-map"
+                  >Gamer Guides, карта Zelda</a
+                >Беру категории меток, которые включаются по одной. Не беру
+                сотни мелких значков.
+              </li>
+              <li>
+                <a href="https://map.wynncraft.com/">Wynncraft, карта</a>Беру
+                подписи прямо на карте Minecraft. Не беру игровые уровни и войны
+                за территории.
+              </li>
+              <li>
+                <a href="https://minecraft.wiki/w/Cherry_Grove"
+                  >Minecraft Wiki, вишнёвая роща</a
+                >Беру порядок статьи: что это, где, что взять. Не беру тексты и
+                таблицы: у нас важны находки ваших игроков.
+              </li>
+            </ul>
+            <a class="cmp-open" href="c-atlas/index.html">Открыть макет C</a>
+          </div>
+        </article>
+      </section>
+
+      <section id="table">
+        <h2>Сравнение</h2>
+        <p>Оценки мои, на игроках макеты не проверялись.</p>
+        <div
+          class="cmp-scroll"
+          tabindex="0"
+          role="region"
+          aria-label="Таблица сравнения"
+        >
+          <table class="cmp-table">
+            <thead>
+              <tr>
+                <td></td>
+                <th scope="col">A · База</th>
+                <th scope="col">B · Летопись</th>
+                <th scope="col">C · Атлас</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Узнаваемость MineOrt</th>
+                <td data-r="1"><b>Слабо</b>Привычные плитки</td>
+                <td data-r="3"><b>Сильно</b>Медная ось времени</td>
+                <td data-r="3"><b>Сильно</b>Сайт выглядит как карта</td>
+              </tr>
+              <tr>
+                <th scope="row">Читаемость</th>
+                <td data-r="2"><b>Средне</b>Много мелких подписей</td>
+                <td data-r="3"><b>Сильно</b>Одна колонка, крупные даты</td>
+                <td data-r="2"><b>Средне</b>Лист узкий, рядом пёстрая карта</td>
+              </tr>
+              <tr>
+                <th scope="row">Удобство навигации</th>
+                <td data-r="3">
+                  <b>Сильно</b>Меню и плитки ведут сразу к делу
+                </td>
+                <td data-r="2"><b>Средне</b>Старые записи надо искать</td>
+                <td data-r="2"><b>Средне</b>Два пути: закладки и карта</td>
+              </tr>
+              <tr>
+                <th scope="row">На компьютере</th>
+                <td data-r="3"><b>Сильно</b>Всё важное на одном экране</td>
+                <td data-r="2"><b>Средне</b>Свободные поля по бокам</td>
+                <td data-r="3"><b>Сильно</b>Список и карта рядом</td>
+              </tr>
+              <tr>
+                <th scope="row">На телефоне</th>
+                <td data-r="2"><b>Средне</b>Плитки встают длинной лентой</td>
+                <td data-r="3"><b>Сильно</b>Меняется только место даты</td>
+                <td data-r="1"><b>Слабо</b>Карта занимает треть экрана</td>
+              </tr>
+              <tr>
+                <th scope="row">Подходит для карты</th>
+                <td data-r="2"><b>Средне</b>Карта живёт отдельным разделом</td>
+                <td data-r="2"><b>Средне</b>Есть список мест по датам</td>
+                <td data-r="3"><b>Сильно</b>Карта связана со всем</td>
+              </tr>
+              <tr>
+                <th scope="row">Подходит для сообщества</th>
+                <td data-r="2"><b>Средне</b>Обычная лента</td>
+                <td data-r="3"><b>Сильно</b>Общая история сервера</td>
+                <td data-r="2"><b>Средне</b>Записи без места теряются</td>
+              </tr>
+              <tr>
+                <th scope="row">Техническая реализуемость</th>
+                <td data-r="3"><b>Сильно</b>Основа уже есть</td>
+                <td data-r="2">
+                  <b>Средне</b>Новые шрифты и лента, даты уже хранятся
+                </td>
+                <td data-r="1">
+                  <b>Слабо</b>Карта на каждой странице, данные нужны с сервера
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="modules">
+        <h2>Что уже есть в коде</h2>
+        <p>
+          Это не зависит от выбора дизайна. Правая колонка нарисована в макетах,
+          но ещё не сделана.
+        </p>
+        <div
+          class="cmp-scroll"
+          tabindex="0"
+          role="region"
+          aria-label="Таблица модулей"
+        >
+          <table class="cmp-table cmp-mods">
+            <thead>
+              <tr>
+                <th scope="col">Модуль</th>
+                <th scope="col">Есть</th>
+                <th scope="col">Нужно сделать</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Профиль</th>
+                <td>
+                  Привязка Minecraft кодом из игры, вход через Telegram,
+                  описание, статистика, достижения
+                </td>
+                <td>
+                  Титул, уровни видимости вместо «да/нет», события в профиле,
+                  самостоятельная отвязка Minecraft
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Сообщество</th>
+                <td>
+                  Посты, галерея с категориями, реакции, комментарии, жалобы,
+                  проекты со списком нужного
+                </td>
+                <td>
+                  Страница постройки с авторами и местом, правка своего поста,
+                  удаление своего комментария, новости проекта
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">События</th>
+                <td>
+                  Список и месяц, запись, лист ожидания, приглашения, перенос,
+                  отмена, календарь
+                </td>
+                <td>
+                  Итоги, правила, обложка, черновик, состояние «завершено»
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Карта</th>
+                <td>
+                  Atlas, общие, гильдейские и личные метки, области, маршруты
+                </td>
+                <td>
+                  Слои по категориям, личные открытия, энциклопедия, проверка
+                  точек модератором
+                </td>
+              </tr>
+              <tr>
+                <th scope="row">Telegram</th>
+                <td>
+                  Команды /start и /link, категории уведомлений, тихие часы
+                </td>
+                <td>
+                  Команды /profile, /server, /events и /help, настройки прямо в
+                  боте
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="verdict">
+        <h2>Что решить</h2>
+        <p class="cmp-lead">
+          Я бы взял за основу B. Летопись держится на датах, а они уже есть у
+          постов, событий и достижений. Она не зависит от хостинга, которого
+          пока нет, и хорошо работает на телефоне. Из C добавил бы проект в виде
+          маршрута, а из A блок «Сейчас в игре». Но решение за вами.
+        </p>
+        <ol>
+          <li>
+            <b>Какой дизайн делать.</b> Можно одобрить A, B или C, взять один за
+            основу и добавить части других, прислать свой пример или попросить
+            новую попытку.
+          </li>
+          <li>
+            <b>«Вы» или «ты».</b> Сейчас сайт говорит то так, то так. В макетах
+            везде «вы».
+          </li>
+          <li>
+            <b>Уровни видимости.</b> В макетах их три: все, участники, только я.
+            В вашем документе были ещё «только владельцу и администраторам» и
+            «скрыто». Для игрока это одно и то же, поэтому я их объединил.
+          </li>
+        </ol>
+        <p>
+          Пока вы не одобрите дизайн, рабочий сайт, базу и плагин я не меняю.
+        </p>
+      </section>
+    </main>
+    <script src="compare.js"></script>
+  </body>
+</html>

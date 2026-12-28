@@ -1,0 +1,1500 @@
+<!doctype html>
+<html lang="ru" data-theme="dark" data-concept="A · База">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>A · База</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    />
+    <link rel="stylesheet" href="../shared/proto.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="proto">
+      <b>A · База</b>
+      <label
+        >Экран
+        <select data-picker>
+          <option value="feed">Обзор</option>
+          <option value="build">Постройка</option>
+          <option value="project">Проект</option>
+          <option value="events">События</option>
+          <option value="event">Событие</option>
+          <option value="profile">Профиль</option>
+          <option value="privacy">Приватность</option>
+          <option value="map">Карта</option>
+          <option value="wiki">Энциклопедия</option>
+          <option value="bot">Telegram</option>
+          <option value="system">Система</option>
+        </select></label
+      >
+      <a
+        data-same-screen="../b-letopis/index.html"
+        href="../b-letopis/index.html"
+        >B · Летопись</a
+      ><a data-same-screen="../c-atlas/index.html" href="../c-atlas/index.html"
+        >C · Атлас</a
+      ><a href="../index.html">Сравнение</a
+      ><button type="button" data-theme-toggle>Другая тема</button
+      ><span>Макет, данные вымышлены</span>
+    </div>
+
+    <div class="shell">
+      <aside class="rail">
+        <a class="logo" href="#/feed"
+          ><img
+            src="../../public/brand/logo-160.webp"
+            alt=""
+            width="36"
+            height="36"
+          /><b>MineOrt</b></a
+        >
+        <nav aria-label="Главное меню">
+          <a data-nav="feed" href="#/feed"
+            ><img
+              class="px"
+              src="../../public/map/ui/markers/campfire.png"
+              alt=""
+            />Обзор</a
+          >
+          <a data-nav="build project" href="#/build"
+            ><img
+              class="px"
+              src="../../public/map/ui/markers/house.png"
+              alt=""
+            />Постройки</a
+          >
+          <a data-nav="events event" href="#/events"
+            ><img
+              class="px"
+              src="../../public/map/ui/markers/bell.png"
+              alt=""
+            />События</a
+          >
+          <a data-nav="map wiki" href="#/map"
+            ><img
+              class="px"
+              src="../../public/map/ui/markers/compass.png"
+              alt=""
+            />Карта</a
+          >
+          <a data-nav="profile privacy" href="#/profile"
+            ><img
+              class="px"
+              src="../../public/map/ui/markers/shield.png"
+              alt=""
+            />Игроки</a
+          >
+        </nav>
+        <div class="rail-end">
+          <p class="live"><i></i><span>8 из 40 в игре</span></p>
+          <button type="button" class="btn ghost" data-theme-toggle>
+            Сменить тему
+          </button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <!-- обзор -->
+        <section data-screen="feed" data-title="Обзор">
+          <header class="head keep">
+            <h1>Добрый вечер, Steve_01</h1>
+            <a class="me" href="#/profile" aria-label="Мой профиль"
+              ><img class="face" src="../../public/avatars/steve.png" alt=""
+            /></a>
+          </header>
+          <div class="bento">
+            <article class="tile next">
+              <div class="next-text">
+                <p class="chip ok">Регистрация открыта</p>
+                <h2>Новогодняя ярмарка на спавне</h2>
+                <p class="soft">
+                  Четверг, 31 декабря, 19:00 · Рыночная площадь
+                </p>
+                <p class="count"><b>3</b> дня <b>2</b> часа</p>
+                <div class="row">
+                  <button
+                    class="btn"
+                    data-set="event:joined"
+                    data-toast="Вы записаны на ярмарку"
+                    data-when="event:open"
+                  >
+                    Записаться</button
+                  ><span class="chip ok" data-when="event:joined event:done"
+                    >✓ Вы записаны</span
+                  ><a class="btn ghost" href="#/event">Подробнее</a>
+                </div>
+              </div>
+              <img
+                class="art"
+                src="../../public/art/hero.webp"
+                alt="Замок на острове"
+              />
+            </article>
+            <article class="tile server">
+              <h2>Сейчас в игре</h2>
+              <p class="big">8<small> из 40</small></p>
+              <ul class="people">
+                <li>
+                  <img
+                    class="face"
+                    src="../../public/avatars/kai.png"
+                    alt=""
+                  /><span>Kai_Stone</span>
+                </li>
+                <li>
+                  <img
+                    class="face"
+                    src="../../public/avatars/noor.png"
+                    alt=""
+                  /><span>Noor_K</span>
+                </li>
+                <li>
+                  <img
+                    class="face"
+                    src="../../public/avatars/ari.png"
+                    alt=""
+                  /><span>Ari_Fox</span>
+                </li>
+                <li class="soft">и ещё 5</li>
+              </ul>
+              <button class="btn ghost wide" data-toast="Адрес скопирован">
+                Скопировать адрес
+              </button>
+            </article>
+
+            <div class="stream">
+              <div class="tabs" role="group" aria-label="Что показывать">
+                <button aria-pressed="true">Всё</button
+                ><button aria-pressed="false">Постройки</button
+                ><button aria-pressed="false">Новости</button
+                ><button aria-pressed="false">Проекты</button>
+              </div>
+              <article class="tile post">
+                <a class="shot" href="#/build"
+                  ><img
+                    src="../../public/art/meadow.webp"
+                    alt="Мельница среди пшеничного поля"
+                /></a>
+                <div class="post-text">
+                  <p class="by">
+                    <img
+                      class="face s"
+                      src="../../public/avatars/sunny.png"
+                      alt=""
+                    /><b>SunnyDay</b>
+                    <span class="soft">и Kai_Stone · 24 декабря</span>
+                  </p>
+                  <h3><a href="#/build">Мельница в Медовой долине</a></h3>
+                  <p>
+                    Крылья из белой шерсти, внутри склад и жилой этаж. Заходите,
+                    дверь открыта.
+                  </p>
+                  <div class="row">
+                    <button class="react" data-toggle aria-pressed="false">
+                      ♥ 18</button
+                    ><a class="react" href="#/build">6 комментариев</a
+                    ><a class="react" href="#/map/mill">Показать на карте</a>
+                  </div>
+                </div>
+              </article>
+              <article class="tile post flat">
+                <div class="post-text">
+                  <p class="by">
+                    <img
+                      class="face s"
+                      src="../../public/avatars/ari.png"
+                      alt=""
+                    /><b>Ari_Fox</b>
+                    <span class="soft">администратор · 22 декабря</span>
+                  </p>
+                  <h3>Граница мира расширена</h3>
+                  <p>
+                    Теперь можно уходить на 4 000 блоков от спавна. Новые земли
+                    появятся на карте, когда до них дойдёт первый игрок.
+                  </p>
+                  <div class="row">
+                    <button class="react" data-toggle aria-pressed="true">
+                      ♥ 24</button
+                    ><a class="react" href="#/build">11 комментариев</a>
+                  </div>
+                </div>
+              </article>
+            </div>
+
+            <div class="side">
+              <article class="tile">
+                <h2>Проекту нужны руки</h2>
+                <h3><a href="#/project">Железная дорога «Порт — Восток»</a></h3>
+                <p class="meter"><i style="width: 53%"></i></p>
+                <p class="soft">Рельсы: 640 из 1 200</p>
+                <a class="btn ghost wide" href="#/project">Помочь</a>
+              </article>
+              <article class="tile">
+                <h2>Открыто на карте</h2>
+                <a class="line" href="#/wiki"
+                  ><img
+                    class="px x2"
+                    src="../../public/map/ui/markers/flower.png"
+                    alt=""
+                  /><span
+                    ><b>Вишнёвая роща</b
+                    ><small>Биом, первой нашла SunnyDay</small></span
+                  ></a
+                >
+                <a class="line" href="#/map/light"
+                  ><img
+                    class="px x2"
+                    src="../../public/map/ui/markers/lighthouse.png"
+                    alt=""
+                  /><span
+                    ><b>Старый маяк</b><small>Постройка Noor_K</small></span
+                  ></a
+                >
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- постройка -->
+        <section data-screen="build" data-title="Постройка" hidden>
+          <p class="crumb"><a href="#/feed">Обзор</a> / Постройки</p>
+          <div class="split">
+            <div>
+              <figure class="stage">
+                <img
+                  src="../../public/art/meadow.webp"
+                  alt="Мельница среди пшеничного поля"
+                />
+              </figure>
+              <div class="thumbs">
+                <button aria-pressed="true">
+                  <img
+                    src="../../public/art/meadow.webp"
+                    alt="Кадр 1"
+                  /></button
+                ><button aria-pressed="false">
+                  <img src="../../public/art/house.webp" alt="Кадр 2" /></button
+                ><button aria-pressed="false">
+                  <img src="../../public/art/landscape.webp" alt="Кадр 3" />
+                </button>
+              </div>
+              <h1>Мельница в Медовой долине</h1>
+              <p class="lead">
+                Крылья из белой шерсти, внутри склад и жилой этаж. Начинали
+                вдвоём в середине декабря, крышу перекладывали трижды.
+              </p>
+              <div class="row">
+                <button class="btn ghost" data-toggle aria-pressed="false">
+                  ♥ Нравится, 18</button
+                ><button class="btn ghost" data-toggle aria-pressed="false">
+                  В закладки</button
+                ><button
+                  class="btn quiet"
+                  data-toast="Жалоба отправлена модераторам"
+                >
+                  Пожаловаться
+                </button>
+              </div>
+              <h2 class="gap">Комментарии, 6</h2>
+              <ul class="talk">
+                <li>
+                  <img
+                    class="face s"
+                    src="../../public/avatars/noor.png"
+                    alt=""
+                  />
+                  <div>
+                    <p><b>Noor_K</b> <small>25 декабря</small></p>
+                    <p>
+                      Крыша лучше, чем у моего маяка. Чем красили перекрытия?
+                    </p>
+                  </div>
+                </li>
+                <li class="own">
+                  <img
+                    class="face s"
+                    src="../../public/avatars/steve.png"
+                    alt=""
+                  />
+                  <div>
+                    <p><b>Вы</b> <small>26 декабря</small></p>
+                    <p>Привезу пшеницу для склада в субботу.</p>
+                    <button class="btn quiet" data-dialog="#del">
+                      Удалить
+                    </button>
+                  </div>
+                </li>
+              </ul>
+              <form class="write" onsubmit="return false;">
+                <label for="a-c">Ваш комментарий</label
+                ><textarea id="a-c" rows="2"></textarea
+                ><button class="btn" data-toast="Комментарий опубликован">
+                  Отправить
+                </button>
+              </form>
+            </div>
+            <aside class="side">
+              <article class="tile facts">
+                <h2>О постройке</h2>
+                <dl>
+                  <dt>Авторы</dt>
+                  <dd>SunnyDay, Kai_Stone</dd>
+                  <dt>Категория</dt>
+                  <dd>Хозяйство</dd>
+                  <dt>Опубликовано</dt>
+                  <dd>24 декабря 2026</dd>
+                  <dt>Проект</dt>
+                  <dd>Без проекта</dd>
+                </dl>
+              </article>
+              <article class="tile">
+                <h2>Место</h2>
+                <div
+                  class="mini"
+                  data-map
+                  data-scale="3"
+                  data-focus="mill"
+                ></div>
+                <p class="soft">
+                  Авторы разрешили показать точку. Без разрешения здесь была бы
+                  надпись «Место не указано».
+                </p>
+                <a class="btn ghost wide" href="#/map/mill">Открыть карту</a>
+              </article>
+            </aside>
+          </div>
+        </section>
+
+        <!-- проект -->
+        <section data-screen="project" data-title="Проект" hidden>
+          <p class="crumb"><a href="#/feed">Обзор</a> / Совместные проекты</p>
+          <header class="head">
+            <div>
+              <p class="chip ok">Идёт стройка</p>
+              <h1>Железная дорога «Порт — Восток»</h1>
+              <p class="lead">
+                Чтобы от причала до восточной станции доезжать за две минуты.
+              </p>
+            </div>
+            <button class="btn" data-toast="Вы присоединились к проекту">
+              Присоединиться
+            </button>
+          </header>
+          <div class="split">
+            <div>
+              <article class="tile">
+                <h2>Что нужно</h2>
+                <table class="need">
+                  <thead>
+                    <tr>
+                      <th>Материал</th>
+                      <th>Собрано</th>
+                      <th><span class="sr">Ход</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>Рельсы</td>
+                      <td>640 из 1 200</td>
+                      <td>
+                        <p class="meter"><i style="width: 53%"></i></p>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>Каменные плиты</td>
+                      <td>2 100 из 2 400</td>
+                      <td>
+                        <p class="meter"><i style="width: 88%"></i></p>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>Фонари</td>
+                      <td>96 из 96</td>
+                      <td>
+                        <p class="meter full"><i style="width: 100%"></i></p>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+                <p class="soft">
+                  Количество указывают сами участники, организатор подтверждает.
+                </p>
+                <button
+                  class="btn ghost"
+                  data-toast="Вклад отправлен организатору"
+                >
+                  Отметить свой вклад
+                </button>
+              </article>
+              <h2 class="gap">Ход работ</h2>
+              <ol class="log">
+                <li>
+                  <b>27 декабря</b>
+                  <p>Мост через реку готов, рельсы дошли до спавна.</p>
+                </li>
+                <li>
+                  <b>20 декабря</b>
+                  <p>Noor_K закончила западную станцию.</p>
+                </li>
+                <li>
+                  <b>12 декабря</b>
+                  <p>Разметили трассу и поставили первую станцию.</p>
+                </li>
+              </ol>
+            </div>
+            <aside class="side">
+              <article class="tile">
+                <h2>Участники, 5</h2>
+                <ul class="people">
+                  <li>
+                    <img
+                      class="face"
+                      src="../../public/avatars/alex.png"
+                      alt=""
+                    /><span>Alex_B <small>организатор</small></span>
+                  </li>
+                  <li>
+                    <img
+                      class="face"
+                      src="../../public/avatars/noor.png"
+                      alt=""
+                    /><span>Noor_K</span>
+                  </li>
+                  <li>
+                    <img
+                      class="face"
+                      src="../../public/avatars/kai.png"
+                      alt=""
+                    /><span>Kai_Stone</span>
+                  </li>
+                  <li class="soft">и ещё 2</li>
+                </ul>
+              </article>
+              <article class="tile">
+                <h2>Трасса</h2>
+                <div
+                  class="mini"
+                  data-map
+                  data-route
+                  data-scale="1.5"
+                  data-focus="spawn"
+                ></div>
+                <p class="soft">Красным показан готовый участок.</p>
+              </article>
+              <article class="tile">
+                <h2>Ближайший сбор</h2>
+                <p>Суббота, 2 января, 18:00</p>
+                <a class="btn ghost wide" href="#/events">К событиям</a>
+              </article>
+            </aside>
+          </div>
+        </section>
+
+        <!-- события -->
+        <section data-screen="events" data-title="События" hidden>
+          <header class="head">
+            <h1>События</h1>
+            <button class="btn" data-toast="Здесь откроется форма события">
+              Создать событие
+            </button>
+          </header>
+          <div class="split wide-left">
+            <article class="tile cal" aria-label="Январь 2027">
+              <div class="cal-top">
+                <button class="btn quiet" aria-label="Предыдущий месяц">
+                  ←
+                </button>
+                <h2>Декабрь — январь</h2>
+                <button class="btn quiet" aria-label="Следующий месяц">
+                  →
+                </button>
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>пн</th>
+                    <th>вт</th>
+                    <th>ср</th>
+                    <th>чт</th>
+                    <th>пт</th>
+                    <th>сб</th>
+                    <th>вс</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="past">21</td>
+                    <td class="past">22</td>
+                    <td class="past">23</td>
+                    <td class="past">24</td>
+                    <td class="past">25</td>
+                    <td class="past">26</td>
+                    <td class="past">27</td>
+                  </tr>
+                  <tr>
+                    <td class="today">28</td>
+                    <td>29</td>
+                    <td>30</td>
+                    <td class="has">
+                      <a href="#/event">31<span>Ярмарка</span></a>
+                    </td>
+                    <td>1</td>
+                    <td class="has mine">
+                      <a href="#/event">2<span>Стройка дороги</span></a>
+                    </td>
+                    <td>3</td>
+                  </tr>
+                  <tr>
+                    <td>4</td>
+                    <td>5</td>
+                    <td>6</td>
+                    <td>7</td>
+                    <td>8</td>
+                    <td class="has">
+                      <a href="#/event">9<span>Поход в рощу</span></a>
+                    </td>
+                    <td>10</td>
+                  </tr>
+                  <tr>
+                    <td>11</td>
+                    <td>12</td>
+                    <td>13</td>
+                    <td>14</td>
+                    <td>15</td>
+                    <td>16</td>
+                    <td>17</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p class="soft">
+                Зелёным отмечены события, на которые вы записаны. Время вашего
+                пояса.
+              </p>
+            </article>
+            <div class="side">
+              <a class="tile ev" href="#/event"
+                ><time><b>31</b>дек</time
+                ><span
+                  ><b>Новогодняя ярмарка</b
+                  ><small>Чт, 19:00 · 14 из 20 мест</small
+                  ><em class="chip ok">Регистрация открыта</em></span
+                ></a
+              >
+              <a class="tile ev" href="#/event/joined"
+                ><time><b>2</b>янв</time
+                ><span
+                  ><b>Стройка железной дороги</b
+                  ><small>Сб, 18:00 · 5 участников</small
+                  ><em class="chip mine">✓ Вы записаны</em></span
+                ></a
+              >
+              <a class="tile ev" href="#/event"
+                ><time><b>9</b>янв</time
+                ><span
+                  ><b>Поход в вишнёвую рощу</b
+                  ><small>Сб, 17:00 · 8 из 8 мест</small
+                  ><em class="chip">Мест нет, есть лист ожидания</em></span
+                ></a
+              >
+              <a class="tile ev" href="#/event/done"
+                ><time><b>20</b>дек</time
+                ><span
+                  ><b>Конкурс маяков</b><small>9 участников</small
+                  ><em class="chip">Завершено, есть итоги</em></span
+                ></a
+              >
+            </div>
+          </div>
+        </section>
+
+        <!-- событие -->
+        <section data-screen="event" data-title="Событие" hidden>
+          <div class="demo">
+            Состояние:
+            <button data-set="event:open" aria-pressed="true">
+              Регистрация открыта</button
+            ><button data-set="event:joined" aria-pressed="false">
+              Вы записаны</button
+            ><button data-set="event:done" aria-pressed="false">
+              Завершено
+            </button>
+          </div>
+          <article class="tile next tall">
+            <div class="next-text">
+              <p class="chip ok" data-when="event:open">Регистрация открыта</p>
+              <p class="chip mine" data-when="event:joined">✓ Вы записаны</p>
+              <p class="chip" data-when="event:done">Завершено</p>
+              <h1>Новогодняя ярмарка на спавне</h1>
+              <p class="lead">Четверг, 31 декабря, 19:00 — 21:00</p>
+              <p class="count" data-when="event:open event:joined">
+                <b>3</b> дня <b>2</b> часа
+              </p>
+            </div>
+            <img
+              class="art"
+              src="../../public/art/hero.webp"
+              alt="Замок на острове"
+            />
+          </article>
+          <div class="split">
+            <div>
+              <div data-when="event:open event:joined">
+                <h2 class="gap">Что будет</h2>
+                <p class="lead">
+                  Прилавки, обмен редкостями и салют в полночь по серверу.
+                  Прилавок можно занять заранее: напишите Ari_Fox.
+                </p>
+                <h2 class="gap">Правила</h2>
+                <ul class="dots">
+                  <li>На площади не сражаемся.</li>
+                  <li>Прилавок размером до 5 на 5 блоков.</li>
+                  <li>После ярмарки площадь возвращаем в прежний вид.</li>
+                </ul>
+              </div>
+              <div data-when="event:done">
+                <h2 class="gap">Итоги</h2>
+                <ol class="podium">
+                  <li>
+                    <b>1</b
+                    ><img
+                      class="face"
+                      src="../../public/avatars/sunny.png"
+                      alt=""
+                    /><span
+                      ><strong>SunnyDay</strong
+                      ><small>Прилавок «Пчелиный двор», 9 голосов</small></span
+                    >
+                  </li>
+                  <li>
+                    <b>2</b
+                    ><img
+                      class="face"
+                      src="../../public/avatars/noor.png"
+                      alt=""
+                    /><span
+                      ><strong>Noor_K</strong
+                      ><small>Прилавок «Рыба и море», 7 голосов</small></span
+                    >
+                  </li>
+                  <li>
+                    <b>3</b
+                    ><img
+                      class="face"
+                      src="../../public/avatars/kai.png"
+                      alt=""
+                    /><span
+                      ><strong>Kai_Stone</strong
+                      ><small>Прилавок «Кузница», 5 голосов</small></span
+                    >
+                  </li>
+                </ol>
+                <p class="lead">
+                  Пришли 17 человек, обменялись 40 раз. Организатор добавил три
+                  кадра.
+                </p>
+                <div class="thumbs">
+                  <img
+                    src="../../public/art/house.webp"
+                    alt="Кадр с ярмарки"
+                  /><img
+                    src="../../public/art/lava.webp"
+                    alt="Кадр с ярмарки"
+                  /><img
+                    src="../../public/art/snow.webp"
+                    alt="Кадр с ярмарки"
+                  />
+                </div>
+              </div>
+            </div>
+            <aside class="side">
+              <article class="tile">
+                <div data-when="event:open">
+                  <h2>14 из 20 мест занято</h2>
+                  <p class="meter"><i style="width: 70%"></i></p>
+                  <button
+                    class="btn wide"
+                    data-set="event:joined"
+                    data-toast="Вы записаны"
+                  >
+                    Записаться
+                  </button>
+                  <p class="soft">Отменить запись можно до начала.</p>
+                </div>
+                <div data-when="event:joined">
+                  <h2>Ждём вас 31 декабря</h2>
+                  <p>Напомним в Telegram за час до начала.</p>
+                  <button
+                    class="btn ghost wide"
+                    data-toast="Ссылка на календарь готова"
+                  >
+                    Добавить в календарь</button
+                  ><button
+                    class="btn quiet wide"
+                    data-set="event:open"
+                    data-toast="Запись отменена"
+                  >
+                    Отменить запись
+                  </button>
+                </div>
+                <div data-when="event:done">
+                  <h2>Участие засчитано</h2>
+                  <p>Событие появилось в вашем профиле.</p>
+                  <a class="btn ghost wide" href="#/profile">Открыть профиль</a>
+                </div>
+              </article>
+              <article class="tile">
+                <h2>Где</h2>
+                <div
+                  class="mini"
+                  data-map
+                  data-scale="3"
+                  data-focus="fair"
+                ></div>
+                <p>Рыночная площадь, 50 блоков от спавна</p>
+              </article>
+              <article class="tile">
+                <h2>Организатор</h2>
+                <ul class="people">
+                  <li>
+                    <img
+                      class="face"
+                      src="../../public/avatars/ari.png"
+                      alt=""
+                    /><span>Ari_Fox</span>
+                  </li>
+                </ul>
+              </article>
+            </aside>
+          </div>
+        </section>
+
+        <!-- профиль -->
+        <section data-screen="profile" data-title="Профиль" hidden>
+          <div class="split card-left">
+            <aside class="side">
+              <article class="tile id">
+                <img
+                  class="face xl"
+                  src="../../public/avatars/kai.png"
+                  alt="Аватар Kai_Stone"
+                />
+                <h1>Kai_Stone</h1>
+                <p class="chip gold">Мостостроитель</p>
+                <p>
+                  Строю мосты и всё, что с них видно. Ищу напарников на железную
+                  дорогу.
+                </p>
+                <dl>
+                  <dt>В мире</dt>
+                  <dd>с 16 ноября 2026</dd>
+                  <dt>Гильдия</dt>
+                  <dd>Каменщики</dd>
+                  <dt>В игре</dt>
+                  <dd>сейчас</dd>
+                </dl>
+                <button class="btn wide" data-toggle aria-pressed="false">
+                  Подписаться
+                </button>
+              </article>
+            </aside>
+            <div>
+              <h2>В цифрах</h2>
+              <ul class="slots">
+                <li><b>42 ч</b>в игре</li>
+                <li><b>318 км</b>пройдено</li>
+                <li><b>61 000</b>блоков добыто</li>
+                <li><b>2</b>проекта</li>
+                <li><b>5</b>событий</li>
+                <li><b>31</b>биом открыт</li>
+              </ul>
+              <h2 class="gap">Достижения</h2>
+              <ul class="inv">
+                <li title="Первый мост">
+                  <img
+                    class="px x2"
+                    src="../../public/map/ui/markers/bridge.png"
+                    alt="Первый мост"
+                  />
+                </li>
+                <li title="Дальняя дорога">
+                  <img
+                    class="px x2"
+                    src="../../public/map/ui/markers/minecart.png"
+                    alt="Дальняя дорога"
+                  />
+                </li>
+                <li title="Участник ярмарки">
+                  <img
+                    class="px x2"
+                    src="../../public/map/ui/markers/bell.png"
+                    alt="Участник ярмарки"
+                  />
+                </li>
+                <li title="Горняк">
+                  <img
+                    class="px x2"
+                    src="../../public/map/ui/markers/diamond.png"
+                    alt="Горняк"
+                  />
+                </li>
+                <li title="Полёт">
+                  <img
+                    class="px x2"
+                    src="../../public/map/ui/markers/elytra.png"
+                    alt="Полёт"
+                  />
+                </li>
+                <li class="none"><span class="sr">Не получено</span></li>
+                <li class="none"><span class="sr">Не получено</span></li>
+                <li class="none"><span class="sr">Не получено</span></li>
+              </ul>
+              <h2 class="gap">Постройки</h2>
+              <div class="works">
+                <a href="#/build"
+                  ><img src="../../public/art/meadow.webp" alt="" /><b
+                    >Мельница в Медовой долине</b
+                  ><small>с SunnyDay</small></a
+                ><a href="#/build"
+                  ><img src="../../public/art/house.webp" alt="" /><b
+                    >Дом с садом</b
+                  ><small>30 ноября</small></a
+                ><a href="#/build"
+                  ><img src="../../public/art/landscape.webp" alt="" /><b
+                    >Тропа к хребту</b
+                  ><small>8 декабря</small></a
+                >
+              </div>
+              <h2 class="gap">Участие в событиях</h2>
+              <ul class="plain">
+                <li>
+                  <time>31 дек</time><span>Новогодняя ярмарка</span
+                  ><em class="chip ok">Записан</em>
+                </li>
+                <li>
+                  <time>20 дек</time><span>Конкурс маяков</span
+                  ><em class="chip">Второе место</em>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- приватность -->
+        <section data-screen="privacy" data-title="Приватность" hidden>
+          <p class="crumb"><a href="#/profile">Профиль</a> / Настройки</p>
+          <header class="head">
+            <div>
+              <h1>Кто что видит</h1>
+              <p class="lead">
+                Координаты домов и личных точек сайт не публикует сам. Их
+                откроете только вы.
+              </p>
+            </div>
+          </header>
+          <div class="split">
+            <article class="tile">
+              <table class="matrix">
+                <thead>
+                  <tr>
+                    <th><span class="sr">Что</span></th>
+                    <th>Все</th>
+                    <th>Участники</th>
+                    <th>Только я</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Описание и титул</th>
+                    <td>
+                      <input
+                        type="radio"
+                        name="bio"
+                        value="all"
+                        data-state="bio"
+                        checked
+                        aria-label="Видят все"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="radio"
+                        name="bio"
+                        value="members"
+                        data-state="bio"
+                        aria-label="Видят участники"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="radio"
+                        name="bio"
+                        value="me"
+                        data-state="bio"
+                        aria-label="Вижу только я"
+                      />
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Игровая статистика</th>
+                    <td>
+                      <input
+                        type="radio"
+                        name="stats"
+                        value="all"
+                        data-state="stats"
+                        aria-label="Видят все"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="radio"
+                        name="stats"
+                        value="members"
+                        data-state="stats"
+                        checked
+                        aria-label="Видят участники"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="radio"
+                        name="stats"
+                        value="me"
+                        data-state="stats"
+                        aria-label="Вижу только я"
+                      />
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Участие в событиях</th>
+                    <td>
+                      <input
+                        type="radio"
+                        name="part"
+                        value="all"
+                        data-state="part"
+                        aria-label="Видят все"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="radio"
+                        name="part"
+                        value="members"
+                        data-state="part"
+                        checked
+                        aria-label="Видят участники"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="radio"
+                        name="part"
+                        value="me"
+                        data-state="part"
+                        aria-label="Вижу только я"
+                      />
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Открытия на карте</th>
+                    <td>
+                      <input
+                        type="radio"
+                        name="found"
+                        value="all"
+                        data-state="found"
+                        aria-label="Видят все"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="radio"
+                        name="found"
+                        value="members"
+                        data-state="found"
+                        aria-label="Видят участники"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="radio"
+                        name="found"
+                        value="me"
+                        data-state="found"
+                        checked
+                        aria-label="Вижу только я"
+                      />
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Я на живой карте</th>
+                    <td>
+                      <input
+                        type="radio"
+                        name="live"
+                        value="all"
+                        data-state="live"
+                        aria-label="Видят все"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="radio"
+                        name="live"
+                        value="members"
+                        data-state="live"
+                        aria-label="Видят участники"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="radio"
+                        name="live"
+                        value="me"
+                        data-state="live"
+                        checked
+                        aria-label="Вижу только я"
+                      />
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="row">
+                <button class="btn" data-toast="Настройки сохранены">
+                  Сохранить
+                </button>
+              </div>
+              <p class="soft">
+                Администрация видит эти данные при разборе жалоб.
+              </p>
+            </article>
+            <aside class="side">
+              <article class="tile see">
+                <h2>Гость увидит</h2>
+                <ul>
+                  <li data-when="bio:all">Описание и титул</li>
+                  <li data-when="stats:all">Игровую статистику</li>
+                  <li data-when="part:all">Участие в событиях</li>
+                  <li data-when="found:all">Открытия на карте</li>
+                  <li data-when="live:all">Вас на живой карте</li>
+                  <li>Ник и постройки</li>
+                </ul>
+              </article>
+              <article class="tile see">
+                <h2>Участник увидит</h2>
+                <ul>
+                  <li data-when="bio:all bio:members">Описание и титул</li>
+                  <li data-when="stats:all stats:members">
+                    Игровую статистику
+                  </li>
+                  <li data-when="part:all part:members">Участие в событиях</li>
+                  <li data-when="found:all found:members">Открытия на карте</li>
+                  <li data-when="live:all live:members">Вас на живой карте</li>
+                  <li>Ник и постройки</li>
+                </ul>
+              </article>
+            </aside>
+          </div>
+        </section>
+
+        <!-- карта -->
+        <section data-screen="map" data-title="Карта" class="flush" hidden>
+          <h1 class="sr">Карта</h1>
+          <div class="bigmap" data-map="full" data-scale="3"></div>
+        </section>
+
+        <!-- энциклопедия -->
+        <section data-screen="wiki" data-title="Энциклопедия" hidden>
+          <p class="crumb"><a href="#/map">Карта</a> / Энциклопедия мира</p>
+          <div class="split">
+            <div>
+              <figure class="stage sky">
+                <img
+                  src="../../public/art/cherry.webp"
+                  alt="Вишня на острове"
+                />
+              </figure>
+              <h1>Вишнёвая роща</h1>
+              <p class="lead">
+                Горный биом с розовыми деревьями. На сервере найдена одна роща,
+                у снежного хребта.
+              </p>
+              <ul class="slots four">
+                <li><b>23 ноября</b>первое открытие</li>
+                <li><b>SunnyDay</b>кто нашёл</li>
+                <li><b>12</b>игроков побывали</li>
+                <li><b>Вы тоже</b>с 1 декабря</li>
+              </ul>
+              <h2 class="gap">Что взять</h2>
+              <p class="lead">
+                Вишнёвые доски, розовые лепестки и мёд: на ветках встречаются
+                пчелиные гнёзда.
+              </p>
+              <h2 class="gap">Биомы сервера, открыт 31</h2>
+              <ul class="inv big">
+                <li class="on">
+                  <img
+                    class="px x2"
+                    src="../../public/map/ui/markers/flower.png"
+                    alt=""
+                  /><small>Роща</small>
+                </li>
+                <li>
+                  <img
+                    class="px x2"
+                    src="../../public/map/ui/markers/pine.png"
+                    alt=""
+                  /><small>Тайга</small>
+                </li>
+                <li>
+                  <img
+                    class="px x2"
+                    src="../../public/map/ui/markers/cactus.png"
+                    alt=""
+                  /><small>Пустыня</small>
+                </li>
+                <li>
+                  <img
+                    class="px x2"
+                    src="../../public/map/ui/markers/snowflake.png"
+                    alt=""
+                  /><small>Хребет</small>
+                </li>
+                <li>
+                  <img
+                    class="px x2"
+                    src="../../public/map/ui/markers/mushroom.png"
+                    alt=""
+                  /><small>Грибной остров</small>
+                </li>
+                <li class="none"><small>Не найден</small></li>
+                <li class="none"><small>Не найден</small></li>
+              </ul>
+            </div>
+            <aside class="side">
+              <article class="tile">
+                <h2>Где на карте</h2>
+                <div
+                  class="mini tall"
+                  data-map
+                  data-zone
+                  data-scale="3"
+                  data-focus="grove"
+                ></div>
+                <p class="soft">Граница рощи примерная.</p>
+              </article>
+              <article class="tile">
+                <h2>Рядом</h2>
+                <a class="line" href="#/build"
+                  ><img
+                    class="px x2"
+                    src="../../public/map/ui/markers/bridge.png"
+                    alt=""
+                  /><span
+                    ><b>Тропа к хребту</b><small>Kai_Stone</small></span
+                  ></a
+                ><a class="line" href="#/event"
+                  ><img
+                    class="px x2"
+                    src="../../public/map/ui/markers/flag.png"
+                    alt=""
+                  /><span
+                    ><b>Поход в рощу</b><small>9 января, 17:00</small></span
+                  ></a
+                >
+              </article>
+            </aside>
+          </div>
+        </section>
+
+        <!-- telegram -->
+        <section data-screen="bot" data-title="Telegram" hidden>
+          <header class="head">
+            <div>
+              <h1>Бот в Telegram</h1>
+              <p class="lead">
+                Бот пишет коротко: что случилось, когда и что можно сделать.
+              </p>
+            </div>
+          </header>
+          <div class="chats">
+            <figure>
+              <figcaption>Подключение</figcaption>
+              <div class="tg">
+                <div class="tg-top">
+                  <img src="../../public/brand/logo-160.webp" alt="" /><span
+                    ><b>MineOrt</b><small>бот</small></span
+                  >
+                </div>
+                <div class="tg-log">
+                  <p class="tg-out">/start<time>18:02</time></p>
+                  <div class="tg-in">
+                    <p><b>Подключить аккаунт Steve_01?</b></p>
+                    <p>
+                      После этого бот сможет присылать напоминания и новости.
+                      Что именно, выберете сами.
+                    </p>
+                    <time>18:02</time>
+                  </div>
+                  <div class="tg-keys">
+                    <button class="wide">Подключить</button
+                    ><button class="wide">Это не я</button>
+                  </div>
+                  <div class="tg-in">
+                    <p>✅ Готово, вы Steve_01.</p>
+                    <p>Включены только напоминания о ваших событиях.</p>
+                    <time>18:02</time>
+                  </div>
+                  <div class="tg-keys">
+                    <button class="wide">Настроить уведомления</button>
+                  </div>
+                </div>
+                <div class="tg-write">Сообщение</div>
+              </div>
+            </figure>
+            <figure>
+              <figcaption>/profile</figcaption>
+              <div class="tg">
+                <div class="tg-top">
+                  <img src="../../public/brand/logo-160.webp" alt="" /><span
+                    ><b>MineOrt</b><small>бот</small></span
+                  >
+                </div>
+                <div class="tg-log">
+                  <p class="tg-out">/profile<time>18:05</time></p>
+                  <div class="tg-in">
+                    <p><b>Steve_01</b> · Первопроходец</p>
+                    <p>
+                      В игре: 27 ч<br />Построек: 3<br />Ближайшее событие: 31
+                      дек, 19:00
+                    </p>
+                    <time>18:05</time>
+                  </div>
+                  <div class="tg-keys">
+                    <button>Открыть профиль</button
+                    ><button>Кто что видит</button>
+                  </div>
+                </div>
+                <div class="tg-write">Сообщение</div>
+              </div>
+            </figure>
+            <figure>
+              <figcaption>/events</figcaption>
+              <div class="tg">
+                <div class="tg-top">
+                  <img src="../../public/brand/logo-160.webp" alt="" /><span
+                    ><b>MineOrt</b><small>бот</small></span
+                  >
+                </div>
+                <div class="tg-log">
+                  <p class="tg-out">/events<time>18:07</time></p>
+                  <div class="tg-in">
+                    <p><b>Ближайшие события</b></p>
+                    <p>
+                      1. Новогодняя ярмарка<br />чт, 31 дек, 19:00 · есть 6 мест
+                    </p>
+                    <p>
+                      2. Стройка железной дороги<br />сб, 2 янв, 18:00 · вы
+                      записаны ✅
+                    </p>
+                    <time>18:07</time>
+                  </div>
+                  <div class="tg-keys">
+                    <button>1. Записаться</button><button>2. Подробнее</button
+                    ><button class="wide">Все события</button>
+                  </div>
+                </div>
+                <div class="tg-write">Сообщение</div>
+              </div>
+            </figure>
+            <figure>
+              <figcaption>Изменение события</figcaption>
+              <div class="tg">
+                <div class="tg-top">
+                  <img src="../../public/brand/logo-160.webp" alt="" /><span
+                    ><b>MineOrt</b><small>бот</small></span
+                  >
+                </div>
+                <div class="tg-log">
+                  <div class="tg-in">
+                    <p><b>Перенос: стройка железной дороги</b></p>
+                    <p>Было: сб, 2 янв, 18:00<br />Стало: вс, 3 янв, 17:00</p>
+                    <p>Ваша запись сохранена.</p>
+                    <time>12:40</time>
+                  </div>
+                  <div class="tg-keys">
+                    <button>Приду</button><button>Не смогу</button
+                    ><button class="wide">Открыть событие</button>
+                  </div>
+                </div>
+                <div class="tg-write">Сообщение</div>
+              </div>
+            </figure>
+            <figure>
+              <figcaption>Категории уведомлений</figcaption>
+              <div class="tg">
+                <div class="tg-top">
+                  <img src="../../public/brand/logo-160.webp" alt="" /><span
+                    ><b>MineOrt</b><small>бот</small></span
+                  >
+                </div>
+                <div class="tg-log">
+                  <div class="tg-in">
+                    <p><b>Что присылать?</b></p>
+                    <p>Нажмите, чтобы включить или выключить.</p>
+                    <time>18:10</time>
+                  </div>
+                  <div class="tg-keys">
+                    <button class="wide">✅ Напоминания о моих событиях</button
+                    ><button class="wide">✅ Переносы и отмены</button
+                    ><button class="wide">⬜ Анонсы новых событий</button
+                    ><button class="wide">⬜ Ответы на мои публикации</button
+                    ><button class="wide">⬜ Важные объявления</button
+                    ><button>Тихие часы</button><button>Отключить бота</button>
+                  </div>
+                </div>
+                <div class="tg-write">Сообщение</div>
+              </div>
+            </figure>
+          </div>
+        </section>
+
+        <!-- система -->
+        <section data-screen="system" data-title="Система" hidden>
+          <h1>Правила концепции A</h1>
+          <p class="lead">
+            Развитие нынешнего сайта: те же цвета и шрифты, но плитки по
+            важности вместо длинного столбца.
+          </p>
+          <h2 class="gap">Цвета</h2>
+          <ul class="swatches">
+            <li style="--c: #12171c">Фон<code>#12171C</code></li>
+            <li style="--c: #1a2026">Плитка<code>#1A2026</code></li>
+            <li style="--c: #333e48">Линия<code>#333E48</code></li>
+            <li style="--c: #e9eef2">Текст<code>#E9EEF2</code></li>
+            <li style="--c: #a1adb7">Пояснение<code>#A1ADB7</code></li>
+            <li style="--c: #2fbf71">Действие<code>#2FBF71</code></li>
+            <li style="--c: #d4ae52">Титул<code>#D4AE52</code></li>
+            <li style="--c: #ff9d96">Ошибка<code>#FF9D96</code></li>
+          </ul>
+          <h2 class="gap">Шрифты</h2>
+          <div class="tile types">
+            <p style="font: 700 34px/1.15 &quot;Pixar One&quot;">
+              Kai_Stone 2026
+            </p>
+            <small>Pixar One: только заголовок экрана и имя</small>
+            <p style="font: 600 20px/1.3 Inter">Новогодняя ярмарка</p>
+            <small>Inter 600: 20 и 17 px</small>
+            <p>Крылья из белой шерсти, внутри склад и жилой этаж.</p>
+            <small>Inter 400: 16 px, строка 1,55</small>
+          </div>
+          <h2 class="gap">Кнопки и поля</h2>
+          <div class="tile">
+            <div class="row">
+              <button class="btn">Записаться</button
+              ><button class="btn ghost">Подробнее</button
+              ><button class="btn quiet">Отменить запись</button
+              ><button class="btn" disabled>Сохраняем…</button
+              ><button class="btn danger" data-dialog="#del">Удалить</button>
+            </div>
+            <div class="row">
+              <label class="field">Название<input value="Мельница" /></label
+              ><label class="field bad"
+                >Описание<input
+                  aria-invalid="true"
+                  aria-describedby="a-e"
+                /><small id="a-e"
+                  >Добавьте хотя бы одно предложение.</small
+                ></label
+              >
+            </div>
+          </div>
+          <h2 class="gap">Состояния</h2>
+          <div class="states">
+            <div class="tile" aria-busy="true">
+              <b>Загрузка</b><i class="bone"></i><i class="bone s"></i
+              ><i class="bone"></i>
+            </div>
+            <div class="tile">
+              <b>Пусто</b>
+              <p>Построек пока нет. Опубликуйте первую: хватит одного кадра.</p>
+              <button class="btn ghost">Добавить постройку</button>
+            </div>
+            <div class="tile err">
+              <b>Не удалось загрузить события</b>
+              <p>Сервер не ответил. Записи и настройки на месте.</p>
+              <button class="btn ghost">Повторить</button>
+            </div>
+            <div class="tile okk">
+              <b>Вы записаны</b>
+              <p>Напомним за час до начала.</p>
+            </div>
+          </div>
+          <h2 class="gap">Размеры</h2>
+          <ul class="dots">
+            <li>Отступы: 8, 12, 16, 24, 40 px.</li>
+            <li>
+              Углы: 14 px у плиток, 10 px у кнопок, прямые у картинок с
+              пикселями.
+            </li>
+            <li>Зона нажатия: не меньше 44 px.</li>
+            <li>
+              До 760 px меню уходит вниз экрана. От 760 до 1100 px от него
+              остаются значки.
+            </li>
+          </ul>
+        </section>
+      </main>
+
+      <nav class="dock" aria-label="Меню телефона">
+        <a data-nav="feed" href="#/feed"
+          ><img
+            class="px"
+            src="../../public/map/ui/markers/campfire.png"
+            alt=""
+          />Обзор</a
+        ><a data-nav="build project" href="#/build"
+          ><img
+            class="px"
+            src="../../public/map/ui/markers/house.png"
+            alt=""
+          />Постройки</a
+        ><a data-nav="events event" href="#/events"
+          ><img
+            class="px"
+            src="../../public/map/ui/markers/bell.png"
+            alt=""
+          />События</a
+        ><a data-nav="map wiki" href="#/map"
+          ><img
+            class="px"
+            src="../../public/map/ui/markers/compass.png"
+            alt=""
+          />Карта</a
+        ><a data-nav="profile privacy" href="#/profile"
+          ><img
+            class="px"
+            src="../../public/map/ui/markers/shield.png"
+            alt=""
+          />Игроки</a
+        >
+      </nav>
+    </div>
+    <dialog id="del" class="tile">
+      <h2>Удалить комментарий?</h2>
+      <p>Вернуть его не получится.</p>
+      <form method="dialog" class="row">
+        <button class="btn danger" data-toast="Комментарий удалён">
+          Удалить</button
+        ><button class="btn ghost">Оставить</button>
+      </form>
+    </dialog>
+    <p class="toast" role="status" hidden></p>
+    <script src="../shared/proto.js"></script>
+  </body>
+</html>

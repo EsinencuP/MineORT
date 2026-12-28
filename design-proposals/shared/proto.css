@@ -1,0 +1,701 @@
+/* Shared by the three mock-ups: the strip above the design, the Atlas map and the Telegram frame.
+   The look of each concept lives in its own style.css. */
+@font-face {
+  font-family: "Modula";
+  src: url("../../src/fonts/Modula.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Pixar One";
+  font-weight: 700;
+  src: url("../../src/fonts/PixarOne-Bold.woff2") format("woff2");
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  min-width: 320px;
+}
+img {
+  max-width: 100%;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button,
+summary,
+label {
+  cursor: pointer;
+}
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+.px {
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+  flex: none;
+}
+.px.x2 {
+  width: 32px;
+  height: 32px;
+}
+.face {
+  display: block;
+  width: 40px;
+  height: 40px;
+  image-rendering: pixelated;
+  flex: none;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- the strip above the design ---------- */
+.proto {
+  position: relative;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 8px 14px;
+  flex-wrap: wrap;
+  padding: 6px 14px;
+  background: #0b0d10;
+  color: #cfd6dc;
+  font:
+    500 13px/1.3 system-ui,
+    "Segoe UI",
+    sans-serif;
+}
+.proto b {
+  color: #fff;
+}
+.proto a {
+  color: #cfd6dc;
+  padding: 6px 2px;
+}
+.proto a:hover {
+  color: #fff;
+}
+.proto select {
+  min-height: 32px;
+  padding: 0 8px;
+  color: #fff;
+  background: #20262c;
+  border: 1px solid #46505a;
+  border-radius: 6px;
+}
+.proto button {
+  min-height: 32px;
+  padding: 0 10px;
+  color: #fff;
+  background: #20262c;
+  border: 1px solid #46505a;
+  border-radius: 6px;
+}
+.proto span {
+  margin-left: auto;
+  color: #9aa5ae;
+}
+.proto :focus-visible {
+  outline: 2px solid #8ab4ff;
+  outline-offset: 2px;
+}
+
+/* ---------- Atlas ---------- */
+.atlas-box {
+  --ink: #3a2616;
+  --ink-soft: #6b4a2b;
+  --ink-faint: #3a261666;
+  --gold: #b88c2c;
+  --gold-light: #eaca6c;
+  position: relative;
+  overflow: hidden;
+  background: #56737a;
+  color: var(--ink);
+  font:
+    19px/20px "Modula",
+    system-ui,
+    sans-serif;
+  cursor: grab;
+  touch-action: none;
+  isolation: isolate;
+}
+.atlas-box button,
+.atlas-box a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.atlas-box img {
+  image-rendering: pixelated;
+}
+.atlas-box .world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(1024px * var(--s, 3));
+  height: calc(1024px * var(--s, 3));
+  transition: transform 0.35s ease-out;
+}
+.atlas-box .world.dragging {
+  transition: none;
+}
+.atlas-box .world > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+.route {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+  fill: none;
+  stroke: #3a2616;
+  stroke-width: 1.4;
+  stroke-dasharray: 3 2.4;
+}
+.route .done {
+  stroke: #b4382e;
+  stroke-width: 2.2;
+  stroke-dasharray: none;
+}
+.with-route .route {
+  display: block;
+}
+.zone {
+  display: none;
+  position: absolute;
+  left: 53.2%;
+  top: 38%;
+  width: 10.6%;
+  height: 9.6%;
+  border: 3px dashed #f6ecd0;
+  background: rgba(240, 150, 190, 0.32);
+  clip-path: polygon(
+    12% 20%,
+    48% 0,
+    88% 12%,
+    100% 48%,
+    84% 90%,
+    44% 100%,
+    6% 74%
+  );
+}
+.with-zone .zone {
+  display: block;
+}
+.pin {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  padding: 6px 0 0;
+  background: none;
+  border: 0;
+}
+.pin img {
+  width: 32px;
+  height: 32px;
+  filter: drop-shadow(0 2px 0 rgba(42, 26, 12, 0.5));
+}
+.pin span {
+  position: absolute;
+  top: 40px;
+  padding: 1px 6px 2px;
+  white-space: nowrap;
+  font-size: 17px;
+  line-height: 18px;
+  color: #3a2616;
+  background: #f6ecd0;
+}
+.pin[data-mine] img {
+  outline: 2px dashed #f6ecd0;
+  outline-offset: 3px;
+}
+.pin[data-mine] span {
+  color: #f6ecd0;
+  background: rgba(42, 26, 12, 0.78);
+  outline: 2px dashed #f6ecd0;
+}
+.pin[data-on] {
+  z-index: 2;
+}
+.pin[data-on] img {
+  outline: 2px solid var(--gold-light);
+  outline-offset: 3px;
+  background: rgba(234, 202, 108, 0.5);
+}
+.pin[data-on][data-mine] img {
+  outline-style: dashed;
+}
+.atlas-box :focus-visible {
+  outline: 2px solid var(--gold-light);
+  outline-offset: 2px;
+}
+.tools,
+.map-zoom {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  display: grid;
+  gap: 6px;
+  padding: 6px;
+  background: rgba(0, 0, 0, 0.25);
+}
+.map-zoom {
+  left: auto;
+  top: auto;
+  right: 8px;
+  bottom: 8px;
+}
+.tool {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: url("../../public/map/ui/parchment.png") 0 0 / 512px;
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.33);
+}
+.tool img {
+  width: 32px;
+  height: 32px;
+}
+.tool:hover {
+  border-color: var(--gold);
+}
+.tool[aria-pressed="true"] {
+  background-image: url("../../public/map/ui/parchment_dark.png");
+  border-color: var(--gold);
+}
+.paper {
+  position: absolute;
+  padding: 14px 16px;
+  background: url("../../public/map/ui/parchment.png") 0 0 / 512px;
+  border: 2px solid var(--ink);
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.33);
+  cursor: default;
+}
+.paper::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border: 2px solid var(--ink-faint);
+  pointer-events: none;
+}
+.stud {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: var(--gold);
+  border: 2px solid var(--ink);
+}
+.stud:nth-of-type(1) {
+  left: -5px;
+  top: -5px;
+}
+.stud:nth-of-type(2) {
+  right: -5px;
+  top: -5px;
+}
+.stud:nth-of-type(3) {
+  left: -5px;
+  bottom: -5px;
+}
+.stud:nth-of-type(4) {
+  right: -5px;
+  bottom: -5px;
+}
+.paper h3 {
+  font:
+    22px/24px "Modula",
+    system-ui,
+    sans-serif;
+}
+.paper .soft {
+  color: var(--ink-soft);
+}
+.paper.name {
+  left: 50%;
+  top: 10px;
+  transform: translateX(-50%);
+  padding: 7px 18px 9px;
+  white-space: nowrap;
+}
+.paper.layers {
+  left: 82px;
+  top: 14px;
+  width: 268px;
+  display: grid;
+  gap: 2px;
+}
+.paper.layers[data-open] {
+  display: none;
+}
+.layer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+.layer img {
+  width: 16px;
+  height: 16px;
+}
+.layer input {
+  width: 18px;
+  height: 18px;
+  accent-color: #3f7a2c;
+}
+.paper.layers .soft {
+  margin-top: 6px;
+  font-size: 17px;
+}
+.paper.card {
+  right: 14px;
+  top: 14px;
+  width: 300px;
+  display: grid;
+  gap: 8px;
+}
+.paper.card.is-mine {
+  border-style: dashed;
+  background-image: url("../../public/map/ui/parchment_dark.png");
+}
+.paper .close {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+}
+.paper .who {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding-right: 44px;
+}
+.paper .inset {
+  padding: 6px;
+  background: rgba(255, 255, 255, 0.3);
+  border: 2px solid var(--ink-soft);
+}
+.paper .inset img {
+  display: block;
+  width: 32px;
+  height: 32px;
+}
+.paper .mark {
+  justify-self: start;
+  padding: 2px 8px 3px;
+  color: #fff;
+  background: #3f6a2a;
+}
+.paper .mark.mine {
+  color: #3a2616;
+  background: none;
+  outline: 2px dashed #3a2616;
+}
+.paper hr {
+  width: 100%;
+  height: 2px;
+  margin: 2px 0;
+  background: var(--ink-faint);
+  border: 0;
+}
+.paper .acts {
+  display: grid;
+  gap: 8px;
+}
+.act {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 10px;
+  background: url("../../public/map/ui/parchment_dark.png") 0 0 / 512px;
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.33);
+}
+.act:hover {
+  border-color: var(--gold);
+}
+.paper.rule {
+  left: 14px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 8px;
+}
+.paper.rule > i:last-of-type {
+  width: 60px;
+  height: 8px;
+  border: 2px solid var(--ink);
+  border-top: 0;
+}
+.compass {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  width: 64px;
+  height: 64px;
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  .paper.layers {
+    display: none;
+    left: 74px;
+    width: calc(100% - 88px);
+    max-width: 268px;
+  }
+  .paper.layers[data-open] {
+    display: grid;
+    z-index: 4;
+  }
+  .paper.card {
+    left: 10px;
+    right: 10px;
+    top: auto;
+    bottom: 10px;
+    width: auto;
+    z-index: 3;
+  }
+  .paper.card .acts {
+    grid-template-columns: 1fr 1fr;
+  }
+  .paper.name {
+    left: auto;
+    right: 12px;
+    transform: none;
+  }
+  .paper.rule,
+  .compass {
+    display: none;
+  }
+}
+
+/* ---------- Telegram: the app's own look, so every concept shows the same frame ---------- */
+.chats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 28px 20px;
+  align-items: start;
+}
+.chats figcaption {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.tg {
+  --tg-bg: #cfe0c3;
+  --tg-in: #fff;
+  --tg-text: #101418;
+  --tg-soft: #6d7d8a;
+  --tg-out: #e4fcd0;
+  --tg-btn: rgba(63, 100, 60, 0.62);
+  display: flex;
+  flex-direction: column;
+  min-height: 520px;
+  overflow: hidden;
+  color: var(--tg-text);
+  background: var(--tg-bg);
+  border: 1px solid rgba(0, 0, 0, 0.22);
+  border-radius: 16px;
+  font:
+    400 15px/1.36 system-ui,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
+[data-theme="dark"] .tg {
+  --tg-bg: #0e1621;
+  --tg-in: #1b2733;
+  --tg-text: #f2f6f9;
+  --tg-soft: #8a9aa8;
+  --tg-out: #2b5278;
+  --tg-btn: rgba(62, 84, 106, 0.8);
+}
+.tg-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--tg-in);
+}
+.tg-top img {
+  width: 38px;
+  height: 38px;
+}
+.tg-top b {
+  display: block;
+  font-size: 15px;
+}
+.tg-top small {
+  color: var(--tg-soft);
+}
+.tg-log {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  padding: 12px 10px;
+}
+.tg-in,
+.tg-out {
+  max-width: 88%;
+  padding: 7px 10px 6px;
+  background: var(--tg-in);
+  border-radius: 14px 14px 14px 5px;
+}
+.tg-in > img {
+  display: block;
+  width: calc(100% + 20px);
+  max-width: none;
+  margin: -7px -10px 7px;
+  border-radius: 14px 14px 0 0;
+}
+.tg-out {
+  align-self: flex-end;
+  background: var(--tg-out);
+  border-radius: 14px 14px 5px 14px;
+}
+.tg-in p + p {
+  margin-top: 6px;
+}
+.tg-in time,
+.tg-out time {
+  float: right;
+  margin: 5px 0 0 10px;
+  font-size: 12px;
+  color: var(--tg-soft);
+}
+.tg-in code {
+  padding: 1px 4px;
+  font:
+    14px ui-monospace,
+    Consolas,
+    monospace;
+  background: rgba(125, 140, 155, 0.22);
+  border-radius: 4px;
+}
+.tg-keys {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  width: 88%;
+}
+.tg-keys button {
+  min-height: 40px;
+  padding: 0 8px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  background: var(--tg-btn);
+  border: 0;
+  border-radius: 8px;
+}
+.tg-keys .wide {
+  grid-column: 1 / -1;
+}
+.tg-write {
+  padding: 11px 14px;
+  color: var(--tg-soft);
+  background: var(--tg-in);
+}
+
+/* ---------- the mock-up's own feedback ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 88px;
+  z-index: 60;
+  transform: translateX(-50%);
+}
+dialog::backdrop {
+  background: rgba(8, 12, 15, 0.6);
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  .paper.layers {
+    display: none;
+  }
+  .paper.layers[data-open] {
+    display: block;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* a dashed strip that belongs to the mock-up, not to the design: it switches the state shown below */
+.demo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  color: #5b6570;
+  background: rgba(125, 140, 155, 0.12);
+  border: 1px dashed #8a96a1;
+  border-radius: 8px;
+  font:
+    500 13px/1.3 system-ui,
+    "Segoe UI",
+    sans-serif;
+}
+[data-theme="dark"] .demo {
+  color: #aab4bd;
+}
+.demo button,
+.demo a {
+  min-height: 32px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0 10px;
+  color: inherit;
+  text-decoration: none;
+  background: none;
+  border: 1px solid #8a96a1;
+  border-radius: 6px;
+}
+.demo [aria-pressed="true"] {
+  color: #fff;
+  background: #3b4650;
+}
