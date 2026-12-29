@@ -8,6 +8,9 @@ import type { ReactNode } from "react";
 const PLATFORM =
   /^\/(social|players|guilds|dashboard|wiki|map\/collections|design\/(dashboard|platform))(\/|$)/;
 
+/** The own pages of the Mini App: Telegram draws the header, the tabs are in mini-app.tsx. */
+const MINI_APP = /^\/(design\/)?tg(\/|$)/;
+
 export function Shell({
   decor,
   header,
@@ -21,7 +24,16 @@ export function Shell({
   rail: ReactNode;
   children: ReactNode;
 }) {
-  if (PLATFORM.test(usePathname()))
+  const pathname = usePathname();
+  if (MINI_APP.test(pathname))
+    return (
+      <div className="platform bg-paper text-ink min-h-dvh">
+        <main className="mx-auto w-full max-w-2xl px-4 pt-4 pb-24">
+          {children}
+        </main>
+      </div>
+    );
+  if (PLATFORM.test(pathname))
     return (
       <div className="platform bg-paper text-ink min-h-dvh md:grid md:grid-cols-[84px_minmax(0,1fr)] xl:grid-cols-[216px_minmax(0,1fr)]">
         {rail}

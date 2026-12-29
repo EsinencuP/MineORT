@@ -28,16 +28,19 @@ export function zoneLabel(d: Date, browserTz: string | null) {
 export function LocalTime({
   iso,
   className = "",
+  short = false,
 }: {
   iso: string;
   className?: string;
+  /** For lists: no day of the week and no name of the zone (the tooltip has the exact time). */
+  short?: boolean;
 }) {
   const browserTz = useBrowserZone();
   const d = new Date(iso);
   const text = new Intl.DateTimeFormat("ru-RU", {
     day: "numeric",
-    month: "long",
-    weekday: "short",
+    month: short ? "short" : "long",
+    weekday: short ? undefined : "short",
     hour: "2-digit",
     minute: "2-digit",
     timeZone: browserTz ?? COMMUNITY_TZ,
@@ -49,7 +52,10 @@ export function LocalTime({
       className={className}
       suppressHydrationWarning
     >
-      {text} <span className="text-ink-muted">({zoneLabel(d, browserTz)})</span>
+      {text}
+      {!short && (
+        <span className="text-ink-muted"> ({zoneLabel(d, browserTz)})</span>
+      )}
     </time>
   );
 }

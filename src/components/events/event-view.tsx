@@ -185,7 +185,7 @@ function SignUp({
             <>
               Напомним перед началом, как выбрано в{" "}
               <Link
-                href="/dashboard/notifications"
+                href="/dashboard/notifications/settings"
                 className="underline underline-offset-4"
               >
                 уведомлениях

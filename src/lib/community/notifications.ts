@@ -100,6 +100,19 @@ export async function saveNotificationPreferences(
     throw new Error(`notification preferences update: ${error.message}`);
 }
 
+/** Marks one notification, or all of them, as read. */
+export async function markRead(userId: string, id: string | "all") {
+  const now = new Date().toISOString();
+  const query = db()
+    .from("community_notifications")
+    .update({ read_at: now })
+    .eq("user_id", userId)
+    .is("read_at", null)
+    .lte("due_at", now);
+  const { error } = await (id === "all" ? query : query.eq("id", id));
+  if (error) throw new Error(`read notifications: ${error.message}`);
+}
+
 export async function mutedScopes(userId: string) {
   const { data, error } = await db()
     .from("notification_mutes")
@@ -285,6 +298,26 @@ export async function notificationTarget(
     deadline: notification.kind === "event_seat" ? event.offeredUntil : null,
     scope: `event:${event.id}`,
   };
+}
+
+/** Unread notifications the player wants to see on the site; more than a hundred is just "many". */
+export async function unreadCount(userId: string) {
+  const [preferences, muted, { data, error }] = await Promise.all([
+    notificationPreferences(userId),
+    mutedScopes(userId),
+    db()
+      .from("community_notifications")
+      .select("*")
+      .eq("user_id", userId)
+      .is("read_at", null)
+      .is("removed_at", null)
+      .lte("due_at", new Date().toISOString())
+      .limit(100),
+  ]);
+  if (error) throw new Error(`unread notifications: ${error.message}`);
+  return (data as Notification[]).filter((item) =>
+    visibleOnChannel(item, preferences, muted, "site"),
+  ).length;
 }
 
 export async function inbox(

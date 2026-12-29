@@ -18,6 +18,7 @@ import {
   type DashboardProps,
 } from "@/components/portal/dashboard-view";
 import { platformScreens } from "../../platform";
+import { miniAppScreens } from "../../mini-app";
 import { LoginView, type LoginError } from "@/components/portal/login-view";
 import {
   OnboardingView,
@@ -400,6 +401,8 @@ export default async function DesignState({
         {platformScreens[state]()}
       </div>
     );
+  } else if (screen === "tg" && miniAppScreens[state]) {
+    body = miniAppScreens[state]();
   } else if (screen === "admin-bridge" && bridge[state]) {
     body = (
       <div className="mx-auto w-full max-w-5xl px-4 py-6">

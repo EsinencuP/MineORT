@@ -36,7 +36,7 @@ export async function SiteHeader() {
   const user = await getCurrentUser().catch(() => null);
 
   return (
-    <header className="relative z-20">
+    <header className="site-chrome relative z-20">
       <div className="flex min-h-[4.5rem] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-8">
         <BrandMark />
 

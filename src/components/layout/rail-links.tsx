@@ -53,7 +53,7 @@ export function RailLinks({
       aria-label="Главное меню"
       className={
         dock
-          ? "border-line bg-surface fixed inset-x-0 bottom-0 z-20 border-t pb-[env(safe-area-inset-bottom)] md:hidden"
+          ? "site-chrome border-line bg-surface fixed inset-x-0 bottom-0 z-20 border-t pb-[env(safe-area-inset-bottom)] md:hidden"
           : undefined
       }
     >

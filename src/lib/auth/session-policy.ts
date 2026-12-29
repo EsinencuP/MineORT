@@ -49,6 +49,21 @@ export function cookieOptions(
   };
 }
 
+/** The cookie lives a year; the expiry in the database (30 days rolling) is the source of truth. */
+export const sessionCookie = (now = Date.now()) =>
+  cookieOptions(new Date(now + 365 * 24 * 60 * 60 * 1000));
+
+/**
+ * The same inside a frame of web.telegram.org. There the site is a third party, so an ordinary
+ * cookie is not sent; a partitioned one lives only inside Telegram and is of no use to other sites.
+ */
+export const framedSessionCookie = (now = Date.now()) => ({
+  ...sessionCookie(now),
+  secure: true,
+  sameSite: "none" as const,
+  partitioned: true,
+});
+
 /** Only same-site relative paths are allowed as post-login targets (no open redirect). */
 export function safeReturnTo(value: string | null | undefined): string {
   const fallback = "/dashboard";

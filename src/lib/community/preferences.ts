@@ -137,6 +137,10 @@ export function withChannel(
   return { ...preferences, channels };
 }
 
+/** Things a player can silence one by one; a whole kind is switched off in the settings. */
+export const canMute = (scope: string) =>
+  /^(event|post|project|build|guild|marker|dialog):/.test(scope);
+
 const clockMinutes = (value: string) =>
   Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
 

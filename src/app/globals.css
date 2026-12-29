@@ -218,6 +218,37 @@ body {
   letter-spacing: 0;
 }
 
+/* The Mini App: Telegram draws the header and the app has its own tabs, so the site leaves out its
+   menu; the page ends above the tabs. */
+:root {
+  --dock-gap: max(
+    env(safe-area-inset-bottom),
+    var(--tg-safe-area-inset-bottom, 0px)
+  );
+}
+.mini-dock {
+  padding-bottom: var(--dock-gap);
+}
+[data-app="tg"] .site-chrome {
+  display: none;
+}
+[data-app="tg"] .platform:has(> div > main) {
+  display: block;
+}
+[data-app="tg"] .platform > div {
+  padding-bottom: 0;
+}
+[data-app="tg"] main {
+  padding-bottom: calc(5.5rem + var(--dock-gap));
+}
+/* The keyboard of a phone leaves little room: the tabs give way while something is typed. */
+@media (pointer: coarse) {
+  :root:has(:is(textarea, input:not([type="checkbox"], [type="radio"])):focus)
+    .mini-dock {
+    display: none;
+  }
+}
+
 /* Inventory slots: achievements and biomes. */
 .slot {
   display: grid;

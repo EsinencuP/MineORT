@@ -3,13 +3,13 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 
 /** The one-time code that the game shows in the chat at the first login. */
-export function GameCodeForm() {
+export function GameCodeForm({ back = "/dashboard" }: { back?: string }) {
   return (
     <form
       action={confirmGameLoginAction}
       className="flex flex-wrap items-end gap-3"
     >
-      <input type="hidden" name="return_to" value="/dashboard" />
+      <input type="hidden" name="return_to" value={back} />
       <Field
         name="code"
         label="Код из игры"

@@ -389,7 +389,7 @@ export function NotifyCard({ connected }: { connected: boolean }) {
       </p>
       <div className="mt-auto">
         <ButtonLink
-          href="/dashboard/notifications#telegram"
+          href="/dashboard/notifications/settings#telegram"
           variant="secondary"
           className="min-h-11 text-sm"
         >

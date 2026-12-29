@@ -4,9 +4,6 @@ import { useSyncExternalStore } from "react";
 
 type Theme = "dark" | "light";
 
-/** Inline script run before first paint so the chosen theme never flashes. */
-export const THEME_INIT_SCRIPT = `try{var t=localStorage.getItem("mo-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
-
 const read = (): Theme =>
   document.documentElement.dataset.theme === "light" ? "light" : "dark";
 const subscribe = (cb: () => void) => {

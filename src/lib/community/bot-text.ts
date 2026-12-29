@@ -1,3 +1,4 @@
+import { BOT_COMMANDS } from "./bot-menu";
 import type { ServerStatus } from "@/lib/site/server-status";
 import { plural } from "@/lib/site/plural";
 import { eventState } from "@/lib/social/event-rules";
@@ -51,27 +52,10 @@ export const when = (iso: string, timeZone: string) =>
     timeZone,
   }).format(new Date(iso));
 
-const COMMANDS = [
-  ["server", "Сервер: работает ли и кто играет"],
-  ["events", "Ближайшие события и запись"],
-  ["profile", "Ваш профиль"],
-  ["stats", "Ваша статистика в игре"],
-  ["projects", "Общие проекты"],
-  ["atlas", "Карта мира"],
-  ["settings", "Какие уведомления присылать"],
-  ["link", "Код для команды /mineort link"],
-  ["help", "Что умеет бот"],
-] as const;
-/** The same list goes to Telegram (scripts/telegram-webhook.ts). */
-export const BOT_COMMANDS = COMMANDS.map(([command, description]) => ({
-  command,
-  description,
-}));
-
 export const helpText = (open: Open): Reply => ({
   text: [
     "<b>Что умеет бот</b>",
-    ...COMMANDS.map(([command, text]) => `/${command} · ${text}`),
+    ...BOT_COMMANDS.map((c) => `/${c.command} · ${c.description}`),
     "",
     "Если игра показала шесть цифр для входа, просто отправьте их сюда.",
   ].join("\n"),
@@ -375,7 +359,7 @@ export function settingsText(
         ),
       ],
       [
-        open("Все настройки", "/dashboard/notifications"),
+        open("Все настройки", "/dashboard/notifications/settings"),
         press("Отключить бота", "bot:off"),
       ],
     ],

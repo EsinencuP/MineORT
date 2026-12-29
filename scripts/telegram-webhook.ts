@@ -1,10 +1,17 @@
-// Tells Telegram where to send bot messages, or shows the current state.
+// Tells Telegram where to send bot messages and what stands in the menu of the bot, or shows the
+// current state.
 //   npm run webhook -- status
 //   npm run webhook -- set
-// Reads APP_URL, TELEGRAM_BOT_TOKEN and TELEGRAM_WEBHOOK_SECRET from .env.local. Prints no secrets.
-export {};
+// Reads APP_URL, TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET and FF_TELEGRAM_MINIAPP from .env.local.
+// Prints no secrets.
+import { BOT_COMMANDS } from "../src/lib/community/bot-menu.ts";
 
-const { APP_URL, TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET } = process.env;
+const {
+  APP_URL,
+  TELEGRAM_BOT_TOKEN,
+  TELEGRAM_WEBHOOK_SECRET,
+  FF_TELEGRAM_MINIAPP,
+} = process.env;
 const action = process.argv[2] ?? "status";
 if (!TELEGRAM_BOT_TOKEN || !["status", "set"].includes(action)) {
   console.error(
@@ -44,7 +51,24 @@ if (action === "set") {
     secret_token: TELEGRAM_WEBHOOK_SECRET,
     allowed_updates: ["message", "callback_query", "my_chat_member"],
   });
-  console.log("Webhook registered.");
+  await call("setMyCommands", {
+    commands: BOT_COMMANDS,
+    scope: { type: "all_private_chats" },
+  });
+  const miniApp = /^(true|1|on)$/i.test(FF_TELEGRAM_MINIAPP?.trim() ?? "");
+  // the button on the left of the message field: the Mini App, or the list of commands without it
+  await call("setChatMenuButton", {
+    menu_button: miniApp
+      ? {
+          type: "web_app",
+          text: "MineOrt",
+          web_app: { url: new URL("/tg", APP_URL).href },
+        }
+      : { type: "commands" },
+  });
+  console.log(
+    `Webhook, ${BOT_COMMANDS.length} commands and the menu button (${miniApp ? "Mini App" : "commands"}) registered.`,
+  );
 }
 const info = await call("getWebhookInfo");
 console.log({

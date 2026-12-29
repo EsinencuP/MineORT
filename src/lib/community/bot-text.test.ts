@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { EventView } from "@/lib/social/events";
+import { BOT_COMMANDS } from "./bot-menu";
 import {
-  BOT_COMMANDS,
   digestText,
   esc,
   eventKeys,

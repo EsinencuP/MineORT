@@ -148,12 +148,38 @@ export const SCREENS = [
         note: "Вы записаны, черновик организатора",
       },
       { id: "event-done", title: "Событие", note: "Итоги" },
+      {
+        id: "event-requests",
+        title: "Событие",
+        note: "Заявки, которые разбирает организатор",
+      },
+      { id: "notifications", title: "Уведомления", note: "Входящие" },
+      {
+        id: "notification-settings",
+        title: "Настройка уведомлений",
+        note: "Что и куда присылать",
+      },
       { id: "wiki", title: "Энциклопедия", note: "Все статьи" },
       {
         id: "wiki-article",
         title: "Статья энциклопедии",
         note: "Место на карте и открытия",
       },
+    ],
+  },
+  {
+    id: "tg",
+    title: "Приложение в Telegram",
+    route: "/tg",
+    states: [
+      { id: "entry", title: "Вход", note: "Открыто не из Telegram" },
+      { id: "home", title: "Главная", note: "Игрок с допуском" },
+      { id: "home-new", title: "Главная", note: "Новый человек без ника" },
+      { id: "home-code", title: "Главная", note: "Игра ждёт код" },
+      { id: "events", title: "События", note: "Запись прямо в списке" },
+      { id: "inbox", title: "Входящие", note: "Уведомления" },
+      { id: "me", title: "Профиль", note: "Статистика и настройки" },
+      { id: "more", title: "Ещё", note: "Все разделы" },
     ],
   },
   {

@@ -18,6 +18,13 @@ import { COMMUNITY_TZ } from "@/lib/site/dates";
 import type { StageStatus } from "@/lib/projects/work";
 import { DEFAULT_PRIVACY } from "@/lib/community/privacy";
 import type { Profile } from "@/lib/community/profile";
+import {
+  InboxView,
+  type InboxItem,
+} from "@/components/notifications/inbox-view";
+import { NotificationSettingsForm } from "@/components/notifications/settings-form";
+import { TelegramCard } from "@/components/notifications/telegram-card";
+import { DEFAULT_PREFERENCES } from "@/lib/community/preferences";
 import { Card } from "@/components/ui/card";
 import { WikiArticle, WikiIndex } from "@/components/wiki/wiki-view";
 import { WIKI, wikiEntry } from "@/lib/wiki/catalogue";
@@ -341,7 +348,7 @@ const event = (
   requests: 0,
   ...over,
 });
-const events = () => [
+export const events = () => [
   event(1, "Новогодняя ярмарка", 3, 17),
   event(2, "Стройка железной дороги", 5, 16, {
     category: "build",
@@ -446,7 +453,99 @@ const wikiDemo = () =>
     ]),
   );
 
+const notice = (
+  n: number,
+  kind: string,
+  category: InboxItem["category"],
+  title: string,
+  over: Partial<InboxItem> & { scope?: string } = {},
+): InboxItem => ({
+  id: `00000000-0000-4000-8000-00000000000${n}`,
+  user_id: "demo",
+  category,
+  kind,
+  target_type: "event",
+  target_id: "1",
+  due_at: inDays(-n / 3),
+  read_at: n > 3 ? inDays(-1) : null,
+  removed_at: null,
+  target: {
+    title,
+    href: "/design/platform/event",
+    deadline: kind === "event_seat" ? inDays(0.4) : null,
+    scope: over.scope ?? "event:1",
+  },
+  ...over,
+});
+export const notices = () => [
+  notice(1, "event_seat", "events", "Поход в вишнёвую рощу"),
+  notice(2, "event_rescheduled", "events", "Стройка железной дороги"),
+  notice(
+    3,
+    "announcement",
+    "news",
+    "В субботу обновляем сервер до 26.3. С 12:00 до 14:00 он будет закрыт.",
+    { scope: "category:news" },
+  ),
+  notice(
+    4,
+    "comment_reply",
+    "social",
+    "Noor_K: «Заходите, лепестки ещё лежат»",
+    {
+      scope: "post:1",
+    },
+  ),
+  notice(5, "achievement", "progress", "Первая постройка", {
+    scope: "progress:1",
+  }),
+  notice(6, "project_contribution", "guilds", "Железная дорога до порта", {
+    scope: "project:1",
+  }),
+];
+
 export const platformScreens: Record<string, () => React.ReactNode> = {
+  "event-requests": () => (
+    <EventView
+      {...eventPage(
+        event(1, "Новогодняя ярмарка на спавне", 3, 17, {
+          joined: true,
+          canManage: true,
+          approval: true,
+          requests: 2,
+        }),
+      )}
+    />
+  ),
+  notifications: () => (
+    <>
+      <h1 className="mb-5 text-3xl">Уведомления</h1>
+      <InboxView
+        items={notices()}
+        canReply
+        back="/design/platform/notifications"
+      />
+    </>
+  ),
+  "notification-settings": () => (
+    <>
+      <h1 className="mb-5 text-3xl">Что и куда присылать</h1>
+      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_316px]">
+        <NotificationSettingsForm
+          value={{
+            ...DEFAULT_PREFERENCES,
+            quiet_from: "23:00:00",
+            quiet_to: "09:00:00",
+          }}
+          staff
+          back="/design/platform/notification-settings"
+        />
+        <div className="flex flex-col gap-4 max-lg:order-first">
+          <TelegramCard state="none" available />
+        </div>
+      </div>
+    </>
+  ),
   wiki: () => <WikiIndex facts={wikiDemo()} />,
   "wiki-article": () => (
     <WikiArticle

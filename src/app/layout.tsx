@@ -7,8 +7,13 @@ import { PlatformRail } from "@/components/layout/platform-rail";
 import { Shell } from "@/components/layout/shell";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
-import { THEME_INIT_SCRIPT } from "@/components/layout/theme-toggle";
+import { MiniApp } from "@/components/miniapp/mini-app";
 import { ToastProvider } from "@/components/ui/toast";
+import { isEnabled } from "@/lib/flags";
+import {
+  MINIAPP_INIT_SCRIPT,
+  THEME_INIT_SCRIPT,
+} from "@/lib/site/init-scripts";
 import "./globals.css";
 
 // Reading text (paragraphs, descriptions, statuses, forms) is set in a classic sans, Inter, which is
@@ -103,6 +108,7 @@ function Decor() {
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  const miniApp = isEnabled("ff_telegram_miniapp");
   return (
     <html
       lang="ru"
@@ -111,7 +117,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${inter.variable} ${modula.variable} ${pixar.variable} ${mono.variable} h-full antialiased`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: THEME_INIT_SCRIPT + (miniApp ? MINIAPP_INIT_SCRIPT : ""),
+          }}
+        />
       </head>
       <body className="min-h-full">
         <ToastProvider>
@@ -126,6 +136,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           >
             {children}
           </Shell>
+          {miniApp && <MiniApp />}
         </ToastProvider>
       </body>
     </html>

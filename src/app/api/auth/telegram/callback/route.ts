@@ -4,22 +4,18 @@ import {
   exchangeCode,
   verifyIdToken,
 } from "@/lib/auth/telegram-oidc";
+import { signIn } from "@/lib/auth/sign-in";
 import {
   clientIp,
   consumeLoginState,
-  findUserByTelegramId,
-  createSession,
-  getUserAccess,
-  isTombstoneBlocked,
   logSecurityEvent,
-  upsertTelegramUser,
   withinRateLimit,
 } from "@/lib/auth/store";
 import {
   BLOCKED_COOKIE,
   LOGIN_STATE_COOKIE,
   SESSION_COOKIE,
-  cookieOptions,
+  sessionCookie,
 } from "@/lib/auth/session-policy";
 
 export const dynamic = "force-dynamic";
@@ -78,56 +74,32 @@ export async function GET(req: NextRequest) {
       redirectUri: `${appUrl}/api/auth/telegram/callback`,
     });
     const profile = await verifyIdToken(idToken, { botId, nonce: saved.nonce });
-    // A deleted-and-banned identity must not come back as a new account. An existing account is
-    // judged by its own status below, which also gives the person the reason for the block.
-    if (
-      !(await findUserByTelegramId(profile.telegramId)) &&
-      (await isTombstoneBlocked(profile.telegramId))
-    ) {
-      await logSecurityEvent({ type: "login_blocked_tombstone", ip });
-      return back(req, "blocked");
-    }
-    const { userId } = await upsertTelegramUser(profile);
-
-    const access = await getUserAccess(userId);
-    if (access.account_status !== "active") {
-      await logSecurityEvent({ type: "login_blocked_account", ip, userId });
-      const res = back(req, "blocked");
-      // The blocked person sees the reason and a contact on the login page (SC-AUTH-06).
-      res.cookies.set(
-        BLOCKED_COOKIE,
-        encodeURIComponent(
-          JSON.stringify({
-            reason: access.restriction_reason,
-            until: access.banned_until,
-          }),
-        ),
-        {
-          httpOnly: true,
-          sameSite: "lax",
-          path: "/",
-          maxAge: 600,
-          secure: process.env.NODE_ENV === "production",
-        },
-      );
-      return res;
-    }
-
-    const { token } = await createSession({
-      userId,
-      isAdmin: access.site_role !== "player", // staff get a 12 h session with step-up
-
+    const result = await signIn(profile, {
       ip,
       userAgent: req.headers.get("user-agent"),
     });
+    if (!result.ok) {
+      const res = back(req, "blocked");
+      // The blocked person sees the reason and a contact on the login page (SC-AUTH-06).
+      if (result.blocked)
+        res.cookies.set(
+          BLOCKED_COOKIE,
+          encodeURIComponent(JSON.stringify(result.blocked)),
+          {
+            httpOnly: true,
+            sameSite: "lax",
+            path: "/",
+            maxAge: 600,
+            secure: process.env.NODE_ENV === "production",
+          },
+        );
+      return res;
+    }
     const target = new URL(saved.return_to, appUrl);
     if (target.origin !== new URL(appUrl).origin) return back(req, "invalid");
     const res = NextResponse.redirect(target);
     res.cookies.delete(LOGIN_STATE_COOKIE);
-    // Cookie lives a year; the database expiry (30 days rolling) is the source of truth.
-    res.cookies.set(SESSION_COOKIE, token, {
-      ...cookieOptions(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)),
-    });
+    res.cookies.set(SESSION_COOKIE, result.token, sessionCookie());
     return res;
   } catch (e) {
     if (e instanceof OidcError) {

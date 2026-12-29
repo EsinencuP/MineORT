@@ -51,14 +51,14 @@ export async function PlatformRail() {
   );
   return (
     <>
-      <header className="border-line flex min-h-14 items-center justify-between border-b px-4 md:hidden">
+      <header className="site-chrome border-line flex min-h-14 items-center justify-between border-b px-4 md:hidden">
         <Logo />
         <div className="flex items-center gap-2">
           <ThemeToggle />
           {account}
         </div>
       </header>
-      <aside className="border-line sticky top-0 hidden h-dvh flex-col gap-4 overflow-y-auto border-r px-1.5 py-4 md:flex xl:px-3">
+      <aside className="site-chrome border-line sticky top-0 hidden h-dvh flex-col gap-4 overflow-y-auto border-r px-1.5 py-4 md:flex xl:px-3">
         <Logo />
         <RailLinks items={items} />
         <div className="mt-auto grid gap-3 md:max-xl:justify-items-center">
