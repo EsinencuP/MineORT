@@ -21,7 +21,7 @@
 
 ## 2. AuthMe
 
-1. Возьмите AuthMeReloaded для вашей версии на [Modrinth](https://modrinth.com/plugins) или GitHub проекта, положите JAR в `plugins`.
+1. Возьмите [AuthMeReloaded на Modrinth](https://modrinth.com/plugin/authmereloaded), файл `AuthMe-6.1.0-Paper.jar` (подходит для Paper 26.3), и положите его в `plugins`. Файлы Spigot, Folia, Bungee и Velocity не нужны. AuthMe ReReloaded — другой плагин, он не обновлялся с 2024 года.
 2. Запустите сервер и убедитесь, что в консоли нет красных строк от AuthMe.
 3. Настройки AuthMe подходят обычные. Регистрация должна быть обязательной: в `plugins/AuthMe/config.yml` в разделе `registration` строка `force: true`.
 4. Не выдавайте права оператора никому, пока вход через AuthMe не проверен.
