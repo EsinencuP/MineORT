@@ -131,6 +131,12 @@ export async function getUserAccess(userId: string) {
   };
 }
 
+/** The role alone, without staff powers: those need a staff session (see viewer.ts). */
+export async function isStaff(userId: string) {
+  const user = await getUserAccess(userId);
+  return user.account_status === "active" && user.site_role !== "player";
+}
+
 /** True when a deleted-and-banned Telegram identity may not sign in (checked before any user is created). */
 export async function isTombstoneBlocked(telegramId: string): Promise<boolean> {
   const { data, error } = await db().rpc("tombstone_blocks", {

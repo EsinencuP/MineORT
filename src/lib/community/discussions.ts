@@ -7,7 +7,14 @@ import type { Viewer } from "@/lib/social/viewer";
 import { db } from "@/lib/supabase-admin";
 
 export const discussionsEnabled = () => isEnabled("ff_social_comments");
-const THREADS = ["post", "event", "project", "guild", "build"] as const;
+const THREADS = [
+  "post",
+  "event",
+  "project",
+  "guild",
+  "build",
+  "marker",
+] as const;
 export type ThreadType = (typeof THREADS)[number];
 export const threadType = (raw: string): raw is ThreadType =>
   THREADS.includes(raw as ThreadType);
@@ -55,6 +62,7 @@ export async function threadVisible(
   if (type === "event" && !isEnabled("ff_p1b_social")) return false;
   if (type === "guild" && !isEnabled("ff_p1b_guilds")) return false;
   if (type === "build" && !isEnabled("ff_community_builds")) return false;
+  if (type === "marker" && !isEnabled("ff_p1c_atlas")) return false;
   const { data, error } = await db().rpc("community_thread_visible", {
     uid: viewer.userId,
     p_type: type,

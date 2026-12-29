@@ -91,6 +91,7 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/project-work.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/event-results.sql
           psql -X -v ON_ERROR_STOP=1 -f supabase/tests/discoveries.sql
+          psql -X -v ON_ERROR_STOP=1 -f supabase/tests/announcements.sql
         env:
           PGHOST: 127.0.0.1
           PGUSER: postgres

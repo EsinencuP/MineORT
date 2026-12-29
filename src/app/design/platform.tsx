@@ -335,6 +335,10 @@ const event = (
   coverMediaId: null,
   results: "",
   hasResults: false,
+  approval: false,
+  publicList: true,
+  requested: false,
+  requests: 0,
   ...over,
 });
 const events = () => [
@@ -402,6 +406,14 @@ const eventPage = (e: Event): EventViewProps => ({
     z: 0,
   },
   project: null,
+  people: ["SunnyDay", "Noor_K", "Kai_Stone", "Steve_01"].map((nick) => ({
+    id: nick,
+    name: nick,
+    nick,
+  })),
+  requests: e.requests
+    ? ["Red_Fox", "Lena_12"].map((nick) => ({ id: nick, name: nick, nick }))
+    : [],
   results: e.hasResults
     ? {
         images: [],

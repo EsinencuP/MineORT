@@ -17,6 +17,7 @@ import {
   toggleLike,
 } from "@/lib/social/store";
 import {
+  answerEventRequest,
   cancelEvent,
   changeEventSignup,
   eventPath,
@@ -67,6 +68,7 @@ export async function publishPostAction(formData: FormData) {
       coverPosition: Number(formData.get("cover_position") ?? 1),
       captions: str(formData.get("captions")).split(/\r?\n/),
       kind: str(formData.get("kind")) === "news" ? "news" : "post",
+      announce: formData.get("announce") === "on",
       visibility: visibilityOf(str(formData.get("visibility"))),
       pinned: formData.get("pinned") === "on",
       incomingPaths: strs(formData, "upload"),
@@ -259,6 +261,8 @@ export async function saveEventAction(formData: FormData) {
         projectId: str(formData.get("project_id")),
         upload: strs(formData, "upload")[0],
         dropCover: formData.get("drop_cover") === "on",
+        approval: formData.get("approval") === "on",
+        publicList: formData.get("public_list") === "on",
       }),
     P1B,
     eventPath,
@@ -312,6 +316,23 @@ export async function joinEventAction(formData: FormData) {
     "/social/calendar",
     "joined",
     (viewer) => joinEvent(viewer, str(formData.get("event_id"))),
+    P1B,
+  );
+}
+
+export async function answerEventRequestAction(formData: FormData) {
+  const accept = formData.get("answer") === "yes";
+  return run(
+    formData,
+    "/social/calendar",
+    accept ? "request_accepted" : "request_declined",
+    (viewer) =>
+      answerEventRequest(
+        viewer,
+        str(formData.get("event_id")),
+        str(formData.get("player")),
+        accept,
+      ),
     P1B,
   );
 }

@@ -11,6 +11,7 @@ import type { EventView } from "@/lib/social/events";
 export const eventField =
   "bg-paper text-ink border-line min-h-11 w-full rounded-xl border px-3 py-2 text-base font-normal";
 export const eventLabel = "flex flex-col gap-1.5 font-medium";
+const check = "flex min-h-11 items-center gap-3";
 const hint = "text-ink-muted text-sm font-normal";
 
 type Option = { id: string; name: string };
@@ -199,6 +200,31 @@ export function EventFields({
           </>
         )}
       </div>
+      <fieldset className="flex flex-col">
+        <legend className="mb-1 font-medium">Участники</legend>
+        <label className={check}>
+          <input
+            type="checkbox"
+            name="approval"
+            defaultChecked={value?.approval}
+            className="size-5 shrink-0"
+          />
+          Я сам подтверждаю каждую запись
+        </label>
+        <label className={check}>
+          <input
+            type="checkbox"
+            name="public_list"
+            defaultChecked={value?.publicList}
+            className="size-5 shrink-0"
+          />
+          Показывать, кто придёт
+        </label>
+        <span className={hint}>
+          Приглашённые вами игроки записываются без подтверждения. Список
+          участников без второй отметки видите только вы.
+        </span>
+      </fieldset>
       <div className="flex flex-col gap-2">
         <p className="font-medium">Обложка, по желанию</p>
         {value?.coverMediaId && (

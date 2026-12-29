@@ -30,6 +30,7 @@ const RPC_ERRORS = new Set([
   "event_full",
   "event_offer_expired",
   "event_invite_unavailable",
+  "event_request_gone",
   "post_rate_limited",
   "forbidden",
 ]);
@@ -69,6 +70,14 @@ export type EventView = {
   coverMediaId: string | null;
   results: string;
   hasResults: boolean;
+  /** The organiser lets people in one by one. */
+  approval: boolean;
+  /** Everybody who sees the event also sees who comes. */
+  publicList: boolean;
+  /** The viewer has asked to be let in. */
+  requested: boolean;
+  /** Open requests, for the organiser; 0 for others. */
+  requests: number;
 };
 
 export const EVENT_ID =
@@ -98,6 +107,8 @@ export type EventInput = {
   /** A new cover, or none; `dropCover` takes the present one away. */
   upload?: string;
   dropCover?: boolean;
+  approval?: boolean;
+  publicList?: boolean;
 };
 
 async function within(key: string, windowSeconds: number, limit: number) {
@@ -208,6 +219,8 @@ export async function saveEvent(
       p_project: projectId,
       p_cover: cover,
       p_hold_seconds: seatHoldSeconds(),
+      p_approval: input.approval ?? false,
+      p_public_list: input.publicList ?? false,
     })) as string;
     if (old?.coverMediaId && old.coverMediaId !== cover)
       await detachMedia("event", saved, old.coverMediaId);
@@ -291,6 +304,8 @@ async function hydrate(rows: Row[], viewer: Viewer): Promise<EventView[]> {
       reserved: number;
       waiting: boolean;
       offered_until: string | null;
+      requested: boolean;
+      requests: number;
     }
   >(signups.map((row: { event_id: string }) => [row.event_id, row]));
   const now = Date.now();
@@ -333,6 +348,10 @@ async function hydrate(rows: Row[], viewer: Viewer): Promise<EventView[]> {
       coverMediaId: r.cover_media_id as string | null,
       results: r.results as string,
       hasResults: r.results_at !== null,
+      approval: r.approval as boolean,
+      publicList: r.public_list as boolean,
+      requested: signup?.requested ?? false,
+      requests: signup?.requests ?? 0,
     };
   });
 }
@@ -477,17 +496,47 @@ export async function getEventResults(e: EventView): Promise<EventResults> {
   };
 }
 
-/** Who signed up. For the organizer only: others see just the number. */
-export async function attendeesOf(viewer: Viewer, e: EventView) {
-  if (e.organizerId !== viewer.userId) return [];
+const peopleOf = async (table: string, eventId: string) => {
   const { data, error } = await db()
-    .from("event_attendees")
+    .from(table)
     .select("user_id")
-    .eq("event_id", e.id)
+    .eq("event_id", eventId)
     .order("created_at")
     .limit(500);
-  if (error) throw new Error(`event attendees: ${error.message}`);
-  return [...(await authorsOf(data.map((r) => r.user_id as string))).values()];
+  if (error) throw new Error(`${table}: ${error.message}`);
+  const ids = data.map((r) => r.user_id as string);
+  const names = await authorsOf(ids);
+  return ids.flatMap((id) => names.get(id) ?? []);
+};
+
+/** Who signed up: for the organiser, and for signed-in players when the organiser opened the list. */
+export const attendeesOf = async (viewer: Viewer, e: EventView) =>
+  e.organizerId === viewer.userId || (e.publicList && viewer.userId)
+    ? peopleOf("event_attendees", e.id)
+    : [];
+
+/** Who waits for the answer of the organiser. */
+export const requestsOf = async (viewer: Viewer, e: EventView) =>
+  e.organizerId === viewer.userId && e.requests > 0
+    ? peopleOf("event_requests", e.id)
+    : [];
+
+export async function answerEventRequest(
+  viewer: Viewer,
+  eventId: string,
+  playerId: string,
+  accept: boolean,
+) {
+  if (!viewer.userId || !viewer.canPublish)
+    throw new SocialError("event_forbidden");
+  if (!EVENT_ID.test(eventId) || !EVENT_ID.test(playerId))
+    throw new SocialError("event_not_found");
+  await call("event_request_answer", {
+    p_user: viewer.userId,
+    p_event: eventId,
+    p_player: playerId,
+    p_accept: accept,
+  });
 }
 
 export async function nextEvent(viewer: Viewer) {

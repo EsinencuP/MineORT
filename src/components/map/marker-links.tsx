@@ -176,6 +176,23 @@ export function MarkerLinks({ id }: { id: string }) {
           <WikiFactLines facts={links.wiki.facts} />
         </Section>
       )}
+      {links.guests && (
+        <Section title="Книга гостей">
+          {links.guests.map((g, n) => (
+            <p key={n} className="break-words">
+              <span style={{ color: "var(--ink-soft)" }}>{g.author}:</span>{" "}
+              {g.body}
+            </p>
+          ))}
+          <a
+            href={`/social/discussion/marker/${id}`}
+            className="atlas-text-btn w-full"
+            style={{ marginTop: "calc(var(--g) * 3)" }}
+          >
+            {links.guests.length > 0 ? "Вся книга" : "Оставить запись"}
+          </a>
+        </Section>
+      )}
       {links.canAddBuild && links.builds.length === 0 && (
         <a
           href={`/social/builds/new?marker=${id}`}

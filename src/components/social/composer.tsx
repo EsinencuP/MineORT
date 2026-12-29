@@ -162,6 +162,16 @@ export function Composer({
                 />
                 Закрепить
               </label>
+              {advanced && (
+                <label className="flex min-h-11 items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    name="announce"
+                    className="size-4 accent-[color:var(--brand-600)]"
+                  />
+                  Важное: уведомить всех участников
+                </label>
+              )}
             </fieldset>
           )}
           <Button type="submit" className="ml-auto">

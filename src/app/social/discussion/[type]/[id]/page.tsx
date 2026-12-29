@@ -52,14 +52,20 @@ export default async function DiscussionPage({
                 ? `/social/projects/${id}`
                 : type === "build"
                   ? `/social/builds/${id}`
-                  : "/players?tab=guilds"
+                  : type === "marker"
+                    ? `/map?m=${id}`
+                    : "/players?tab=guilds"
         }
         className="text-brand-700 text-sm underline"
       >
         ← Назад
       </Link>
       <h1 className="text-3xl">
-        {type === "guild" ? "Доска объявлений" : "Обсуждение"}
+        {type === "guild"
+          ? "Доска объявлений"
+          : type === "marker"
+            ? "Книга гостей"
+            : "Обсуждение"}
       </h1>
       <Notice
         error={feedback.error}

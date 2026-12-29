@@ -43,10 +43,15 @@ export const getViewer = cache(async (): Promise<Viewer> => {
       canModerate: true,
     };
   }
+  return playerViewer(user.userId);
+});
+
+/** A signed-in person as a player, whatever their role: the bot and the queue act for them this way. */
+export async function playerViewer(userId: string): Promise<Viewer> {
   const { data } = await db()
     .from("access_memberships")
     .select("status")
-    .eq("user_id", user.userId)
+    .eq("user_id", userId)
     .in("status", ["approved", "suspended"])
     .maybeSingle();
   const cls: ViewerClass =
@@ -56,12 +61,12 @@ export const getViewer = cache(async (): Promise<Viewer> => {
         ? "restricted"
         : "user";
   return {
-    userId: user.userId,
+    userId,
     cls,
     canPublish: cls === "member",
     canModerate: false,
   };
-});
+}
 
 /** Can this viewer read a post? Hidden and deleted posts are never shown here (staff use the queue). */
 export function canSeePost(

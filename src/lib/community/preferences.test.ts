@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   channelEnabled,
   DEFAULT_PREFERENCES,
+  kindsOf,
   nextTelegramWindow,
+  withChannel,
 } from "./preferences";
 
 describe("notification preferences", () => {
@@ -23,6 +25,41 @@ describe("notification preferences", () => {
     expect(
       channelEnabled(preferences, "events", "telegram", "event_cancelled"),
     ).toBe(true);
+  });
+
+  it("sends to Telegram only what cannot wait until the player chooses", () => {
+    const telegram = (kind: string, category: "events" | "news" | "progress") =>
+      channelEnabled(DEFAULT_PREFERENCES, category, "telegram", kind);
+    expect(telegram("event_reminder", "events")).toBe(true);
+    expect(telegram("application_decided", "progress")).toBe(true);
+    expect(telegram("event_announced", "events")).toBe(false);
+    expect(telegram("announcement", "news")).toBe(false);
+    expect(
+      channelEnabled(
+        DEFAULT_PREFERENCES,
+        "events",
+        "minecraft",
+        "event_announced",
+      ),
+    ).toBe(false);
+  });
+
+  it("switches the chosen kinds and leaves the rest", () => {
+    const next = withChannel(
+      DEFAULT_PREFERENCES,
+      ["event_rescheduled", "event_cancelled"],
+      "telegram",
+      false,
+    );
+    const on = Object.fromEntries(
+      kindsOf(next, "events").map((k) => [k.kind, k.on.telegram]),
+    );
+    expect(on).toMatchObject({
+      event_reminder: true,
+      event_rescheduled: false,
+      event_cancelled: false,
+    });
+    expect(DEFAULT_PREFERENCES.channels).toEqual({});
   });
 
   it("waits for the local end of quiet hours that cross midnight", () => {

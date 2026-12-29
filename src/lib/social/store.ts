@@ -315,6 +315,8 @@ export type NewPost = {
   kind: "post" | "news";
   visibility: "public" | "private";
   pinned: boolean;
+  /** Important news: every player gets a notification. */
+  announce?: boolean;
   incomingPaths: string[];
   galleryMediaIds: string[];
   linked?: FeedPost["linked"];
@@ -413,6 +415,14 @@ export async function createPost(viewer: Viewer, input: NewPost) {
         post_id: post.id,
         pinned,
       });
+    if (kind === "news" && input.announce) {
+      const told = await db().rpc("announce_news", {
+        p_actor: viewer.userId,
+        p_post: post.id,
+      });
+      // the news is out already: a second attempt to publish would only repeat it
+      if (told.error) console.error(`announce news: ${told.error.message}`);
+    }
     return post.id as string;
   } catch (e) {
     await discardUnpublishedMedia(uploaded);

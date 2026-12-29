@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { db } from "@/lib/supabase-admin";
 import { withinRateLimit } from "@/lib/auth/store";
+import type { Reply } from "./bot-text";
 
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
 export const botUsername = () => {
@@ -103,6 +104,19 @@ export async function confirmBotLink(chatId: number, code: string) {
   return data === true;
 }
 
+/** Connects the chat of a person whose Telegram the site already knows from the sign-in. */
+export async function connectBot(userId: string, chatId: number) {
+  const { error } = await db().from("telegram_bot_links").upsert({
+    user_id: userId,
+    chat_id: chatId,
+    status: "connected",
+    code_hash: null,
+    code_expires_at: null,
+    code_source: null,
+  });
+  if (error) throw new Error(`bot connect: ${error.message}`);
+}
+
 export async function unlinkBot(userId: string) {
   const { error } = await db()
     .from("telegram_bot_links")
@@ -133,7 +147,7 @@ export async function linkedBotChat(userId: string) {
 }
 
 export async function telegramCall(
-  method: "sendMessage" | "answerCallbackQuery",
+  method: "sendMessage" | "editMessageText" | "answerCallbackQuery",
   body: Record<string, unknown>,
 ) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
@@ -161,6 +175,26 @@ export async function telegramCall(
   };
 }
 
+const formatted = ({ text, keys }: Reply) => ({
+  text,
+  parse_mode: "HTML",
+  link_preview_options: { is_disabled: true },
+  reply_markup: keys && { inline_keyboard: keys },
+});
+
+/** Text with the marks of bot-text.ts. A message of a chat is replaced when its id is given. */
+export const botReply = (
+  chatId: number | string,
+  reply: Reply,
+  replace?: number,
+) =>
+  telegramCall(replace ? "editMessageText" : "sendMessage", {
+    chat_id: chatId,
+    ...(replace ? { message_id: replace } : {}),
+    ...formatted(reply),
+  });
+
+/** Plain text, for words written by players: nothing in it is a mark. */
 export async function botMessage(
   chatId: number,
   text: string,

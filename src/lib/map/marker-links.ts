@@ -1,4 +1,5 @@
 import "server-only";
+import { discussionsEnabled, getThread } from "@/lib/community/discussions";
 import { isEnabled } from "@/lib/flags";
 import { STATUS_LABEL } from "@/lib/projects/store";
 import { projectsAtMarker, type StageStatus } from "@/lib/projects/work";
@@ -35,6 +36,8 @@ export type MarkerLinks = {
     take: string;
     facts: WikiFacts | null;
   } | null;
+  /** The latest notes of guests; null when this place has no guest book for this viewer. */
+  guests: { author: string; body: string }[] | null;
   /** The marker is the viewer's own, so they may tell about what they built here. */
   canAddBuild: boolean;
 };
@@ -70,17 +73,29 @@ async function articleAt(code: string | null | undefined) {
   };
 }
 
+async function guestsAt(id: string) {
+  if (!discussionsEnabled()) return null;
+  const thread = await getThread(await getViewer(), "marker", id);
+  return (
+    thread?.comments.slice(0, 3).map((c) => ({
+      author: c.nick ?? c.author,
+      body: c.body.length > 120 ? `${c.body.slice(0, 120)}…` : c.body,
+    })) ?? null
+  );
+}
+
 export async function markerLinks(
   v: MarkerViewer,
   id: string,
 ): Promise<MarkerLinks> {
   const marker = await getVisibleMarkerRow(v, id);
   if (!marker) throw new MarkerError("marker_not_found");
-  const [builds, projects, events, wiki] = await Promise.all([
+  const [builds, projects, events, wiki, guests] = await Promise.all([
     buildsEnabled() ? buildsAtMarker(id) : [],
     isEnabled("ff_p1a") ? projectsAtMarker(id) : [],
     eventsAt(id),
     articleAt(marker.wiki_code),
+    guestsAt(id),
   ]);
   return {
     builds: builds.map(({ id, title, authors, image }) => ({
@@ -92,6 +107,7 @@ export async function markerLinks(
     projects: projects.map((p) => ({ ...p, status: STATUS_LABEL[p.status] })),
     events,
     wiki,
+    guests,
     canAddBuild: buildsEnabled() && v.member && v.userId === marker.author_id,
   };
 }

@@ -1,6 +1,13 @@
 import "server-only";
 import { db } from "@/lib/supabase-admin";
-import { getEvent, eventPath, seatHoldSeconds } from "@/lib/social/events";
+import {
+  getEvent,
+  eventPath,
+  seatHoldSeconds,
+  type EventView,
+} from "@/lib/social/events";
+import { isStaff } from "@/lib/auth/store";
+import { weekLine } from "@/lib/site/week";
 import type { Viewer } from "@/lib/social/viewer";
 import { isEnabled } from "@/lib/flags";
 import {
@@ -29,6 +36,14 @@ export const notificationLabels: Record<string, string> = {
   event_cancelled: "Событие отменено",
   event_seat: "Для вас освободилось место",
   event_results: "Подведены итоги события",
+  event_announced: "Новое событие",
+  event_request: "Заявка на ваше событие",
+  event_declined: "Организатор не подтвердил запись",
+  announcement: "Важное объявление",
+  weekly_summary: "Итоги недели",
+  application_decided: "Решение по заявке",
+  staff_application: "Новая заявка на сервер",
+  staff_report: "Новая жалоба",
   comment_reply: "Новый ответ или упоминание",
   post_reactions: "Реакции на вашу публикацию",
   build_invited: "Вас назвали соавтором постройки",
@@ -113,8 +128,10 @@ export function visibleOnChannel(
   );
 }
 
-type NotificationTarget = {
+export type NotificationTarget = {
   title: string;
+  /** The event itself, for messages that show its time and buttons. */
+  event?: EventView;
   href: string;
   deadline: string | null;
   scope: string;
@@ -155,7 +172,12 @@ export async function notificationTarget(
     const post = await getFeedPost(viewer, notification.target_id);
     if (!post) return null;
     return {
-      title: "Открыть публикацию",
+      title:
+        notification.kind === "announcement"
+          ? post.body.length > 300
+            ? `${post.body.slice(0, 300)}…`
+            : post.body
+          : "Открыть публикацию",
       href: `/social/post/${post.id}`,
       deadline: null,
       scope: `post:${post.id}`,
@@ -182,6 +204,50 @@ export async function notificationTarget(
       scope: `project:${project.id}`,
     };
   }
+  if (notification.category === "staff") {
+    if (!(await isStaff(viewer.userId))) return null;
+    const application = notification.target_type === "application";
+    return {
+      title: application ? "Открыть заявки" : "Открыть жалобы",
+      href: application ? "/admin/applications" : "/admin/moderation",
+      deadline: null,
+      scope: "category:staff",
+    };
+  }
+  if (notification.target_type === "application") {
+    const { data, error } = await db()
+      .from("applications")
+      .select("status")
+      .eq("id", notification.target_id)
+      .eq("user_id", viewer.userId)
+      .maybeSingle();
+    if (error) throw new Error(`application: ${error.message}`);
+    if (data?.status !== "approved" && data?.status !== "rejected") return null;
+    return {
+      title:
+        data.status === "approved"
+          ? "Вас приняли. Откройте кабинет, там адрес сервера"
+          : "Заявка отклонена. Причина в кабинете",
+      href: "/dashboard",
+      deadline: null,
+      scope: `application:${notification.target_id}`,
+    };
+  }
+  if (notification.target_type === "week" && isEnabled("ff_p1a")) {
+    const { data, error } = await db()
+      .from("weekly_summaries")
+      .select("numbers")
+      .eq("id", notification.target_id)
+      .maybeSingle();
+    if (error) throw new Error(`week: ${error.message}`);
+    if (!data) return null;
+    return {
+      title: weekLine(data.numbers as Record<string, number>),
+      href: "/social/chronicle",
+      deadline: null,
+      scope: "category:news",
+    };
+  }
   if (
     notification.target_type === "progress" &&
     isEnabled("ff_community_progress") &&
@@ -200,6 +266,12 @@ export async function notificationTarget(
   if (!event) return null;
   if (notification.kind === "event_seat" && !event.offeredUntil) return null;
   if (
+    (notification.kind === "event_announced" &&
+      (event.cancelled || event.started)) ||
+    (notification.kind === "event_request" && !event.requests)
+  )
+    return null;
+  if (
     notification.kind === "event_reminder" &&
     (event.cancelled ||
       !event.joined ||
@@ -207,6 +279,7 @@ export async function notificationTarget(
   )
     return null;
   return {
+    event,
     title: event.title,
     href: eventPath(event.id),
     deadline: notification.kind === "event_seat" ? event.offeredUntil : null,
@@ -246,4 +319,11 @@ export async function maintainWaitlists() {
     p_hold_seconds: seatHoldSeconds(),
   });
   if (error) throw new Error(`event waitlists: ${error.message}`);
+}
+
+/** On Monday morning the past week is counted and told once; the database decides when. */
+export async function closeWeek() {
+  if (!isEnabled("ff_p1a")) return;
+  const { error } = await db().rpc("close_week");
+  if (error) throw new Error(`week: ${error.message}`);
 }

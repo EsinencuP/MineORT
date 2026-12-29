@@ -1,5 +1,9 @@
-import { deliverTelegramNotifications } from "@/lib/community/delivery";
 import {
+  deliverGroupPosts,
+  deliverTelegramNotifications,
+} from "@/lib/community/delivery";
+import {
+  closeWeek,
   maintainWaitlists,
   notificationsEnabled,
 } from "@/lib/community/notifications";
@@ -16,8 +20,11 @@ export async function GET(request: Request) {
     // Offers of free places create notifications, so they go before the delivery.
     community: async () => {
       await maintainWaitlists();
-      return notificationsEnabled() ? deliverTelegramNotifications() : 0;
+      if (!notificationsEnabled()) return 0;
+      await closeWeek();
+      return deliverTelegramNotifications();
     },
+    group: async () => (notificationsEnabled() ? deliverGroupPosts() : 0),
     health: watchHealth,
   });
   return Response.json(result.details, {

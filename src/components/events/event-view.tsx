@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
+  answerEventRequestAction,
   joinEventAction,
   leaveEventAction,
   waitlistEventAction,
@@ -32,6 +33,8 @@ const ART: Record<EventCategory, string> = {
   other: "/art/cherry.webp",
 };
 
+type Person = { id: string; name: string; nick: string | null };
+
 export type EventViewProps = {
   event: Event;
   viewer: { signedIn: boolean; canPublish: boolean; organizer: boolean };
@@ -40,6 +43,10 @@ export type EventViewProps = {
   place: Place | null;
   project: { id: string; title: string } | null;
   results: EventResults | null;
+  /** Who comes; empty when this viewer may not see the list. */
+  people?: Person[];
+  /** Who waits for the organiser's answer. */
+  requests?: Person[];
   back: string;
   /** What players bring to a shared build. */
   extra?: ReactNode;
@@ -232,6 +239,26 @@ function SignUp({
         </p>
       </>
     );
+  if (e.requested)
+    return (
+      <>
+        {seats}
+        <p>
+          <b className="font-semibold">Заявка отправлена.</b> Организатор
+          подтверждает каждую запись, ответ придёт в уведомлениях.
+        </p>
+        <form action={leaveEventAction}>
+          {hidden}
+          <PendingButton
+            variant="ghost"
+            className="w-full"
+            pendingText="Отзываем…"
+          >
+            Отозвать заявку
+          </PendingButton>
+        </form>
+      </>
+    );
   if (advanced && e.offeredUntil)
     return (
       <>
@@ -252,7 +279,7 @@ function SignUp({
         {waitlist("leave_waitlist", "Выйти из очереди", true)}
       </>
     );
-  if (full)
+  if (full && !e.approval)
     return (
       <>
         {seats}
@@ -272,10 +299,14 @@ function SignUp({
       <form action={joinEventAction}>
         {hidden}
         <PendingButton className="w-full" pendingText="Записываем…">
-          Записаться
+          {e.approval ? "Подать заявку" : "Записаться"}
         </PendingButton>
       </form>
-      <p className="text-ink-muted text-sm">Отменить запись можно до начала.</p>
+      <p className="text-ink-muted text-sm">
+        {e.approval
+          ? "Организатор подтверждает каждую запись."
+          : "Отменить запись можно до начала."}
+      </p>
     </>
   );
 }
@@ -288,6 +319,8 @@ export function EventView({
   place,
   project,
   results,
+  people = [],
+  requests = [],
   back,
   extra,
   comments,
@@ -366,6 +399,42 @@ export function EventView({
               или «{EVENT_AUDIENCE.signed_in}».
             </p>
           )}
+          {requests.length > 0 && !e.started && !e.cancelled && (
+            <section aria-labelledby="requests">
+              <h2 id="requests" className="mb-3 text-xl">
+                Заявки: {requests.length}
+              </h2>
+              <ul className="grid gap-2.5">
+                {requests.map((p) => (
+                  <li
+                    key={p.id}
+                    className="border-line bg-surface rounded-btn flex flex-wrap items-center gap-3 border px-4 py-2"
+                  >
+                    <Player {...p} />
+                    <form
+                      action={answerEventRequestAction}
+                      className="ml-auto flex gap-2"
+                    >
+                      <input type="hidden" name="event_id" value={e.id} />
+                      <input type="hidden" name="player" value={p.id} />
+                      <input type="hidden" name="return_to" value={back} />
+                      <PendingButton name="answer" value="yes" pendingText="…">
+                        Принять
+                      </PendingButton>
+                      <PendingButton
+                        name="answer"
+                        value="no"
+                        variant="ghost"
+                        pendingText="…"
+                      >
+                        Отклонить
+                      </PendingButton>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {results && e.hasResults && (
             <section aria-labelledby="results">
               <h2 id="results" className="mb-3 text-xl">
@@ -433,6 +502,30 @@ export function EventView({
                   </li>
                 ))}
               </ul>
+            </section>
+          )}
+          {people.length > 0 && (
+            <section aria-labelledby="people">
+              <h2 id="people" className="mb-3 text-xl">
+                {e.past ? "Кто был" : "Кто придёт"}
+              </h2>
+              <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                {people.slice(0, 60).map((p) => (
+                  <li key={p.id} className="flex min-h-11 items-center gap-2.5">
+                    <Player {...p} />
+                  </li>
+                ))}
+              </ul>
+              {people.length > 60 && (
+                <p className="text-ink-muted mt-2 text-sm">
+                  И ещё {people.length - 60}
+                </p>
+              )}
+              {!e.publicList && (
+                <p className="text-ink-muted mt-2 text-sm">
+                  Этот список видите только вы.
+                </p>
+              )}
             </section>
           )}
           {extra}

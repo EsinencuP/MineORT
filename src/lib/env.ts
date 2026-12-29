@@ -39,7 +39,8 @@ type Rule = {
   when?: (env: Env) => boolean;
 };
 
-const bot = (env: Env) => on(env, "FF_COMMUNITY_NOTIFICATIONS");
+const bot = (env: Env) =>
+  on(env, "FF_COMMUNITY_NOTIFICATIONS") || on(env, "FF_TELEGRAM_MINIAPP");
 export const ENV_RULES: Rule[] = [
   { name: "NEXT_PUBLIC_SUPABASE_URL", valid: isUrl },
   { name: "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" },
@@ -57,6 +58,11 @@ export const ENV_RULES: Rule[] = [
   { name: "TELEGRAM_BOT_TOKEN", when: bot },
   { name: "TELEGRAM_BOT_USERNAME", when: bot },
   { name: "TELEGRAM_WEBHOOK_SECRET", valid: atLeast(24), when: bot },
+  {
+    name: "TELEGRAM_GROUP_ID",
+    valid: (v) => /^(-\d+|@\w{5,})$/.test(v),
+    when: (env) => !!env.TELEGRAM_GROUP_ID?.trim(),
+  },
   { name: "SUPABASE_JWT_SECRET", when: (env) => on(env, "FF_P1C_ATLAS") },
 ];
 

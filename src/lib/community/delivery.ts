@@ -1,6 +1,21 @@
 import "server-only";
 import { db } from "@/lib/supabase-admin";
-import { blockBot, botMessage, linkedBotChat } from "./bot";
+import { fullDate } from "@/lib/site/dates";
+import { weekLine } from "@/lib/site/week";
+import { getEvent } from "@/lib/social/events";
+import { getFeedPost } from "@/lib/social/store";
+import { GUEST, playerViewer } from "@/lib/social/viewer";
+import { blockBot, botMessage, botReply, linkedBotChat } from "./bot";
+import { botOpener, miniAppEnabled } from "./bot-commands";
+import {
+  digestText,
+  esc,
+  noticeText,
+  opener,
+  when,
+  type Notice,
+  type Reply,
+} from "./bot-text";
 import {
   mutedScopes,
   notificationLabels,
@@ -10,7 +25,6 @@ import {
   type Notification,
 } from "./notifications";
 import { nextTelegramWindow } from "./preferences";
-import type { Viewer } from "@/lib/social/viewer";
 import { smsMessage, smsReplyToken } from "./sms";
 
 type Lease = { notification_id: string; lease_id: string; attempts: number };
@@ -38,24 +52,16 @@ async function stop(
     throw new Error(`notification delivery acknowledgement: ${error.message}`);
 }
 
-async function sendUserBatch(
-  userId: string,
-  deliveries: Delivery[],
-  origin: string,
-) {
-  const [preferences, muted, chatId] = await Promise.all([
+async function sendUserBatch(userId: string, deliveries: Delivery[]) {
+  const [preferences, muted, chatId, viewer] = await Promise.all([
     notificationPreferences(userId),
     mutedScopes(userId),
     linkedBotChat(userId),
+    playerViewer(userId),
   ]);
-  const viewer: Viewer = {
-    userId,
-    cls: "user",
-    canPublish: false,
-    canModerate: false,
-  };
+  const open = botOpener();
   const now = new Date();
-  const messages: { lease: Lease; text: string; item: Notification }[] = [];
+  const messages: { lease: Lease; notice: Notice; item: Notification }[] = [];
   for (const { item, lease } of deliveries) {
     if (!chatId || !visibleOnChannel(item, preferences, muted, "telegram")) {
       await stop(lease, "stopped");
@@ -75,17 +81,17 @@ async function sendUserBatch(
       await stop(lease, "retry", scheduled);
       continue;
     }
-    const deadline = target.deadline
-      ? `\nМесто до ${new Intl.DateTimeFormat("ru", {
-          dateStyle: "short",
-          timeStyle: "short",
-          timeZone: preferences.timezone,
-        }).format(new Date(target.deadline))}`
-      : "";
-    const text = `${notificationLabels[item.kind] ?? "Обновление MineOrt"}: ${target.title}${deadline}\n${new URL(target.href, origin).href}`;
-    messages.push({ lease, text, item });
+    messages.push({
+      lease,
+      item,
+      notice: {
+        kind: item.kind,
+        label: notificationLabels[item.kind] ?? "Обновление MineOrt",
+        ...target,
+      },
+    });
   }
-  if (!chatId) return 0;
+  if (!chatId) return { sent: 0, wait: 0 };
   const digest = messages.filter((message) => message.item.kind !== "sms");
   const groups =
     preferences.telegram_mode === "digest"
@@ -99,6 +105,7 @@ async function sendUserBatch(
         ]
       : messages.map((message) => [message]);
   let sent = 0;
+  let wait = 0;
   for (const group of groups) {
     // Refresh consent and identity before every external send, including an in-flight batch.
     if ((await linkedBotChat(userId)) !== chatId) {
@@ -146,12 +153,18 @@ async function sendUserBatch(
         },
       );
     } else {
-      response = await botMessage(
+      response = await botReply(
         chatId,
-        (permitted.length > 1 ? "MineOrt · обновления\n\n" : "") +
-          permitted.map((message) => message.text).join("\n\n"),
+        permitted.length > 1
+          ? digestText(
+              permitted.map((message) => message.notice),
+              fresh.timezone,
+              open,
+            )
+          : noticeText(first.notice, fresh.timezone, open),
       );
     }
+    if (response.status === 429) wait = Math.max(wait, response.retryAfter, 1);
     if (response.ok) sent += permitted.length;
     if (response.status === 403) await blockBot(chatId);
     await Promise.all(
@@ -167,19 +180,21 @@ async function sendUserBatch(
       }),
     );
   }
-  return sent;
+  return { sent, wait };
 }
 
-export async function deliverTelegramNotifications() {
-  const origin = process.env.APP_URL;
-  if (!origin || !process.env.TELEGRAM_BOT_TOKEN) return 0;
+/** Telegram allows about 30 messages a second to different people; the job has a minute. */
+const BATCH = 25;
+const BUDGET_MS = 35_000;
+
+async function deliverBatch() {
   const { data: leases, error } = await db().rpc("claim_community_deliveries", {
     p_channel: "telegram",
-    p_limit: 6,
+    p_limit: BATCH,
   });
   if (error) throw new Error(`claim Telegram notifications: ${error.message}`);
   const ids = (leases as Lease[]).map((lease) => lease.notification_id);
-  if (!ids.length) return 0;
+  if (!ids.length) return { claimed: 0, sent: 0, wait: 0 };
   const { data, error: readError } = await db()
     .from("community_notifications")
     .select("*")
@@ -197,8 +212,102 @@ export async function deliverTelegramNotifications() {
   }
   const result = await Promise.all(
     [...users.entries()].map(([userId, deliveries]) =>
-      sendUserBatch(userId, deliveries, origin),
+      sendUserBatch(userId, deliveries),
     ),
   );
-  return result.reduce((sum, count) => sum + count, 0);
+  return {
+    claimed: ids.length,
+    sent: result.reduce((sum, r) => sum + r.sent, 0),
+    wait: Math.max(...result.map((r) => r.wait)),
+  };
+}
+
+export async function deliverTelegramNotifications() {
+  if (!process.env.APP_URL || !process.env.TELEGRAM_BOT_TOKEN) return 0;
+  const started = Date.now();
+  let sent = 0;
+  while (Date.now() - started < BUDGET_MS) {
+    const batch = await deliverBatch();
+    sent += batch.sent;
+    // the queue is empty, or Telegram asked to slow down: the next minute goes on
+    if (batch.claimed < BATCH || batch.wait) break;
+  }
+  return sent;
+}
+
+type GroupPost = { target_type: "event" | "post" | "week"; target_id: string };
+
+/** What the official group gets: only things that a guest of the site sees as well. */
+async function groupReply(post: GroupPost): Promise<Reply | null> {
+  // a group cannot have Mini App buttons, a link through the bot opens it there
+  const bot = process.env.TELEGRAM_BOT_USERNAME?.replace(/^@/, "");
+  const open = opener(process.env.APP_URL!, false);
+  if (post.target_type === "event") {
+    const e = await getEvent(GUEST, post.target_id, false);
+    if (!e || e.cancelled || e.started) return null;
+    return {
+      text: [
+        `<b>Новое событие: ${esc(e.title)}</b>`,
+        when(e.startsAt, e.organizerTz),
+        e.place && `Где: ${esc(e.place)}`,
+        e.description && `\n${esc(e.description.slice(0, 500))}`,
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      keys: [
+        [
+          miniAppEnabled() && bot
+            ? {
+                text: "Записаться",
+                url: `https://t.me/${bot}?startapp=event_${e.id}`,
+              }
+            : open("Записаться", `/social/calendar/${e.id}`),
+        ],
+      ],
+    };
+  }
+  if (post.target_type === "post") {
+    const news = await getFeedPost(GUEST, post.target_id);
+    return (
+      news && {
+        text: `<b>Новость MineOrt</b>\n\n${esc(news.body)}`,
+        keys: [[open("Читать на сайте", `/social/post/${news.id}`)]],
+      }
+    );
+  }
+  const { data, error } = await db()
+    .from("weekly_summaries")
+    .select("numbers, starts_at")
+    .eq("id", post.target_id)
+    .maybeSingle();
+  if (error) throw new Error(`week: ${error.message}`);
+  return (
+    data && {
+      text: `<b>Неделя с ${fullDate(data.starts_at as string)}</b>\n\n${weekLine(data.numbers as Record<string, number>)}`,
+      keys: [[open("Хроника мира", "/social/chronicle")]],
+    }
+  );
+}
+
+/** News and public events for the official group, when the site has one. */
+export async function deliverGroupPosts() {
+  const group = process.env.TELEGRAM_GROUP_ID?.trim();
+  if (!group || !process.env.APP_URL || !process.env.TELEGRAM_BOT_TOKEN)
+    return 0;
+  const { data, error } = await db().rpc("claim_group_posts", { p_limit: 5 });
+  if (error) throw new Error(`claim group posts: ${error.message}`);
+  let sent = 0;
+  for (const post of data as GroupPost[]) {
+    const reply = await groupReply(post);
+    const result = reply ? await botReply(group, reply) : { ok: true };
+    if (!result.ok) continue; // tried again later, five times at most
+    const done = await db()
+      .from("telegram_group_posts")
+      .update({ sent_at: new Date().toISOString() })
+      .eq("target_type", post.target_type)
+      .eq("target_id", post.target_id);
+    if (done.error) throw new Error(`group post: ${done.error.message}`);
+    if (reply) sent++;
+  }
+  return sent;
 }

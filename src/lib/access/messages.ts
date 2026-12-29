@@ -110,6 +110,7 @@ export const ACCESS_MESSAGES: Record<string, string> = {
   event_past: "Событие уже прошло.",
   event_already_joined: "Вы уже записаны на это событие.",
   event_full: "Свободных мест нет.",
+  event_request_gone: "Эта заявка уже разобрана или отозвана.",
   event_offer_expired: "Предложение места истекло. Обновите карточку события.",
   event_changed: "Событие уже изменилось. Обновите карточку.",
   event_project_forbidden: "Выберите свой открытый проект.",

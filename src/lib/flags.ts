@@ -20,6 +20,7 @@ const MODULE_WAVE = {
   ff_community_collections: "ff_p1c",
   ff_community_builds: "ff_p1a",
   ff_community_wiki: "ff_p1c",
+  ff_telegram_miniapp: "ff_p1a",
 } as const;
 
 export type WaveFlag = (typeof WAVE_FLAGS)[number];

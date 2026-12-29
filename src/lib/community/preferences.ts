@@ -1,20 +1,32 @@
 export const NOTIFICATION_CATEGORIES = {
+  news: "Новости сервера",
   game: "Игра и чат",
   events: "События",
   guilds: "Гильдии и проекты",
   social: "Лента и атлас",
   progress: "Прогресс и доступ",
+  staff: "Модерация",
 } as const;
 
 export type Category = keyof typeof NOTIFICATION_CATEGORIES;
 export type Channel = "site" | "telegram" | "minecraft";
+export const CHANNELS: Record<Channel, string> = {
+  site: "Сайт",
+  telegram: "Telegram",
+  minecraft: "Игра",
+};
 export const NOTIFICATION_TYPES = {
+  announcement: ["news", "Важные объявления"],
+  weekly_summary: ["news", "Итоги недели"],
+  event_announced: ["events", "Анонсы новых событий"],
   event_invited: ["events", "Приглашение на событие"],
   event_joined: ["events", "Запись на событие"],
   event_reminder: ["events", "Напоминание"],
   event_rescheduled: ["events", "Перенос"],
   event_cancelled: ["events", "Отмена"],
   event_seat: ["events", "Место из очереди"],
+  event_request: ["events", "Заявки на ваше событие"],
+  event_declined: ["events", "Ответ организатора"],
   event_results: ["events", "Итоги события"],
   sms: ["game", "Личное сообщение"],
   comment_reply: ["social", "Ответ или упоминание"],
@@ -24,9 +36,12 @@ export const NOTIFICATION_TYPES = {
   project_contribution: ["guilds", "Вклад в ваш проект"],
   project_news: ["guilds", "Новости проекта"],
   achievement: ["progress", "Достижение"],
+  application_decided: ["progress", "Решение по заявке"],
+  staff_application: ["staff", "Новые заявки на сервер"],
+  staff_report: ["staff", "Новые жалобы"],
 } as const satisfies Record<string, readonly [Category, string]>;
 
-type NotificationKind = keyof typeof NOTIFICATION_TYPES;
+export type NotificationKind = keyof typeof NOTIFICATION_TYPES;
 export type Preferences = {
   channels: Partial<
     Record<Category | NotificationKind, Partial<Record<Channel, boolean>>>
@@ -47,24 +62,79 @@ export const DEFAULT_PREFERENCES: Preferences = {
   telegram_mode: "instant",
 };
 
+/**
+ * Channels of a kind until the player chooses: what cannot wait goes to Telegram at once (only to
+ * those who connected the bot), announcements stay on the site. The database repeats the Telegram
+ * part for announcements to everybody, see public.announce().
+ */
+const URGENT = { telegram: true };
+const QUIET = { minecraft: false };
+const KIND_DEFAULTS: Partial<
+  Record<NotificationKind, Partial<Record<Channel, boolean>>>
+> = {
+  event_reminder: URGENT,
+  event_rescheduled: URGENT,
+  event_cancelled: URGENT,
+  event_seat: URGENT,
+  event_request: URGENT,
+  event_declined: URGENT,
+  application_decided: URGENT,
+  staff_application: URGENT,
+  staff_report: URGENT,
+  event_announced: QUIET,
+};
+
+const isKind = (kind: string | undefined): kind is NotificationKind =>
+  !!kind && Object.hasOwn(NOTIFICATION_TYPES, kind);
+
 export function channelEnabled(
   preferences: Preferences,
   category: Category,
   channel: Channel,
   kind?: string,
 ) {
-  const specific =
-    kind && Object.hasOwn(NOTIFICATION_TYPES, kind)
-      ? preferences.channels[kind as NotificationKind]?.[channel]
-      : undefined;
   return (
-    specific ??
+    (isKind(kind) ? preferences.channels[kind]?.[channel] : undefined) ??
     preferences.channels[category]?.[channel] ??
+    (isKind(kind) ? KIND_DEFAULTS[kind]?.[channel] : undefined) ??
     // personal messages and events also reach a player who is in the game
     (channel === "site" ||
       (channel === "minecraft" &&
         (category === "game" || category === "events")))
   );
+}
+
+/** The kinds of a category with the channels as they work now, for the forms. */
+export const kindsOf = (preferences: Preferences, category: Category) =>
+  (
+    Object.entries(NOTIFICATION_TYPES) as [
+      NotificationKind,
+      readonly [Category, string],
+    ][]
+  )
+    .filter(([, [group]]) => group === category)
+    .map(([kind, [, title]]) => ({
+      kind,
+      title,
+      on: Object.fromEntries(
+        (Object.keys(CHANNELS) as Channel[]).map((channel) => [
+          channel,
+          channelEnabled(preferences, category, channel, kind),
+        ]),
+      ) as Record<Channel, boolean>,
+    }));
+
+/** The choice of a player with some kinds switched for one channel. */
+export function withChannel(
+  preferences: Preferences,
+  kinds: readonly NotificationKind[],
+  channel: Channel,
+  on: boolean,
+): Preferences {
+  const channels = { ...preferences.channels };
+  for (const kind of kinds)
+    channels[kind] = { ...channels[kind], [channel]: on };
+  return { ...preferences, channels };
 }
 
 const clockMinutes = (value: string) =>

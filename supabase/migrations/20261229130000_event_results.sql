@@ -1,4 +1,5 @@
 -- Events: rules, a cover, changes after publishing and the results with winners and pictures.
+-- The organiser may let people in one by one (approval) and may show everybody who comes (public_list).
 --
 -- A draft is an event with the audience "private": its author opens it to others when it is ready.
 
@@ -6,7 +7,9 @@ alter table public.events
   add column rules text not null default '' check (length(rules) <= 1000),
   add column cover_media_id uuid references public.media (id) on delete set null,
   add column results text not null default '' check (length(results) <= 2000),
-  add column results_at timestamptz;
+  add column results_at timestamptz,
+  add column approval boolean not null default false,
+  add column public_list boolean not null default false;
 
 create table public.event_results (
   event_id uuid not null references public.events (id) on delete cascade,
@@ -24,7 +27,8 @@ grant select, insert, update, delete on public.event_results to service_role;
 -- its own, the participants are told about it. p_cover is the picture to show from now on, or null.
 create function public.event_save(p_user uuid, p_event uuid, p_title text, p_description text, p_rules text,
   p_starts_at timestamptz, p_duration integer, p_tz text, p_place text, p_category text, p_seats integer,
-  p_visibility text, p_guild uuid, p_marker uuid, p_project uuid, p_cover uuid, p_hold_seconds integer)
+  p_visibility text, p_guild uuid, p_marker uuid, p_project uuid, p_cover uuid, p_hold_seconds integer,
+  p_approval boolean default false, p_public_list boolean default false)
 returns uuid language plpgsql set search_path = '' as $$
 declare
   e public.events;
@@ -60,7 +64,8 @@ begin
       and visibility = 'public') then raise exception 'upload_missing'; end if;
     insert into public.media_attachments(media_id, target_type, target_id, position) values (p_cover, 'event', eid, 0);
   end if;
-  update public.events set rules = p_rules, cover_media_id = p_cover where id = eid;
+  update public.events set rules = p_rules, cover_media_id = p_cover, approval = p_approval, public_list = p_public_list
+   where id = eid;
   return eid;
 end $$;
 
@@ -120,6 +125,7 @@ begin
 end $$;
 
 revoke execute on function public.event_save(uuid, uuid, text, text, text, timestamptz, integer, text, text, text, integer, text,
-  uuid, uuid, uuid, uuid, integer), public.event_results_save(uuid, uuid, text, jsonb, uuid[]) from public, anon, authenticated;
+  uuid, uuid, uuid, uuid, integer, boolean, boolean), public.event_results_save(uuid, uuid, text, jsonb, uuid[])
+  from public, anon, authenticated;
 grant execute on function public.event_save(uuid, uuid, text, text, text, timestamptz, integer, text, text, text, integer, text,
-  uuid, uuid, uuid, uuid, integer), public.event_results_save(uuid, uuid, text, jsonb, uuid[]) to service_role;
+  uuid, uuid, uuid, uuid, integer, boolean, boolean), public.event_results_save(uuid, uuid, text, jsonb, uuid[]) to service_role;
