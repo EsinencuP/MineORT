@@ -6,517 +6,420 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { StatusBadge, type BadgeTone } from "@/components/ui/status-badge";
 import { ctaFor, type OnboardingStage } from "@/lib/onboarding/stage";
-import {
-  EventCard,
-  FeedItem,
-  NotifyCard,
-  ProjectCard,
-  QuickActions,
-  ServerCard,
-  StatCard,
-  VoteCard,
-  type EventCardProps,
-  type ProjectCardProps,
-  type ServerCardProps,
-  type VoteCardProps,
-} from "./cards";
+import { NotifyCard, ProjectCard, type ProjectCardProps } from "./cards";
 import { GameCodeForm } from "./game-code-form";
 import { MinecraftAvatar } from "./minecraft-avatar";
-import { pageIsOn } from "@/lib/menu";
 
 export type Line = { tone: BadgeTone; text: string };
+export type DashboardTab = "overview" | "projects" | "settings";
+type PersonalLink = { label: string; href: string };
 
 export type DashboardProps = {
+  tab?: DashboardTab;
+  baseHref?: string;
   nick: string | null;
   stage: OnboardingStage;
   telegramUsername: string | null;
+  telegramLinked: boolean;
   minecraftConfirmed: boolean;
-  /** The four honest status lines: application, admission, server access, identity in game. */
+  profileHref?: string;
   statuses: { title: string; line: Line }[];
   rejectedReason?: string | null;
-  server: ServerCardProps;
-  /** True only when the whitelist entry is applied: the address and "ready" appear. */
-  canConnect: boolean;
-  stats: {
-    playTime?: string | null;
-    lastLogin?: string | null;
-    projects?: string | null;
-    events?: string | null;
-    achievements?: string | null;
-  };
-  event: EventCardProps | null;
-  projects: ProjectCardProps[];
-  vote: (VoteCardProps & { results?: never }) | null;
-  feed: { kind: string; title: string; when: string; href: string }[];
-  /** The Telegram bot of this player; null while the site has no bot. */
-  bot: "on" | "off" | null;
-  canInvite: boolean;
+  stats: { label: string; value: string | null; href?: string }[];
+  projectsEnabled: boolean;
+  projects: ProjectCardProps[] | null;
+  canCreateProject?: boolean;
+  personalLinks?: PersonalLink[];
+  nextEvent?: PersonalLink & { when: string };
   supportContact?: string | null;
-  settings: { rulesAccepted: boolean };
-  /** Slot for the account actions (logout, delete) that need real forms. */
+  rulesAccepted: boolean;
   accountActions?: ReactNode;
-  /** "My guild" and invitations (shown when the guild wave is on). */
   guildBlock?: ReactNode;
-  /** Profile settings (when the player catalog is on). */
-  privacyHref?: string;
+  bot?: "on" | "off" | null;
+  canUnlink?: boolean;
 };
 
-const iconCls = "size-5";
-const MapIcon = (
-  <svg
-    viewBox="0 0 24 24"
-    className={iconCls}
-    fill="currentColor"
-    aria-hidden="true"
-    shapeRendering="crispEdges"
-  >
-    <path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zm7-.5v13l4 1.3v-13zM5 6.5v11l3 1v-11zm11 0v11l3-1v-11z" />
-  </svg>
-);
-const BookIcon = (
-  <svg
-    viewBox="0 0 24 24"
-    className={iconCls}
-    fill="currentColor"
-    aria-hidden="true"
-    shapeRendering="crispEdges"
-  >
-    <path d="M4 3h16v16H7v2H4zm4 3v2h8V6zm0 4v2h8v-2z" />
-  </svg>
-);
-const PlusIcon = (
-  <svg
-    viewBox="0 0 24 24"
-    className={iconCls}
-    fill="currentColor"
-    aria-hidden="true"
-    shapeRendering="crispEdges"
-  >
-    <path d="M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z" />
-  </svg>
-);
-const CalIcon = (
-  <svg
-    viewBox="0 0 24 24"
-    className={iconCls}
-    fill="currentColor"
-    aria-hidden="true"
-    shapeRendering="crispEdges"
-  >
-    <path d="M6 3h2v2h8V3h2v2h3v16H3V5h3zm-1 6v10h14V9z" />
-  </svg>
-);
-const UserPlusIcon = (
-  <svg
-    viewBox="0 0 24 24"
-    className={iconCls}
-    fill="currentColor"
-    aria-hidden="true"
-    shapeRendering="crispEdges"
-  >
-    <path d="M8 4h6v6H8zM3 20v-4h12v4zm14-10h2v2h2v2h-2v2h-2v-2h-2v-2h2z" />
-  </svg>
-);
+const FIRST_STEPS: Partial<Record<OnboardingStage, string>> = {
+  needs_rules: "Примите правила, чтобы продолжить регистрацию.",
+  needs_nick: "Укажите ник Minecraft, чтобы получить доступ.",
+  needs_access: "Получите приглашение или подайте заявку на доступ.",
+  application_pending: "Заявка на рассмотрении.",
+  application_rejected: "Заявка отклонена.",
+  access_preparing: "Доступ одобрен. Ожидаем подтверждения от сервера.",
+  ready_to_install: "Доступ готов. Можно установить сборку и подключиться.",
+  first_login_pending: "Подтвердите владение ником после первого входа.",
+  restricted: "Игровой доступ ограничен.",
+};
 
-function Section({
-  title,
-  id,
-  children,
-}: {
-  title: string;
-  id: string;
-  children: ReactNode;
-}) {
-  return (
-    <section aria-labelledby={id} className="mt-8">
-      <h2 id={id} className="mb-3 text-xl sm:text-2xl">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
+const TABS = [
+  { key: "overview", label: "Обзор" },
+  { key: "projects", label: "Мои проекты" },
+  { key: "settings", label: "Настройки" },
+] as const;
 
-function Empty({
-  title,
-  text,
-  action,
-}: {
-  title: string;
-  text: string;
-  action?: ReactNode;
-}) {
-  return (
-    <div className="border-line rounded-2xl border border-dashed p-5">
-      <p className="font-semibold">{title}</p>
-      <p className="text-ink-muted mt-1 text-sm">{text}</p>
-      {action && <div className="mt-3">{action}</div>}
-    </div>
-  );
-}
+const textLink = "text-brand-700 font-semibold underline underline-offset-4";
 
-/** Which blocks matter first depends on where the player is. */
-function PriorityCard({
+function AccessCard({
   stage,
+  statuses,
+  rejectedReason,
   supportContact,
-  codeForm,
-}: {
-  stage: OnboardingStage;
-  supportContact?: string | null;
-  codeForm?: ReactNode;
-}) {
+}: Pick<
+  DashboardProps,
+  "stage" | "statuses" | "rejectedReason" | "supportContact"
+>) {
+  const next = FIRST_STEPS[stage];
   const cta = ctaFor(stage);
-  const copy: Partial<
-    Record<OnboardingStage, { title: string; text: string }>
-  > = {
-    needs_rules: {
-      title: "Завершите регистрацию",
-      text: "Укажите ник и получите доступ на сервер. Это займёт пару минут.",
-    },
-    needs_nick: {
-      title: "Завершите регистрацию",
-      text: "Укажите ник и получите доступ на сервер. Это займёт пару минут.",
-    },
-    needs_access: {
-      title: "Начните своё приключение",
-      text: "Осталось получить доступ: по приглашению или заявкой.",
-    },
-    application_pending: {
-      title: "Заявка на рассмотрении",
-      text: "Администрация рассмотрит её. Пока можно почитать Гайдбук: готового доступа на сервер ещё нет.",
-    },
-    application_rejected: {
-      title: "Заявка отклонена",
-      text: "Подробности и дату новой попытки смотрите в мастере подключения.",
-    },
-    access_preparing: {
-      title: "Доступ подготавливается",
-      text: "Допуск одобрен, но сервер ещё не подтвердил его (или не запущен). Адрес появится здесь, когда всё будет готово. Сайт и сообщество доступны уже сейчас.",
-    },
-    ready_to_install: {
-      title: "Можно подключаться!",
-      text: "Зайдите на сервер под своим ником. В чате игры появится код: введите его здесь, чтобы подтвердить, что ник ваш.",
-    },
-    first_login_pending: {
-      title: "Подтвердите первый вход",
-      text: "Сервер ждёт код из чата игры. Введите его здесь: код действует 5 минут. Вводите только код, который видите в своей игре.",
-    },
-    restricted: {
-      title: "Доступ ограничен",
-      text: supportContact
-        ? `Игровые шаги недоступны. Связь с администрацией: ${supportContact}.`
-        : "Игровые шаги недоступны. Свяжитесь с администрацией.",
-    },
-  };
-  const c = copy[stage];
-  if (!c) return null;
+  const canContinue = stage !== "restricted" && stage !== "guest";
   return (
-    <Card
-      className="border-brand-500/50 mt-6 flex flex-wrap items-center justify-between gap-4"
-      role="status"
-    >
-      <div className="max-w-xl">
-        <p className="eyebrow">Что сейчас важно</p>
-        <h2 className="mt-1 text-2xl">{c.title}</h2>
-        <p className="text-ink-muted mt-1 text-sm">{c.text}</p>
-      </div>
-      {codeForm}
-      {stage !== "restricted" && stage !== "first_login_pending" && (
-        <ButtonLink
-          href={
-            stage === "application_pending" ||
-            stage === "application_rejected" ||
-            stage.startsWith("needs")
-              ? "/onboarding/minecraft"
-              : cta.href
-          }
-        >
-          {stage.startsWith("needs") ? "Продолжить" : cta.label}
-        </ButtonLink>
+    <Card aria-labelledby="my-access" className="min-w-0">
+      <h2 id="my-access" className="text-xl">
+        Мой доступ
+      </h2>
+      <dl className="mt-3 grid gap-2.5 text-sm">
+        {statuses.map(({ title, line }) => (
+          <div
+            key={title}
+            className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"
+          >
+            <dt className="text-ink-muted">{title}</dt>
+            <dd>
+              <StatusBadge tone={line.tone}>{line.text}</StatusBadge>
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {next && (
+        <div className="border-line mt-4 space-y-2 border-t pt-3 text-sm">
+          <p>{next}</p>
+          {rejectedReason && (
+            <p className="text-ink-muted wrap-anywhere">{rejectedReason}</p>
+          )}
+          {stage === "restricted" && supportContact && (
+            <p className="text-ink-muted wrap-anywhere">
+              Связь с администрацией: {supportContact}
+            </p>
+          )}
+          {canContinue && (
+            <Link
+              href={
+                cta.href === "/dashboard" ? "/onboarding/minecraft" : cta.href
+              }
+              className={textLink}
+            >
+              {cta.href === "/dashboard" ? "Посмотреть заявку" : cta.label}
+            </Link>
+          )}
+        </div>
+      )}
+      {stage === "active" && (
+        <Link href="/start" className={`${textLink} mt-3 inline-block text-sm`}>
+          Подключение к серверу
+        </Link>
+      )}
+      {(stage === "ready_to_install" || stage === "first_login_pending") && (
+        <div className="mt-3">
+          <GameCodeForm />
+        </div>
       )}
     </Card>
   );
 }
 
-export function DashboardView(p: DashboardProps) {
-  const newbie = ["needs_rules", "needs_nick", "needs_access"].includes(
-    p.stage,
+function StatsCard({ stats }: { stats: DashboardProps["stats"] }) {
+  return (
+    <Card aria-labelledby="stats" className="min-w-0">
+      <h2 id="stats" className="text-xl">
+        Моя статистика
+      </h2>
+      {stats.length ? (
+        <dl className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2.5">
+          {stats.map(({ label, value, href }) => (
+            <div
+              key={label}
+              className="bg-paper border-line rounded-xl border p-2.5 sm:p-3"
+            >
+              <dt className="text-ink-muted text-xs">
+                {href ? (
+                  <Link href={href} className={textLink}>
+                    {label}
+                  </Link>
+                ) : (
+                  label
+                )}
+              </dt>
+              <dd className="mt-1 font-semibold break-words tabular-nums">
+                {value ?? "—"}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="text-ink-muted mt-2 text-sm">
+          Игровая статистика пока недоступна.
+        </p>
+      )}
+    </Card>
   );
-  const greeting = p.nick ? `С возвращением, ${p.nick}!` : "Добро пожаловать!";
+}
+
+export function DashboardView({
+  tab = "overview",
+  baseHref = "/dashboard",
+  ...p
+}: DashboardProps) {
+  const telegram = p.telegramUsername
+    ? `@${p.telegramUsername}`
+    : p.telegramLinked
+      ? "Привязан"
+      : "Не привязан";
+  const tabHref = (key: DashboardTab) =>
+    key === "overview" ? baseHref : `${baseHref}?tab=${key}`;
 
   return (
-    <div className="pb-4">
-      <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8">
-        {/* welcome */}
-        <header className="flex flex-wrap items-center gap-4">
-          <MinecraftAvatar nick={p.nick} size={72} />
-          <div className="min-w-0 flex-1">
-            <h1 className="text-[clamp(1.7rem,4.5vw,2.6rem)] leading-tight">
-              {newbie ? "Личный кабинет" : greeting}
-            </h1>
-            <p className="text-ink-muted mt-1">
-              {newbie
-                ? "Начните своё приключение: вот что нужно сделать."
-                : "Вот что происходит в мире MineOrt."}
-            </p>
-            <p className="mt-3 flex flex-wrap gap-2">
-              <StatusBadge
-                tone={p.telegramUsername !== undefined ? "ok" : "neutral"}
-              >
-                Telegram
-                {p.telegramUsername ? ` · @${p.telegramUsername}` : " привязан"}
-              </StatusBadge>
-              <StatusBadge
-                tone={p.minecraftConfirmed ? "ok" : p.nick ? "info" : "neutral"}
-              >
+    <div className="@container mx-auto w-full max-w-6xl px-4 py-6 sm:px-8">
+      <header className="flex flex-wrap items-center gap-3.5">
+        <MinecraftAvatar nick={p.nick} size={56} />
+        <div className="min-w-0 flex-1">
+          <h1 className="text-[clamp(1.65rem,4vw,2.5rem)] leading-tight">
+            Мой кабинет
+          </h1>
+          {p.nick && (
+            <p className="text-ink-muted mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm wrap-anywhere">
+              {p.nick}
+              <StatusBadge tone={p.minecraftConfirmed ? "ok" : "neutral"}>
                 {p.minecraftConfirmed
-                  ? `Minecraft · ${p.nick}`
-                  : p.nick
-                    ? `Minecraft · ${p.nick} (не подтверждён)`
-                    : "Minecraft не указан"}
+                  ? "Ник подтверждён"
+                  : "Ожидает подтверждения"}
               </StatusBadge>
             </p>
-          </div>
-          <ButtonLink
-            href="#settings"
-            variant="secondary"
-            className="min-h-11 px-4 text-sm"
-          >
-            Настройки
-          </ButtonLink>
-        </header>
-
-        <PriorityCard
-          stage={p.stage}
-          supportContact={p.supportContact}
-          codeForm={
-            (p.stage === "ready_to_install" ||
-              p.stage === "first_login_pending") && <GameCodeForm />
-          }
-        />
-
-        {/* server + access */}
-        <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <ServerCard
-            {...p.server}
-            address={p.canConnect ? p.server.address : null}
-          />
-          <Card aria-label="Мой доступ" className="flex flex-col gap-4">
-            <h2 className="text-xl">Мой доступ</h2>
-            <dl className="flex flex-col gap-3">
-              {p.statuses.map((r) => (
-                <div
-                  key={r.title}
-                  className="flex flex-wrap items-center gap-x-3 gap-y-1"
-                >
-                  <dt className="text-ink-muted min-w-36 text-sm">{r.title}</dt>
-                  <dd>
-                    <StatusBadge tone={r.line.tone}>{r.line.text}</StatusBadge>
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            {p.rejectedReason && (
-              <p className="text-sm">Причина отклонения: {p.rejectedReason}</p>
-            )}
-            {p.canConnect && (
-              <Link
-                href="/start"
-                className="text-brand-700 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
-              >
-                Инструкция по установке и подключению
-              </Link>
-            )}
-          </Card>
-        </div>
-
-        {/* statistics */}
-        <Section title="Моя статистика" id="stats">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-            <StatCard
-              label="Время в игре"
-              value={p.stats.playTime}
-              hint="Появится после первого входа"
-            />
-            <StatCard
-              label="Последний раз в игре"
-              value={p.stats.lastLogin}
-              hint="Пока не заходил"
-            />
-            <StatCard
-              label="Проекты"
-              value={p.stats.projects}
-              hint="Присоединись к первому"
-            />
-            <StatCard
-              label="События"
-              value={p.stats.events}
-              hint="Пока нет посещений"
-            />
-            <StatCard
-              label="Достижения"
-              value={p.stats.achievements}
-              hint="Пока нет наград"
-            />
-          </div>
-        </Section>
-
-        {/* event + vote */}
-        <Section title="Ближайшее" id="soon">
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            {p.event ? (
-              <EventCard {...p.event} />
-            ) : (
-              <Empty
-                title="Ближайших событий пока нет"
-                text="Когда появится событие, вы увидите его здесь и сможете записаться."
-              />
-            )}
-            {p.vote ? (
-              <VoteCard {...p.vote} />
-            ) : (
-              <Empty
-                title="Активных голосований нет"
-                text="Новые голосования сообщества будут появляться здесь."
-              />
-            )}
-          </div>
-        </Section>
-
-        {/* projects */}
-        <Section title="Мои проекты" id="projects">
-          {p.projects.length > 0 ? (
-            <ul className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
-              {p.projects.map((pr) => (
-                <li key={pr.title}>
-                  <ProjectCard {...pr} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <Empty
-              title="Вы пока не участвуете в проектах"
-              text="Присоединитесь к общей стройке, и здесь появятся ваша роль и прогресс."
-            />
           )}
-        </Section>
-
-        {/* feed + notifications */}
-        <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <Card aria-label="Новости сообщества">
-            <h2 className="text-xl">Новости и активность</h2>
-            {p.feed.length > 0 ? (
-              <ul className="mt-3">
-                {p.feed.map((f) => (
-                  <FeedItem key={f.title} {...f} />
-                ))}
-              </ul>
-            ) : (
-              <p className="text-ink-muted mt-3 text-sm">
-                Пока тихо. Новости сервера, постройки и результаты голосований
-                появятся здесь.
-              </p>
-            )}
-          </Card>
-          {p.bot && <NotifyCard connected={p.bot === "on"} />}
         </div>
-
-        {p.guildBlock && (
-          <Section title="Моя гильдия" id="guild">
-            {p.guildBlock}
-          </Section>
+        {p.profileHref && (
+          <Link href={p.profileHref} className={`${textLink} text-sm`}>
+            Мой профиль
+          </Link>
         )}
+      </header>
 
-        {/* quick actions */}
-        <Section title="Быстрые действия" id="quick">
-          <QuickActions
-            items={[
-              ...(pageIsOn("/map")
-                ? [{ label: "Открыть карту", href: "/map", icon: MapIcon }]
-                : []),
-              { label: "Как играть", href: "/guide", icon: BookIcon },
-              ...(pageIsOn("/social/projects")
-                ? [
-                    {
-                      label: "Создать проект",
-                      href: "/social/projects/new",
-                      icon: PlusIcon,
-                    },
-                  ]
-                : []),
-              ...(pageIsOn("/social/calendar")
-                ? [
-                    {
-                      label: "Посмотреть события",
-                      href: "/social/calendar",
-                      icon: CalIcon,
-                    },
-                  ]
-                : []),
-              ...(p.canInvite
-                ? [
-                    {
-                      label: "Пригласить друга",
-                      href: "/admin/invitations",
-                      icon: UserPlusIcon,
-                    },
-                  ]
-                : []),
-            ]}
-          />
-        </Section>
+      <nav className="mt-5 flex flex-wrap gap-2" aria-label="Разделы кабинета">
+        {TABS.filter(({ key }) => key !== "projects" || p.projectsEnabled).map(
+          ({ key, label }) => (
+            <Link
+              key={key}
+              id={
+                key === "settings" && tab !== "settings"
+                  ? "settings"
+                  : undefined
+              }
+              href={tabHref(key)}
+              aria-current={tab === key ? "page" : undefined}
+              className="border-line hover:bg-brand-50 aria-[current=page]:bg-brand-100 aria-[current=page]:text-brand-700 inline-flex min-h-11 items-center rounded-xl border px-3.5 text-sm font-semibold"
+            >
+              {label}
+            </Link>
+          ),
+        )}
+      </nav>
 
-        {/* settings */}
-        <Section title="Настройки и привязки" id="settings">
-          <Card className="flex flex-col gap-2 text-sm">
-            <p>
-              Telegram:{" "}
-              <strong>
-                {p.telegramUsername ? `@${p.telegramUsername}` : "привязан"}
-              </strong>
-            </p>
-            <p>
-              Ник в Minecraft: <strong>{p.nick ?? "не указан"}</strong>
-            </p>
-            {p.minecraftConfirmed && (
-              <details>
-                <summary className="text-brand-700 inline-flex min-h-11 cursor-pointer items-center underline underline-offset-4">
-                  Отвязать Minecraft
-                </summary>
-                <form
-                  action={unlinkGameAction}
-                  className="flex max-w-prose flex-col items-start gap-3 pb-2"
-                >
-                  <p>
-                    Сайт перестанет получать вашу статистику и точки смерти. Ник
-                    останется за вами, доступ на сервер тоже. Чтобы подключить
-                    игру снова, зайдите на сервер и введите новый код.
+      {tab === "overview" && (
+        <div className="mt-5 grid items-start gap-4 @min-[46rem]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <div className="grid min-w-0 gap-4">
+            <StatsCard stats={p.stats} />
+            {p.projectsEnabled && (
+              <Card aria-labelledby="projects">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                  <h2 id="projects" className="text-xl">
+                    Мои проекты
+                  </h2>
+                  <Link
+                    href={tabHref("projects")}
+                    className={`${textLink} text-sm`}
+                  >
+                    Открыть проекты
+                  </Link>
+                </div>
+                {p.projects?.length ? (
+                  <ul className="divide-line mt-2 divide-y">
+                    {p.projects.slice(0, 2).map((project) => (
+                      <li
+                        key={project.href ?? project.title}
+                        className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2 text-sm"
+                      >
+                        {project.href ? (
+                          <Link
+                            href={project.href}
+                            className="min-w-0 font-semibold wrap-anywhere underline-offset-4 hover:underline"
+                          >
+                            {project.title}
+                          </Link>
+                        ) : (
+                          <span className="font-semibold">{project.title}</span>
+                        )}
+                        <span className="text-ink-muted">{project.role}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-ink-muted mt-2 text-sm">
+                    {p.projects
+                      ? "Активных проектов пока нет."
+                      : "Проекты пока недоступны."}
                   </p>
-                  <PendingButton variant="secondary">Отвязать</PendingButton>
-                </form>
-              </details>
+                )}
+              </Card>
             )}
-            <p>
-              Правила: {p.settings.rulesAccepted ? "приняты" : "не приняты"}
-            </p>
-            {p.privacyHref && (
-              <p>
-                <Link
-                  href={p.privacyHref}
-                  className="text-brand-700 font-semibold underline underline-offset-4"
-                >
-                  Мой профиль: кто что видит
-                </Link>
-              </p>
+            {p.nextEvent && (
+              <Card aria-labelledby="my-event">
+                <h2 id="my-event" className="text-xl">
+                  Моё ближайшее событие
+                </h2>
+                <p className="mt-2 text-sm">
+                  <Link href={p.nextEvent.href} className={textLink}>
+                    {p.nextEvent.label}
+                  </Link>
+                  <span className="text-ink-muted"> · {p.nextEvent.when}</span>
+                </p>
+              </Card>
             )}
-            {p.accountActions && (
-              <div className="mt-2 flex flex-wrap items-center gap-6">
-                {p.accountActions}
-              </div>
+          </div>
+          <div className="grid min-w-0 gap-4">
+            <AccessCard
+              stage={p.stage}
+              statuses={p.statuses}
+              rejectedReason={p.rejectedReason}
+              supportContact={p.supportContact}
+            />
+            {p.guildBlock && (
+              <section aria-labelledby="my-guild">
+                <h2 id="my-guild" className="mb-2 text-xl">
+                  Моя гильдия
+                </h2>
+                {p.guildBlock}
+              </section>
             )}
-          </Card>
-        </Section>
-      </div>
+          </div>
+        </div>
+      )}
+
+      {tab === "projects" && (
+        <section aria-labelledby="projects" className="mt-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <h2 id="projects" className="text-xl">
+              Мои активные проекты
+            </h2>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/social/projects?mine=1"
+                className={`${textLink} text-sm`}
+              >
+                Все мои проекты
+              </Link>
+              {p.canCreateProject && (
+                <ButtonLink href="/social/projects/new" className="text-sm">
+                  Создать проект
+                </ButtonLink>
+              )}
+            </div>
+          </div>
+          {p.projects?.length ? (
+            <div className="grid gap-3 @min-[48rem]:grid-cols-2">
+              {p.projects.map((project) => (
+                <ProjectCard key={project.href ?? project.title} {...project} />
+              ))}
+            </div>
+          ) : (
+            <Card className="text-ink-muted text-sm">
+              {p.projects
+                ? "Здесь появятся проекты, которые вы создали или поддерживаете."
+                : "Не удалось загрузить проекты."}
+            </Card>
+          )}
+        </section>
+      )}
+
+      {tab === "settings" && (
+        <section
+          id="settings"
+          aria-labelledby="settings-title"
+          className="mt-5"
+        >
+          <h2 id="settings-title" className="mb-3 text-xl">
+            Настройки и привязки
+          </h2>
+          <div className="grid items-start gap-4 @min-[44rem]:grid-cols-2">
+            <div className="grid min-w-0 gap-4">
+              <Card aria-label="Мой аккаунт">
+                <h3 className="text-lg">Мой аккаунт</h3>
+                <dl className="mt-3 grid gap-2 text-sm">
+                  <div className="flex flex-wrap justify-between gap-x-3">
+                    <dt className="text-ink-muted">Telegram</dt>
+                    <dd className="font-medium wrap-anywhere">{telegram}</dd>
+                  </div>
+                  <div className="flex flex-wrap justify-between gap-x-3">
+                    <dt className="text-ink-muted">Ник в Minecraft</dt>
+                    <dd className="font-medium wrap-anywhere">
+                      {p.nick ?? "Не указан"}
+                    </dd>
+                  </div>
+                  <div className="flex flex-wrap justify-between gap-x-3">
+                    <dt className="text-ink-muted">Правила</dt>
+                    <dd className="font-medium">
+                      {p.rulesAccepted ? "Приняты" : "Ожидают принятия"}
+                    </dd>
+                  </div>
+                </dl>
+                {p.canUnlink && (
+                  <details className="mt-2 text-sm">
+                    <summary
+                      className={`${textLink} min-h-11 cursor-pointer py-3`}
+                    >
+                      Отвязать Minecraft
+                    </summary>
+                    <form
+                      action={unlinkGameAction}
+                      className="flex flex-col items-start gap-2 pb-2"
+                    >
+                      <input
+                        type="hidden"
+                        name="return_to"
+                        value="/dashboard?tab=settings"
+                      />
+                      <p className="text-ink-muted">
+                        Ник и доступ сохранятся. Получение статистики и точек
+                        смерти возобновится после ввода нового кода из игры.
+                      </p>
+                      <PendingButton variant="secondary">
+                        Отвязать
+                      </PendingButton>
+                    </form>
+                  </details>
+                )}
+                {p.accountActions && (
+                  <div className="border-line mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 border-t pt-2">
+                    {p.accountActions}
+                  </div>
+                )}
+              </Card>
+              {!!p.personalLinks?.length && (
+                <Card aria-label="Личные разделы">
+                  <h3 className="text-lg">Личные разделы</h3>
+                  <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                    {p.personalLinks.map(({ href, label }) => (
+                      <li key={href}>
+                        <Link href={href} className={textLink}>
+                          {label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              )}
+            </div>
+            {p.bot && <NotifyCard connected={p.bot === "on"} />}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

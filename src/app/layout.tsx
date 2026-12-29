@@ -7,7 +7,6 @@ import { NavProgress } from "@/components/layout/nav-progress";
 import { PlatformRail } from "@/components/layout/platform-rail";
 import { Shell } from "@/components/layout/shell";
 import { SiteFooter } from "@/components/layout/site-footer";
-import { SiteHeader } from "@/components/layout/site-header";
 import { MiniApp } from "@/components/miniapp/mini-app";
 import { ToastProvider } from "@/components/ui/toast";
 import { isEnabled } from "@/lib/flags";
@@ -135,7 +134,6 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           </Suspense>
           <Shell
             decor={<Decor />}
-            header={<SiteHeader />}
             footer={<SiteFooter />}
             rail={<PlatformRail />}
           >

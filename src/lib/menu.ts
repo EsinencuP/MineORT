@@ -21,19 +21,13 @@ export type MenuItem = {
  * (docs/01-product/01-information-architecture.md, 3.1).
  */
 export const MENU: MenuItem[] = [
-  { label: "Главная", href: "/" },
+  { label: "Главная", href: "/", icon: "house" },
   {
     label: "Общение",
     href: "/social",
     flag: "ff_p1a",
     children: [
       { label: "Лента", href: "/social", icon: "campfire", dock: true },
-      {
-        label: "Постройки",
-        href: "/social/builds",
-        flag: "ff_community_builds",
-        icon: "house",
-      },
       { label: "Галерея", href: "/social/gallery", icon: "mountain" },
       {
         label: "Проекты",
@@ -110,12 +104,19 @@ export const MENU: MenuItem[] = [
       },
     ],
   },
+  { label: "Правила", href: "/rules", icon: "book" },
+  { label: "Начать играть", href: "/start", icon: "portal" },
   {
-    label: "Личный кабинет",
+    label: "Мой кабинет",
     href: "/dashboard",
     icon: "bed",
     children: [
       { label: "Обзор", href: "/dashboard", icon: "bed" },
+      {
+        label: "Настройки",
+        href: "/dashboard?tab=settings",
+        icon: "crafting",
+      },
       {
         label: "Уведомления",
         href: "/dashboard/notifications",
@@ -181,7 +182,15 @@ export function railMenu(env?: Record<string, string | undefined>) {
     ];
   };
   return {
-    groups: ["/social", "/map", "/players", "/guide"].flatMap(group),
+    groups: [
+      "/",
+      "/social",
+      "/map",
+      "/players",
+      "/guide",
+      "/rules",
+      "/start",
+    ].flatMap(group),
     cabinet: group("/dashboard")[0],
   };
 }

@@ -3,8 +3,7 @@
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-// The sections of the platform have the side panel (approved design A); the home page, the guide and
-// the login keep the page card over the sky.
+// Platform sections fill the frame. The public pages keep their page card within the same navigation.
 const PLATFORM =
   /^\/(social|players|guilds|dashboard|wiki|map\/collections|design\/(dashboard|platform))(\/|$)/;
 
@@ -16,13 +15,11 @@ const MINI_APP = /^\/(design\/)?tg(\/|$)/;
 
 export function Shell({
   decor,
-  header,
   footer,
   rail,
   children,
 }: {
   decor: ReactNode;
-  header: ReactNode;
   footer: ReactNode;
   rail: ReactNode;
   children: ReactNode;
@@ -54,15 +51,17 @@ export function Shell({
       </div>
     );
   return (
-    <>
-      {decor}
-      <div className="relative mx-auto w-full max-w-[1180px] px-2 py-3 sm:px-6 sm:py-8">
-        <div className="page-card">
-          {header}
-          <main>{children}</main>
-          {footer}
+    <div className="rail-frame">
+      <div className="platform bg-paper text-ink relative z-10">{rail}</div>
+      <div className="min-w-0 pb-20 md:pb-0">
+        {decor}
+        <div className="relative mx-auto w-full max-w-[1180px] px-2 py-3 sm:px-6 sm:py-8">
+          <div className="page-card">
+            <main>{children}</main>
+            {footer}
+          </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }

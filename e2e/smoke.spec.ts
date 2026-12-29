@@ -3,8 +3,11 @@ import { expect, test } from "@playwright/test";
 test("home renders with main CTA", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "Исследуй",
+    "MineOrt V",
   );
+  await expect(
+    page.getByRole("heading", { name: "Состояние сервера" }),
+  ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Начать играть" }).first(),
   ).toBeVisible();
@@ -121,11 +124,14 @@ test("menu hides unavailable items and has no dead links", async ({
 }, info) => {
   await page.goto("/");
   if (info.project.name === "mobile-320") {
-    await page.getByRole("button", { name: "Меню" }).click();
+    await page.getByRole("button", { name: "Ещё", exact: true }).click();
   }
-  const nav = page
-    .getByRole("navigation", { name: "Главное меню" })
-    .filter({ visible: true });
+  const nav =
+    info.project.name === "mobile-320"
+      ? page.getByRole("dialog", { name: "Все разделы" })
+      : page
+          .getByRole("navigation", { name: "Главное меню" })
+          .filter({ visible: true });
   const atlasOn =
     process.env.FF_P1C === "true" && process.env.FF_P1C_ATLAS === "true";
   await expect(

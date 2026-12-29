@@ -1,5 +1,9 @@
 import type { NextRequest } from "next/server";
 import { authenticateBridge, bridgeJson, isAuthError } from "@/lib/bridge/auth";
+import {
+  isSnapshotColumnMissing,
+  parseServerSnapshot,
+} from "@/lib/site/server-snapshot";
 import { db } from "@/lib/supabase-admin";
 
 export const dynamic = "force-dynamic";
@@ -26,29 +30,36 @@ export async function POST(req: NextRequest) {
 
   let body: Record<string, unknown> = {};
   try {
-    body = raw ? JSON.parse(raw) : {};
+    const input: unknown = raw ? JSON.parse(raw) : {};
+    if (!input || typeof input !== "object" || Array.isArray(input))
+      return bridgeJson({ error: "ERR_BAD_REQUEST" }, 400);
+    body = input as Record<string, unknown>;
   } catch {
     return bridgeJson({ error: "ERR_BAD_REQUEST" }, 400);
   }
 
   // A heartbeat never lifts a pause: only an admin action does.
   const paused = auth.server.status === "paused";
-  const { error } = await db()
-    .from("bridge_servers")
-    .update({
-      status: paused ? "paused" : "online",
-      last_heartbeat_at: new Date().toISOString(),
-      bridge_version: str(body.bridge_version),
-      server_version: str(body.server_version),
-      online_count: count(body.online_count),
-      max_players: count(body.max_players),
-      journal_epoch: instant(body.journal_epoch),
-      whitelist_enabled:
-        typeof body.whitelist_enabled === "boolean"
-          ? body.whitelist_enabled
-          : null,
-    })
+  const heartbeat = {
+    status: paused ? "paused" : "online",
+    last_heartbeat_at: new Date().toISOString(),
+    bridge_version: str(body.bridge_version),
+    server_version: str(body.server_version),
+    online_count: count(body.online_count),
+    max_players: count(body.max_players),
+    journal_epoch: instant(body.journal_epoch),
+    whitelist_enabled:
+      typeof body.whitelist_enabled === "boolean"
+        ? body.whitelist_enabled
+        : null,
+  };
+  const servers = db().from("bridge_servers");
+  let { error } = await servers
+    .update({ ...heartbeat, live_snapshot: parseServerSnapshot(body) })
     .eq("id", auth.serverId);
+  if (error && isSnapshotColumnMissing(error)) {
+    ({ error } = await servers.update(heartbeat).eq("id", auth.serverId));
+  }
   if (error) throw new Error(`heartbeat update: ${error.message}`);
 
   return bridgeJson({

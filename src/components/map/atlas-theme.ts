@@ -143,6 +143,7 @@ export const themeById = (id: string | null | undefined) =>
 /** Inline CSS variables for a theme, set on the map's root element. */
 export function themeVars(t: AtlasTheme): Record<string, string> {
   return {
+    "--atlas-color-scheme": t.dark ? "dark" : "light",
     "--ink": t.ink,
     "--ink-soft": t.inkSoft,
     "--ink-faint": `${t.ink}66`,

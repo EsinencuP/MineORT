@@ -11,23 +11,37 @@ import { PostCard } from "./post-card";
 /** More lines of the chronicle in a row than this hide the posts. */
 const LINES_TOGETHER = 4;
 
-/** The feed with the world beside it; on a narrow screen the world is a row under the title. */
+/** The feed starts under the filters. Publishing and world updates share the side column. */
 export function FeedFrame({
   header,
+  posting,
   now,
   children,
 }: {
   header: ReactNode;
+  posting?: ReactNode;
   now: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <div className="mx-auto grid w-full max-w-3xl gap-x-8 gap-y-5 xl:max-w-6xl xl:grid-cols-[minmax(0,1fr)_300px] xl:grid-rows-[auto_1fr]">
-      <header className="min-w-0">{header}</header>
-      <div className="min-w-0 empty:hidden xl:col-start-2 xl:row-span-2 xl:row-start-1 xl:mt-2">
-        {now}
+    <div className="@container/feed mx-auto w-full max-w-6xl">
+      <div className="mx-auto grid max-w-3xl items-start gap-4 @min-[46rem]/feed:max-w-none @min-[46rem]/feed:grid-cols-[minmax(0,1fr)_clamp(18rem,31cqw,21rem)] @min-[46rem]/feed:gap-6">
+        <header className="min-w-0 @min-[46rem]/feed:col-span-2">
+          {header}
+        </header>
+        <div className="contents @min-[46rem]/feed:col-start-2 @min-[46rem]/feed:row-start-2 @min-[46rem]/feed:flex @min-[46rem]/feed:min-w-0 @min-[46rem]/feed:flex-col @min-[46rem]/feed:gap-4">
+          {posting}
+          <div className="order-last grid min-w-0 gap-4 empty:hidden">
+            {now}
+          </div>
+        </div>
+        <section
+          aria-label="Записи ленты"
+          className="flex min-w-0 flex-col gap-4 @min-[46rem]/feed:col-start-1 @min-[46rem]/feed:row-start-2"
+        >
+          {children}
+        </section>
       </div>
-      <div className="flex min-w-0 flex-col gap-4">{children}</div>
     </div>
   );
 }

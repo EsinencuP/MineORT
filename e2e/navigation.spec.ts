@@ -48,17 +48,20 @@ test("a back address that points off the site is ignored", async ({ page }) => {
 test("the mobile menu closes once the new page has arrived", async ({
   page,
 }, info) => {
-  test.skip(info.project.name === "desktop", "the burger is a phone control");
+  test.skip(
+    info.project.name === "desktop",
+    "the navigation sheet is a phone control",
+  );
   await page.goto("/rules");
-  await page.getByRole("button", { name: "Меню" }).click();
-  await expect(page.locator("#mobile-menu")).toBeVisible();
-  await page
-    .locator("#mobile-menu")
-    .getByRole("link", { name: "Как играть" })
-    .click();
+  await page.getByRole("button", { name: "Ещё", exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: "Все разделы" });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("link", { name: "Как играть" }).click();
   await expect(page).toHaveURL(/\/guide$/);
-  await expect(page.locator("#mobile-menu")).toBeHidden();
-  await expect(page.getByRole("button", { name: "Меню" })).toBeVisible();
+  await expect(sheet).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Ещё", exact: true }),
+  ).toBeVisible();
 });
 
 test("reading text is not set in the pixel face", async ({ page }) => {

@@ -3,7 +3,7 @@ import type { NowTile } from "@/lib/social/now";
 import { tagHref } from "@/lib/social/rich-text";
 import { LocalTime } from "./local-time";
 
-/** "Now in the world" beside the feed; on a narrow screen a row above it that scrolls sideways. */
+/** Recent updates in the feed's side column or a scrollable strip on smaller screens. */
 export function NowColumn({
   tiles,
   tags,
@@ -16,16 +16,16 @@ export function NowColumn({
 }) {
   if (!tiles.length && !tags.length) return null;
   return (
-    <aside
-      aria-label="Сейчас в мире"
-      className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-6 xl:self-start"
-    >
+    <aside aria-label="Сейчас в мире" className="flex min-w-0 flex-col gap-4">
       {tiles.length > 0 && (
         <section>
-          <h2 className="mb-2 text-lg max-xl:sr-only">Сейчас в мире</h2>
-          <ul className="xl:border-line xl:divide-line xl:bg-surface xl:rounded-card flex gap-2 max-xl:-mx-4 max-xl:[scrollbar-width:none] max-xl:overflow-x-auto max-xl:px-4 max-xl:pb-1 sm:max-xl:-mx-8 sm:max-xl:px-8 xl:flex-col xl:gap-0 xl:divide-y xl:border">
+          <h2 className="mb-2 text-lg">Сейчас в мире</h2>
+          <ul className="border-line divide-line bg-surface rounded-card flex gap-2 overflow-x-auto border @min-[46rem]/feed:flex-col @min-[46rem]/feed:gap-0 @min-[46rem]/feed:divide-y">
             {tiles.map((tile) => (
-              <li key={tile.href} className="max-xl:w-58 max-xl:shrink-0">
+              <li
+                key={tile.href}
+                className="w-58 shrink-0 @min-[46rem]/feed:w-auto"
+              >
                 <Link
                   href={tile.href}
                   className="max-xl:border-line max-xl:bg-surface hover:bg-well max-xl:rounded-btn flex h-full min-h-14 items-center gap-3 px-3 py-2.5 max-xl:border"

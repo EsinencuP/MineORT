@@ -4,10 +4,11 @@ import { ctaFor } from "@/lib/onboarding/stage";
 import { getCurrentStage } from "@/lib/onboarding/server";
 import { safely } from "@/lib/safe";
 import {
-  getPublicServerStatus,
-  type ServerStatus,
+  getPublicServerInfo,
+  unknownServerInfo,
 } from "@/lib/site/server-status";
 import { FeaturedRow } from "@/components/home/featured-row";
+import { ServerOverview } from "@/components/home/server-overview";
 import { isEnabled } from "@/lib/flags";
 import { listPublicGallery } from "@/lib/social/gallery";
 import { ButtonLink, circleClass } from "@/components/ui/button";
@@ -19,16 +20,8 @@ import {
   PICKAXE_COLORS,
   PixelSprite,
 } from "@/components/ui/pixel-sprite";
-import { StatusBadge, type BadgeTone } from "@/components/ui/status-badge";
 
 export const dynamic = "force-dynamic"; // reads the session and live data on every request
-
-const SERVER_LABEL: Record<ServerStatus, { tone: BadgeTone; text: string }> = {
-  online: { tone: "ok", text: "Сервер в сети" },
-  offline: { tone: "danger", text: "Сервер недоступен" },
-  paused: { tone: "warn", text: "Сервер временно закрыт для входа" },
-  unknown: { tone: "neutral", text: "Статус сервера уточняется" },
-};
 
 const SKY = "art-bg";
 
@@ -48,16 +41,15 @@ function Eyebrow({ children, id }: { children: React.ReactNode; id?: string }) {
 }
 
 export default async function Home() {
-  const [stage, status, rules] = await Promise.all([
+  const [stage, server, rules] = await Promise.all([
     safely("stage", getCurrentStage, "guest" as const),
-    safely("server status", getPublicServerStatus, "unknown" as const),
+    safely("server status", () => getPublicServerInfo(true), unknownServerInfo),
     safely("rules", currentRules, null),
   ]);
   const shots = isEnabled("ff_p1a")
     ? await safely("home gallery", () => listPublicGallery({}, 8), null)
     : null;
   const cta = ctaFor(stage);
-  const server = SERVER_LABEL[status];
   const excerpt = rules
     ? rules.body.slice(0, 280).trim() + (rules.body.length > 280 ? "…" : "")
     : null;
@@ -65,42 +57,32 @@ export default async function Home() {
   return (
     <>
       {/* ---------- Hero ---------- */}
-      <section aria-labelledby="hero" className="relative overflow-x-clip">
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-0"
-          style={{
-            background:
-              "linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--sky) 45%, transparent) 62%, color-mix(in srgb, var(--sky) 80%, transparent) 100%)",
-          }}
+      <section
+        aria-labelledby="hero"
+        className="art-bg @container relative isolate overflow-hidden rounded-t-[1.75rem]"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/art/hero.webp"
+          alt=""
+          width={1200}
+          height={952}
+          decoding="async"
+          className="pointer-events-none absolute -right-16 -bottom-24 -z-10 hidden w-lg opacity-40 sm:block"
         />
-        <div className="relative grid gap-2 px-4 pt-4 pb-16 sm:px-8 lg:grid-cols-[1fr_1.15fr] lg:items-center lg:pb-24">
-          <div className="relative z-10">
-            <Eyebrow>Сообщество Minecraft</Eyebrow>
+        <div className="relative mx-auto grid max-w-6xl items-start gap-6 px-4 pt-7 pb-8 sm:px-8 sm:py-10 @min-[47rem]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <div>
+            <Eyebrow>Сервер Minecraft</Eyebrow>
             <h1
               id="hero"
-              className="font-display mt-5 text-[clamp(2.1rem,7.4vw,4.6rem)] leading-[1.02]"
+              className="font-display mt-3 text-[clamp(2.1rem,5vw,3.8rem)] leading-tight"
             >
-              <span className="block">Строй</span>
-              <span className="block">Твори</span>
-              <span className="text-accent relative block">
-                Исследуй
-                <PixelSprite
-                  rows={LEAF}
-                  colors={LEAF_COLORS}
-                  size={5}
-                  className="absolute -top-1 -right-9 hidden sm:block"
-                />
-              </span>
+              MineOrt V
             </h1>
-            <p className="text-ink-muted mt-6 max-w-sm text-base leading-relaxed sm:text-lg">
-              Сервер MineOrt V: общий мир, где идеи превращаются в постройки.
-              Войдите через Telegram, примите правила и получите допуск.
+            <p className="mt-3 max-w-sm text-base leading-relaxed">
+              Общий мир Minecraft с проектами, постройками и событиями игроков.
             </p>
-            <p className="mt-4">
-              <StatusBadge tone={server.tone}>{server.text}</StatusBadge>
-            </p>
-            <div className="mt-6 flex flex-wrap items-center gap-4">
+            <div className="mt-5 flex flex-wrap items-center gap-4">
               <ButtonLink href={cta.href} className="min-h-14 px-8 text-base">
                 {cta.label}
                 <ArrowRight className="size-5" />
@@ -118,32 +100,8 @@ export default async function Home() {
               )}
             </div>
           </div>
-
-          <div className="relative">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/art/hero.webp"
-              width={1200}
-              height={952}
-              fetchPriority="high"
-              decoding="async"
-              alt="Воксельный остров с замком, рекой и путником, который сидит с собакой на утёсе"
-              className="relative mx-auto w-full max-w-[34rem] lg:-mt-6 lg:-mr-12 lg:w-[122%] lg:max-w-none"
-            />
-          </div>
+          <ServerOverview info={server} />
         </div>
-        {/* wave: the sky area ends in a soft curve */}
-        <svg
-          viewBox="0 0 1440 80"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-12 w-full sm:h-16"
-        >
-          <path
-            d="M0 52 C 180 8, 420 78, 720 36 S 1180 6, 1440 40 L1440 80 L0 80 Z"
-            fill="var(--paper)"
-          />
-        </svg>
       </section>
 
       {/* ---------- About ---------- */}

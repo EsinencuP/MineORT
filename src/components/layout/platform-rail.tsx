@@ -41,6 +41,12 @@ export async function PlatformRail() {
     : null;
   const nick = user && names?.get(user.userId)?.nick;
   const { groups, cabinet } = railMenu();
+  if (user?.site_role === "admin" || user?.site_role === "moderator") {
+    groups.push({
+      label: "Управление",
+      items: [{ label: "Админ-панель", href: "/admin", icon: "crown" }],
+    });
+  }
   const links = {
     groups,
     cabinet: user ? cabinet : undefined,
@@ -55,13 +61,13 @@ export async function PlatformRail() {
           <ThemeToggle />
           <Link
             href={accountHref}
-            aria-label={user ? "Личный кабинет" : undefined}
+            aria-label="Мой кабинет"
             className="flex min-h-11 items-center text-sm font-semibold"
           >
             {user ? (
               <MinecraftAvatar nick={nick} size={32} />
             ) : (
-              <span className="px-2">Войти</span>
+              <span className="px-2">Мой кабинет</span>
             )}
           </Link>
         </div>
@@ -87,7 +93,7 @@ export async function PlatformRail() {
               className="hover:bg-well wide:flex-1 wide:flex-row wide:justify-start wide:gap-2.5 wide:px-2 wide:text-sm flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold"
             >
               {user && <MinecraftAvatar nick={nick} size={32} />}
-              {user ? "Кабинет" : "Войти"}
+              Мой кабинет
             </Link>
             <ThemeToggle />
           </div>
@@ -101,7 +107,7 @@ export async function PlatformRail() {
             className="flex min-h-11 items-center gap-2.5 font-semibold"
           >
             {user && <MinecraftAvatar nick={nick} size={32} />}
-            {user ? "Кабинет" : "Войти через Telegram"}
+            Мой кабинет
           </Link>
         }
       />

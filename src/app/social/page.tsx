@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Composer } from "@/components/social/composer";
+import { FeedComposerPanel } from "@/components/social/feed-composer-panel";
 import { FeedFrame, FeedList } from "@/components/social/feed-frame";
 import { FeedMore } from "@/components/social/feed-more";
 import { NowColumn } from "@/components/social/now-column";
@@ -144,17 +145,65 @@ export default async function SocialPage({
       ]
     : FILTERS;
 
+  const accessNotice = viewer.canPublish ? null : viewer.cls === "guest" ? (
+    <div className="border-line bg-surface rounded-card flex flex-col items-start gap-3 border p-4 text-sm">
+      <p>
+        Гостям доступны официальные новости. Войдите, чтобы читать публикации
+        игроков.
+      </p>
+      <ButtonLink href="/login" className="min-h-11 px-5 text-sm">
+        Войти через Telegram
+      </ButtonLink>
+    </div>
+  ) : (
+    <p className="border-line bg-surface rounded-card border p-4 text-sm">
+      {viewer.cls === "restricted"
+        ? "Ваш допуск приостановлен: доступны только открытые публикации."
+        : "Публиковать могут участники сервера. Получите допуск, и здесь появится форма публикации."}{" "}
+      {viewer.cls === "user" && (
+        <Link
+          href="/onboarding/minecraft"
+          className="text-brand-700 font-semibold underline underline-offset-4"
+        >
+          Получить допуск
+        </Link>
+      )}
+    </p>
+  );
+
   return (
-    <div className="px-4 py-6 sm:px-8 sm:py-10">
+    <div className="px-4 py-4 sm:px-8 sm:py-10">
       <FeedFrame
-        now={<NowColumn tiles={tiles} tags={tags} tag={tag} />}
+        now={
+          <>
+            {accessNotice}
+            <NowColumn tiles={tiles} tags={tags} tag={tag} />
+          </>
+        }
+        posting={
+          viewer.canPublish && (
+            <FeedComposerPanel
+              key={`${aboutCard?.href ?? ""}:${sp.ok === "posted"}`}
+              initiallyExpanded={!!aboutCard}
+            >
+              <Composer
+                viewer={viewer}
+                gallery={gallery}
+                back={back}
+                advanced={advanced}
+                published={sp.ok === "posted"}
+                about={aboutCard}
+              />
+            </FeedComposerPanel>
+          )
+        }
         header={
           <>
-            <p className="eyebrow">Сообщество</p>
-            <h1 className="mt-2 text-[clamp(1.9rem,5vw,2.8rem)] leading-tight">
+            <p className="eyebrow hidden sm:block">Сообщество</p>
+            <h1 className="text-[clamp(1.75rem,5vw,2.8rem)] leading-tight sm:mt-2">
               Что нового в MineOrt
             </h1>
-            <p className="text-ink-muted mt-2">
+            <p className="text-ink-muted mt-2 hidden sm:block">
               Новости сервера и истории игроков: постройки, находки, планы.
             </p>
             {tag && (
@@ -200,41 +249,6 @@ export default async function SocialPage({
         }
       >
         <Notice error={sp.error} ok={sp.ok} okTexts={OK_TEXTS} />
-
-        {viewer.canPublish ? (
-          <Composer
-            viewer={viewer}
-            gallery={gallery}
-            back={back}
-            advanced={advanced}
-            published={sp.ok === "posted"}
-            about={aboutCard}
-          />
-        ) : viewer.cls === "guest" ? (
-          <div className="border-line bg-surface flex flex-col items-start gap-3 rounded-2xl border p-4 text-sm">
-            <p>
-              Гостям доступны официальные новости. Войдите, чтобы читать
-              публикации игроков.
-            </p>
-            <ButtonLink href="/login" className="min-h-11 px-5 text-sm">
-              Войти через Telegram
-            </ButtonLink>
-          </div>
-        ) : (
-          <p className="border-line bg-surface rounded-2xl border p-4 text-sm">
-            {viewer.cls === "restricted"
-              ? "Ваш допуск приостановлен: доступны только открытые публикации."
-              : "Публиковать могут участники сервера. Получите допуск, и здесь появится форма публикации."}{" "}
-            {viewer.cls === "user" && (
-              <Link
-                href="/onboarding/minecraft"
-                className="text-brand-700 font-semibold underline underline-offset-4"
-              >
-                Получить допуск
-              </Link>
-            )}
-          </p>
-        )}
 
         {feed === null ? (
           <ErrorState

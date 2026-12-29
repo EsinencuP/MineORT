@@ -106,6 +106,32 @@ test("theme toggle switches and remembers the choice", async ({
   await expect(html).toHaveAttribute("data-theme", "light");
 });
 
+test("the cabinet groups personal projects and settings into their own views", async ({
+  page,
+}) => {
+  await page.goto("/design/dashboard/active");
+  const tabs = page.getByRole("navigation", { name: "Разделы кабинета" });
+  await expect(
+    page.getByRole("heading", { name: "Моя статистика" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Состояние сервера" }),
+  ).toHaveCount(0);
+  await tabs.getByRole("link", { name: "Мои проекты" }).click();
+  await expect(page).toHaveURL(/tab=projects$/);
+  await expect(
+    page.getByRole("heading", { name: "Мои активные проекты" }),
+  ).toBeVisible();
+  await tabs.getByRole("link", { name: "Настройки" }).click();
+  await expect(page).toHaveURL(/tab=settings$/);
+  await expect(
+    page.getByRole("heading", { name: "Настройки и привязки" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Мой профиль: кто что видит" }),
+  ).toBeVisible();
+});
+
 test("the nick field previews the avatar and validates the format", async ({
   page,
 }) => {

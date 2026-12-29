@@ -1,35 +1,41 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DashboardGuild } from "@/components/guilds/dashboard-guild";
+import {
+  DashboardView,
+  type DashboardProps,
+} from "@/components/portal/dashboard-view";
+import { formatWhen } from "@/components/portal/cards";
+import { coverOf } from "@/components/projects/project-card";
+import { Notice } from "@/components/ui/notice";
 import { getAccessOverview, getTelegramBinding } from "@/lib/access/store";
 import { requireUser } from "@/lib/auth/guards";
-import { dashboardStats } from "@/lib/community/activity";
 import { getWhitelistState } from "@/lib/bridge/whitelist";
+import { dashboardStats } from "@/lib/community/activity";
+import { botStatus, botUsername } from "@/lib/community/bot";
+import { notificationsEnabled } from "@/lib/community/notifications";
+import { progressEnabled } from "@/lib/community/progress";
 import {
   applicationLine,
   identityLine,
   membershipLine,
   whitelistLine,
 } from "@/lib/dashboard/lines";
-import { getSettings } from "@/lib/guides/store";
-import { CAN_CONNECT } from "@/lib/onboarding/stage";
-import { getStageForUser } from "@/lib/onboarding/server";
-import { safely } from "@/lib/safe";
 import { isEnabled } from "@/lib/flags";
-import { getPublicServerInfo } from "@/lib/site/server-status";
-import { coverOf } from "@/components/projects/project-card";
-import { DashboardGuild } from "@/components/guilds/dashboard-guild";
 import { getMyGuild } from "@/lib/guilds/store";
-import { nextEvent } from "@/lib/social/events";
-import { nextOpenPoll } from "@/lib/social/polls";
+import { getSettings } from "@/lib/guides/store";
+import { visibleMenu } from "@/lib/menu";
+import { getStageForUser } from "@/lib/onboarding/server";
 import { myActiveProjects } from "@/lib/projects/store";
-import { latestNews } from "@/lib/social/store";
+import { safely } from "@/lib/safe";
+import {
+  calendarEnabled,
+  eventPath,
+  listJoinedEvents,
+} from "@/lib/social/events";
 import { getViewer } from "@/lib/social/viewer";
-import { DashboardView } from "@/components/portal/dashboard-view";
-import { botStatus, botUsername } from "@/lib/community/bot";
-import { notificationsEnabled } from "@/lib/community/notifications";
-import { Notice } from "@/components/ui/notice";
 
-export const metadata: Metadata = { title: "Личный кабинет" };
+export const metadata: Metadata = { title: "Мой кабинет" };
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage({
@@ -37,69 +43,95 @@ export default async function DashboardPage({
 }: PageProps<"/dashboard">) {
   const user = await requireUser("/dashboard");
   const sp = await searchParams;
-  const social = isEnabled("ff_p1b_social");
-  const guildsOn = isEnabled("ff_p1b_guilds");
   const p1a = isEnabled("ff_p1a");
-
-  // Every block is independent, so they all start together and the page waits for the slowest
-  // one instead of the sum (audit N-06). Optional blocks fall back to "nothing" on their own.
+  const tab =
+    sp.tab === "settings"
+      ? "settings"
+      : sp.tab === "projects" && p1a
+        ? "projects"
+        : "overview";
+  const overview = tab === "overview";
   const [
-    event,
-    poll,
-    myGuild,
+    access,
+    whitelist,
+    telegram,
+    { stage },
     projects,
-    news,
-    o,
-    wl,
-    tg,
-    settings,
-    st,
-    stats,
-    info,
+    activity,
+    guild,
+    events,
+    viewer,
+    bot,
   ] = await Promise.all([
-    social
-      ? safely(
-          "dashboard event",
-          async () => nextEvent(await getViewer()),
-          null,
-        )
-      : null,
-    social
-      ? safely("dashboard poll", () => nextOpenPoll(user.userId), null)
-      : null,
-    guildsOn ? safely("my guild", () => getMyGuild(user.userId), null) : null,
-    p1a ? safely("my projects", () => myActiveProjects(user.userId), []) : [],
-    p1a ? safely("dashboard news", () => latestNews(4), []) : [],
     getAccessOverview(user.userId),
-    getWhitelistState(user.userId),
-    getTelegramBinding(user.userId),
-    getSettings(),
+    overview ? getWhitelistState(user.userId) : null,
+    tab === "settings" ? getTelegramBinding(user.userId) : null,
     getStageForUser(user.userId),
-    safely("dashboard statistics", () => dashboardStats(user.userId), null),
-    safely("server info", getPublicServerInfo, {
-      status: "unknown" as const,
-      players: null,
-      maxPlayers: null,
-      version: null,
-    }),
-  ]);
-
-  const bot =
-    notificationsEnabled() && botUsername()
-      ? await safely<"on" | "off" | null>(
+    p1a && tab !== "settings"
+      ? safely("my projects", () => myActiveProjects(user.userId), null)
+      : null,
+    overview
+      ? safely("dashboard statistics", () => dashboardStats(user.userId), null)
+      : null,
+    overview && isEnabled("ff_p1b_guilds")
+      ? safely("my guild", () => getMyGuild(user.userId), null)
+      : null,
+    overview && calendarEnabled()
+      ? safely("my events", () => listJoinedEvents(user.userId), [])
+      : [],
+    tab === "projects" ? getViewer() : null,
+    tab === "settings" && notificationsEnabled() && botUsername()
+      ? safely<"on" | "off" | null>(
           "bot status",
           async () =>
             (await botStatus(user.userId)) === "connected" ? "on" : "off",
           null,
         )
+      : null,
+  ]);
+
+  const nick = access.identity?.nickname ?? null;
+  const confirmed = access.identity?.binding_status === "confirmed";
+  const nextEvent = events.find(
+    (event) => !event.past && !event.cancelled && event.joined,
+  );
+  const settings =
+    stage === "restricted" && overview
+      ? await safely("support contact", getSettings, null)
       : null;
-  const confirmed = o.identity?.binding_status === "confirmed";
-  const canConnect = CAN_CONNECT.has(st.stage);
+  const stats: DashboardProps["stats"] = [
+    { label: "Время в игре", value: activity?.playTime ?? null },
+    { label: "Последняя активность", value: activity?.lastLogin ?? null },
+    { label: "Прошедшие события", value: activity?.events ?? null },
+    {
+      label: "Достижения",
+      value: activity?.achievements ?? null,
+      href: progressEnabled() ? "/dashboard/progress" : undefined,
+    },
+  ];
+  const cabinet =
+    tab === "settings"
+      ? visibleMenu().find(({ href }) => href === "/dashboard")
+      : undefined;
+  const personalLinks = [
+    ...(cabinet?.children?.filter(
+      ({ href }) => href !== "/dashboard" && href !== "/dashboard?tab=settings",
+    ) ?? []),
+    ...(p1a
+      ? [{ label: "Мой профиль: кто что видит", href: "/dashboard/privacy" }]
+      : []),
+    ...(calendarEnabled()
+      ? [{ label: "Мой календарь", href: "/dashboard/calendar" }]
+      : []),
+    ...(user.site_role === "admin"
+      ? [{ label: "Пригласить друга", href: "/admin/invitations" }]
+      : []),
+  ];
 
   return (
     <>
       {(sp.error || sp.ok) && (
-        <div className="mx-4 mt-2 sm:mx-8">
+        <div className="mx-4 pt-3 sm:mx-8">
           <Notice
             error={sp.error}
             ok={sp.ok}
@@ -120,79 +152,69 @@ export default async function DashboardPage({
         </div>
       )}
       <DashboardView
-        nick={o.identity?.nickname ?? null}
-        stage={st.stage}
-        telegramUsername={tg?.username ?? null}
+        tab={tab}
+        nick={nick}
+        stage={stage}
+        telegramUsername={telegram?.username ?? null}
+        telegramLinked={!!telegram}
         minecraftConfirmed={confirmed}
+        profileHref={
+          p1a && confirmed && nick && access.membership?.status === "approved"
+            ? `/players/${nick}`
+            : undefined
+        }
         statuses={[
-          { title: "Заявка", line: applicationLine(o.application?.status) },
-          { title: "Допуск", line: membershipLine(o.membership?.status) },
-          { title: "Доступ на сервере", line: whitelistLine(wl) },
+          {
+            title: "Заявка",
+            line: applicationLine(access.application?.status),
+          },
+          { title: "Допуск", line: membershipLine(access.membership?.status) },
+          { title: "Доступ на сервере", line: whitelistLine(whitelist) },
           { title: "Личность в игре", line: identityLine(confirmed) },
         ]}
         rejectedReason={
-          o.application?.status === "rejected"
-            ? o.application.decision_reason
+          access.application?.status === "rejected"
+            ? access.application.decision_reason
             : null
         }
-        server={{
-          status: info.status,
-          players: info.players,
-          maxPlayers: info.maxPlayers,
-          version: settings.minecraft_version || info.version || undefined,
-          address: settings.server_address || null,
-        }}
-        canConnect={canConnect}
-        stats={{
-          ...stats,
-          projects: projects.length ? String(projects.length) : null,
-        }}
-        event={
-          event
-            ? {
-                title: event.title,
-                startsAt: event.startsAt,
-                place: event.place || "Место уточняется",
-                participants: event.attendees,
-                joined: event.joined,
-                coverSrc: "/art/house.webp",
-                href: `/social/calendar/${event.id}`,
-              }
-            : null
+        stats={stats}
+        projectsEnabled={p1a}
+        projects={
+          projects?.map((project) => ({
+            title: project.title,
+            description:
+              project.description.length > 110
+                ? `${project.description.slice(0, 110)}…`
+                : project.description || project.place || "Без описания",
+            progress: project.progress,
+            progressLabel: `Готовность: ${project.title}`,
+            role: project.role,
+            next: project.next,
+            coverSrc: coverOf(project),
+            href: `/social/projects/${project.id}`,
+          })) ?? null
         }
-        projects={projects.map((pr) => ({
-          title: pr.title,
-          description:
-            pr.description.length > 110
-              ? `${pr.description.slice(0, 110)}…`
-              : pr.description || pr.place || "Без описания",
-          progress: pr.progress,
-          progressLabel: `Готовность: ${pr.title}`,
-          role: pr.role,
-          next: pr.next,
-          coverSrc: coverOf(pr),
-          href: `/social/projects/${pr.id}`,
-        }))}
-        vote={poll ? { ...poll, href: "/social/polls" } : null}
-        feed={news.map((n) => ({
-          kind: "Новость",
-          title: n.body.length > 90 ? `${n.body.slice(0, 90)}…` : n.body,
-          when: new Date(n.created_at).toLocaleDateString("ru-RU"),
-          href: "/social?f=news",
-        }))}
+        canCreateProject={viewer?.canPublish}
+        personalLinks={personalLinks}
+        nextEvent={
+          nextEvent && {
+            label: nextEvent.title,
+            href: eventPath(nextEvent.id),
+            when: formatWhen(nextEvent.startsAt),
+          }
+        }
         guildBlock={
-          myGuild && (
+          guild && (
             <DashboardGuild
-              guild={myGuild.guild}
-              invitations={myGuild.invitations}
+              guild={guild.guild}
+              invitations={guild.invitations}
             />
           )
         }
-        privacyHref={p1a ? "/dashboard/privacy" : undefined}
         bot={bot}
-        canInvite={user.site_role === "admin"}
-        supportContact={settings.support_contact || null}
-        settings={{ rulesAccepted: o.rulesAccepted }}
+        canUnlink={confirmed}
+        supportContact={settings?.support_contact}
+        rulesAccepted={access.rulesAccepted}
         accountActions={
           <>
             <form action="/api/auth/logout" method="post">
@@ -205,7 +227,7 @@ export default async function DashboardPage({
             </form>
             <Link
               href="/dashboard/delete"
-              className="text-danger min-h-11 py-2 underline underline-offset-4"
+              className="text-danger inline-flex min-h-11 items-center underline underline-offset-4"
             >
               Удалить аккаунт
             </Link>

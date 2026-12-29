@@ -39,6 +39,7 @@ import {
 import { AboutPostsView } from "@/components/social/about-posts";
 import { Composer } from "@/components/social/composer";
 import { FeedFrame, FeedList } from "@/components/social/feed-frame";
+import { FeedComposerPanel } from "@/components/social/feed-composer-panel";
 import { NowColumn } from "@/components/social/now-column";
 import { PostCard } from "@/components/social/post-card";
 import { WikiArticle, WikiIndex } from "@/components/wiki/wiki-view";
@@ -621,6 +622,24 @@ export const platformScreens: Record<string, () => React.ReactNode> = {
           </h1>
         </>
       }
+      posting={
+        <FeedComposerPanel>
+          <Composer
+            viewer={me}
+            gallery={[]}
+            back="/design/platform/feed"
+            advanced
+            about={{
+              href: "/social/projects/1",
+              icon: "crafting",
+              kind: "Проект",
+              title: "Ледяная дорога",
+              note: "Нужна помощь",
+              markerId: "1",
+            }}
+          />
+        </FeedComposerPanel>
+      }
       now={
         <NowColumn
           tag="порт"
@@ -659,20 +678,6 @@ export const platformScreens: Record<string, () => React.ReactNode> = {
         />
       }
     >
-      <Composer
-        viewer={me}
-        gallery={[]}
-        back="/design/platform/feed"
-        advanced
-        about={{
-          href: "/social/projects/1",
-          icon: "crafting",
-          kind: "Проект",
-          title: "Ледяная дорога",
-          note: "Нужна помощь",
-          markerId: "1",
-        }}
-      />
       <FeedList
         viewer={me}
         back="/design/platform/feed"

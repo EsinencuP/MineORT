@@ -1,6 +1,10 @@
 package org.mineort.bridge;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import org.bukkit.World;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
 final class HeartbeatReporter {
@@ -19,7 +23,8 @@ final class HeartbeatReporter {
 
     private record Heartbeat(
         String bridge_version, String server_version, int online_count, int max_players,
-        String journal_epoch, boolean whitelist_enabled
+        String journal_epoch, boolean whitelist_enabled,
+        Integer world_time, List<UUID> online_player_ids
     ) {}
 
     void start() {
@@ -28,13 +33,21 @@ final class HeartbeatReporter {
 
     private void publish() {
         var server = plugin.getServer();
+        var players = server.getOnlinePlayers();
+        var worldTime = server.getWorlds().stream()
+            .filter(world -> world.getEnvironment() == World.Environment.NORMAL)
+            .findFirst()
+            .map(world -> Math.floorMod(world.getTime(), 24_000))
+            .orElse(null);
         var heartbeat = new Heartbeat(
             plugin.getPluginMeta().getVersion(),
             server.getName() + " " + server.getMinecraftVersion(),
-            server.getOnlinePlayers().size(),
+            players.size(),
             server.getMaxPlayers(),
             journalEpoch.toString(),
-            server.hasWhitelist()
+            server.hasWhitelist(),
+            worldTime,
+            players.stream().limit(200).map(Player::getUniqueId).toList()
         );
         bridge.post(ENDPOINT, heartbeat, true).whenComplete((reply, failure) -> {
             if (!plugin.isEnabled()) return;

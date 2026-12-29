@@ -40,7 +40,13 @@ describe("flags", () => {
 describe("menu", () => {
   it("shows only P0 items with every flag off", () => {
     const labels = visibleMenu(undefined, {}).map((i) => i.label);
-    expect(labels).toEqual(["Главная", "Как играть", "Личный кабинет"]);
+    expect(labels).toEqual([
+      "Главная",
+      "Как играть",
+      "Правила",
+      "Начать играть",
+      "Мой кабинет",
+    ]);
   });
 
   it("adds items as waves turn on", () => {
@@ -79,20 +85,28 @@ describe("menu", () => {
     );
     const { groups, cabinet } = railMenu(env);
     const items = [...groups, cabinet].flatMap((g) => g.items);
-    const pages = MENU.filter((i) => i.href !== "/").flatMap(
-      (i) => i.children ?? [i],
-    );
+    const pages = MENU.flatMap((i) => i.children ?? [i]);
     expect(items.map((i) => i.href).sort()).toEqual(
       pages.map((i) => i.href).sort(),
     );
     for (const item of items) expect(item.icon, item.href).toBeTruthy();
     expect(items.filter((i) => i.dock)).toHaveLength(4);
+    expect(items.slice(0, 2).map(({ href }) => href)).toEqual(["/", "/social"]);
+    expect(items.some(({ href }) => href === "/social/builds")).toBe(false);
   });
 
   it("keeps the panel usable with every flag off", () => {
     const { groups, cabinet } = railMenu({});
-    expect(groups.map((g) => g.label)).toEqual(["Как играть"]);
-    expect(cabinet.items.map((i) => i.href)).toEqual(["/dashboard"]);
+    expect(groups.map((g) => g.label)).toEqual([
+      "Главная",
+      "Как играть",
+      "Правила",
+      "Начать играть",
+    ]);
+    expect(cabinet.items.map((i) => i.href)).toEqual([
+      "/dashboard",
+      "/dashboard?tab=settings",
+    ]);
     expect(cabinet.items[0].icon).toBeTruthy();
   });
 });

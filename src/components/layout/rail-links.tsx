@@ -24,7 +24,7 @@ function Icon({ name }: { name?: string }) {
 
 function Unread({ count }: { count: number }) {
   return (
-    <span className="bg-danger text-on-danger min-w-5 rounded-full px-1 text-center text-[11px] leading-5 font-semibold">
+    <span className="bg-danger text-on-danger inline-flex min-w-5 justify-center rounded-full px-1 text-[11px] leading-5 font-semibold whitespace-nowrap">
       {count > 99 ? "99+" : count}
       <span className="sr-only"> непрочитанных уведомлений</span>
     </span>
@@ -64,46 +64,74 @@ function useCurrent(groups: RailGroup[]) {
 
 const isInbox = (item: MenuItem) => item.href === "/dashboard/notifications";
 
+function filterGroups(groups: RailGroup[], search: string) {
+  const query = search.trim().toLocaleLowerCase("ru");
+  if (!query) return groups;
+  return groups.flatMap((group) => {
+    const items = group.items.filter(({ label }) =>
+      label.toLocaleLowerCase("ru").includes(query),
+    );
+    return items.length ? [{ ...group, items }] : [];
+  });
+}
+
 /** The panel on the left. The pages of the cabinet are unfolded while the visitor is in it. */
 function Panel({ groups, cabinet, bell }: Props) {
   const inCabinet = usePathname().startsWith("/dashboard");
+  const [search, setSearch] = useState("");
   const unread = useUnread(bell);
-  const shown = cabinet && inCabinet ? [...groups, cabinet] : groups;
+  const shown =
+    cabinet && (inCabinet || search.trim()) ? [...groups, cabinet] : groups;
+  const results = filterGroups(shown, search);
   const current = useCurrent(shown);
   const waiting =
-    cabinet && !inCabinet && unread > 0
+    cabinet && !inCabinet && !search.trim() && unread > 0
       ? cabinet.items.filter(isInbox)
       : undefined;
   return (
     <>
-      {[...shown, ...(waiting ? [{ label: "Новое", items: waiting }] : [])].map(
-        (group) => (
-          <ul
-            key={group.label}
-            aria-label={group.label}
-            className="border-line not-first:mt-2 not-first:border-t not-first:pt-2"
-          >
-            {group.items.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  aria-current={item === current ? "page" : undefined}
-                  ref={item === current ? inSight : undefined}
-                  className="hover:bg-well aria-[current=page]:bg-brand-50 wide:min-h-10 wide:flex-row wide:justify-start wide:gap-3 wide:px-3 wide:text-base relative flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-xl text-[10.5px] font-semibold [@media(max-height:820px)]:min-h-11.5"
-                >
-                  <Icon name={item.icon} />
-                  {item.label}
-                  {isInbox(item) && unread > 0 && (
-                    <span className="wide:static wide:ml-auto absolute top-0.5 right-2">
-                      <Unread count={unread} />
-                    </span>
-                  )}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ),
+      <input
+        type="search"
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+        aria-label="Поиск разделов"
+        placeholder="Поиск разделов"
+        className="bg-surface border-line rounded-btn wide:block mb-2 hidden min-h-10 w-full border px-3 text-sm"
+      />
+      {!results.length && (
+        <p className="text-ink-muted px-3 py-2 text-sm" role="status">
+          Разделы не найдены
+        </p>
       )}
+      {[
+        ...results,
+        ...(waiting?.length ? [{ label: "Новое", items: waiting }] : []),
+      ].map((group) => (
+        <ul
+          key={group.label}
+          aria-label={group.label}
+          className="border-line not-first:mt-2 not-first:border-t not-first:pt-2"
+        >
+          {group.items.map((item) => (
+            <li key={item.href}>
+              <Link
+                href={item.href}
+                aria-current={item === current ? "page" : undefined}
+                ref={item === current && !search ? inSight : undefined}
+                className="hover:bg-well aria-[current=page]:bg-brand-50 wide:min-h-10 wide:flex-row wide:justify-start wide:gap-3 wide:px-3 wide:text-base relative flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-xl text-[10.5px] font-semibold [@media(max-height:820px)]:min-h-11.5"
+              >
+                <Icon name={item.icon} />
+                {item.label}
+                {isInbox(item) && unread > 0 && (
+                  <span className="wide:static wide:ml-auto absolute top-0.5 right-2">
+                    <Unread count={unread} />
+                  </span>
+                )}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ))}
     </>
   );
 }
@@ -121,8 +149,6 @@ export function RailLinks(props: Props) {
   );
 }
 
-const HOME: MenuItem = { label: "Главная", href: "/", icon: "tent" };
-
 const DOCK =
   "text-ink-muted aria-[current=page]:text-ink aria-[current=page]:border-brand-600 relative flex min-h-15 w-full flex-col items-center justify-center gap-1 border-t-[3px] border-transparent text-[11px] font-semibold";
 
@@ -134,9 +160,11 @@ function Dock({
   account,
 }: Props & { account: ReactNode }) {
   const sheet = useRef<HTMLDialogElement>(null);
+  const [search, setSearch] = useState("");
   const unread = useUnread(bell);
   const all = cabinet ? [...groups, cabinet] : groups;
   const current = useCurrent(all);
+  const results = filterGroups(all, search);
   const items = groups.flatMap((group) => group.items);
   const dock = items.filter((item) => item.dock);
   return (
@@ -177,6 +205,7 @@ function Dock({
       <dialog
         ref={sheet}
         aria-label="Все разделы"
+        onClose={() => setSearch("")}
         // a tap beside the sheet or on any link closes it
         onClick={(e) => {
           const at = e.target as Element;
@@ -196,17 +225,26 @@ function Dock({
               Закрыть
             </button>
           </div>
-          {all.map((group, n) => (
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            aria-label="Поиск разделов"
+            placeholder="Поиск разделов"
+            className="bg-surface border-line rounded-btn mt-2 min-h-10 w-full border px-3 text-sm"
+          />
+          {!results.length && (
+            <p className="text-ink-muted py-3 text-sm" role="status">
+              Разделы не найдены
+            </p>
+          )}
+          {results.map((group) => (
             <ul
               key={group.label}
               aria-label={group.label}
               className="border-line mt-2 grid grid-cols-3 gap-1 border-t pt-2"
             >
-              {/* the map has no logo above it on a phone */}
-              {(n === groups.length - 1
-                ? [...group.items, HOME]
-                : group.items
-              ).map((item) => (
+              {group.items.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}

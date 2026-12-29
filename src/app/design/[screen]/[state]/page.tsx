@@ -27,9 +27,6 @@ import {
 
 export const metadata: Metadata = { title: "Макет состояния" };
 
-const inDays = (d: number, hours = 0) =>
-  new Date(Date.now() + d * 86_400_000 + hours * 3_600_000).toISOString();
-
 /* ---------- onboarding ---------- */
 const baseOnboarding: OnboardingProps = {
   profile: { name: "Алексей", username: "alex_builder" },
@@ -96,20 +93,13 @@ const onboarding: Record<string, OnboardingProps> = {
 };
 
 /* ---------- dashboard ---------- */
-const server = {
-  status: "online" as const,
-  players: 8,
-  maxPlayers: 40,
-  version: "Paper 26.3",
-  address: "play.mineort.example",
-};
-
 function dash(
   over: Partial<DashboardProps> & { stage: OnboardingStage },
 ): DashboardProps {
   return {
     nick: "Steve_01",
     telegramUsername: "alex_builder",
+    telegramLinked: true,
     minecraftConfirmed: false,
     statuses: [
       { title: "Заявка", line: applicationLine(undefined) },
@@ -117,25 +107,19 @@ function dash(
       { title: "Доступ на сервере", line: whitelistLine(null) },
       { title: "Личность в игре", line: identityLine(false) },
     ],
-    server,
-    canConnect: false,
-    stats: {},
-    event: null,
+    stats: [],
+    projectsEnabled: true,
     projects: [],
-    vote: null,
-    feed: [],
     bot: "off",
-    canInvite: false,
     supportContact: "@mineort_admin",
-    settings: { rulesAccepted: true },
+    rulesAccepted: true,
     ...over,
   };
 }
 
 const activeData: Partial<DashboardProps> = {
   minecraftConfirmed: true,
-  canConnect: true,
-  canInvite: true,
+  canCreateProject: true,
   bot: "on",
   statuses: [
     { title: "Заявка", line: applicationLine("approved") },
@@ -146,20 +130,15 @@ const activeData: Partial<DashboardProps> = {
     },
     { title: "Личность в игре", line: identityLine(true) },
   ],
-  stats: {
-    playTime: "42 ч 15 мин",
-    lastLogin: "вчера, 21:40",
-    projects: "2 проекта",
-    events: "5 событий",
-    achievements: "7 из 24",
-  },
-  event: {
-    title: "Большая стройка: ночной рынок",
-    startsAt: inDays(2, 3),
-    place: "Спавн, площадь Ветров",
-    participants: 14,
-    joined: false,
-    coverSrc: "/art/house.webp",
+  stats: [
+    { label: "Время в игре", value: "42 ч 15 мин" },
+    { label: "Достижения", value: "7" },
+    { label: "Последняя активность", value: "Вчера, 21:40" },
+  ],
+  nextEvent: {
+    label: "Большая стройка: ночной рынок",
+    when: "Суббота, 19:00",
+    href: "/social/calendar",
   },
   projects: [
     {
@@ -181,37 +160,10 @@ const activeData: Partial<DashboardProps> = {
       coverSrc: "/art/cherry.webp",
     },
   ],
-  vote: {
-    question: "Какой общественный проект построим следующим?",
-    endsAt: inDays(1, 6),
-    voted: false,
-    participants: 23,
-  },
-  feed: [
-    {
-      kind: "Постройка",
-      title: "Открыта общественная библиотека",
-      when: "сегодня",
-      href: "/dashboard",
-    },
-    {
-      kind: "Анонс",
-      title: "В субботу большая стройка",
-      when: "вчера",
-      href: "/dashboard",
-    },
-    {
-      kind: "Голосование",
-      title: "Выбрали название для столицы: Эверглейд",
-      when: "3 дня назад",
-      href: "/dashboard",
-    },
-    {
-      kind: "Проект завершён",
-      title: "Мост через ущелье готов",
-      when: "неделю назад",
-      href: "/dashboard",
-    },
+  personalLinks: [
+    { label: "Мой профиль: кто что видит", href: "/dashboard/privacy" },
+    { label: "Уведомления", href: "/dashboard/notifications" },
+    { label: "Сообщения", href: "/dashboard/messages" },
   ],
 };
 
@@ -219,7 +171,7 @@ const dashboard: Record<string, DashboardProps> = {
   new: dash({
     stage: "needs_nick",
     nick: null,
-    settings: { rulesAccepted: false },
+    rulesAccepted: false,
   }),
   pending: dash({
     stage: "application_pending",
@@ -244,7 +196,6 @@ const dashboard: Record<string, DashboardProps> = {
   }),
   ready: dash({
     stage: "ready_to_install",
-    canConnect: true,
     statuses: [
       { title: "Заявка", line: applicationLine("approved") },
       { title: "Допуск", line: membershipLine("approved") },
@@ -257,7 +208,6 @@ const dashboard: Record<string, DashboardProps> = {
   }),
   code: dash({
     stage: "first_login_pending",
-    canConnect: true,
     statuses: [
       { title: "Заявка", line: applicationLine("approved") },
       { title: "Допуск", line: membershipLine("approved") },
@@ -272,13 +222,6 @@ const dashboard: Record<string, DashboardProps> = {
   offline: dash({
     stage: "active",
     ...activeData,
-    server: {
-      status: "offline",
-      players: null,
-      maxPlayers: null,
-      version: "Paper 26.3",
-      address: "play.mineort.example",
-    },
   }),
 };
 
@@ -378,6 +321,7 @@ const loginStates: Record<
 
 export default async function DesignState({
   params,
+  searchParams,
 }: PageProps<"/design/[screen]/[state]">) {
   if (!previewAllowed()) notFound();
   const { screen, state } = await params;
@@ -396,7 +340,14 @@ export default async function DesignState({
   } else if (screen === "onboarding" && onboarding[state]) {
     body = <OnboardingView {...onboarding[state]} />;
   } else if (screen === "dashboard" && dashboard[state]) {
-    body = <DashboardView {...dashboard[state]} />;
+    const { tab } = await searchParams;
+    body = (
+      <DashboardView
+        {...dashboard[state]}
+        baseHref={`/design/dashboard/${state}`}
+        tab={tab === "settings" || tab === "projects" ? tab : "overview"}
+      />
+    );
   } else if (screen === "platform" && platformScreens[state]) {
     body = (
       <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8">

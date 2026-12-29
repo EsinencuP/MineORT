@@ -283,6 +283,24 @@
     border-color: var(--gold) var(--gold-light) var(--gold-light) var(--gold);
   }
 
+  .atlas select,
+  .atlas select option {
+    color-scheme: var(--atlas-color-scheme);
+    background-color: var(--cream);
+    color: var(--ink);
+  }
+  .atlas select {
+    line-height: 1.25;
+  }
+  .atlas select optgroup {
+    background-color: color-mix(in srgb, var(--cream) 90%, var(--ink));
+    color: var(--ink);
+  }
+  .atlas select:focus-visible {
+    outline: var(--g) solid var(--ink);
+    outline-offset: var(--g);
+  }
+
   /* Paper.separator: a faint rule with a small ink diamond in the middle */
   .atlas-sep {
     position: relative;
