@@ -105,7 +105,7 @@ export function MobileNav({ items }: { items: MenuItem[] }) {
                 )}
               </li>
             ))}
-            <li className="flex items-center gap-3 pt-3 min-[380px]:hidden">
+            <li className="flex items-center gap-3 pt-3 min-[440px]:hidden">
               <ThemeToggle />
               <span className="text-ink-muted text-sm">Тема оформления</span>
             </li>

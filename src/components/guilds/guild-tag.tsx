@@ -1,4 +1,4 @@
-/** Readable label color for a guild color (WCAG-style relative luminance). */
+/** The label is dark or white, whichever reads better on the colour of the guild (WCAG). */
 function textOn(hex: string) {
   const n = Number.parseInt(hex.slice(1), 16);
   const lin = (c: number) => {
@@ -9,7 +9,7 @@ function textOn(hex: string) {
     0.2126 * lin((n >> 16) & 255) +
     0.7152 * lin((n >> 8) & 255) +
     0.0722 * lin(n & 255);
-  return l > 0.4 ? "#10161b" : "#ffffff";
+  return l > 0.19 ? "#10161b" : "#ffffff";
 }
 
 /** The guild tag as a colored pixel-style chip; the color is the guild's own. */

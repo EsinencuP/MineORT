@@ -130,6 +130,17 @@ describe("marker input", () => {
     });
   });
 
+  it("takes an article of the encyclopedia only from the world of the marker", () => {
+    const wiki = (code: unknown, dim = "overworld") =>
+      parseMarkerInput({ ...ok, dim, wiki: code });
+    expect(wiki("village")?.wiki).toBe("village");
+    expect(wiki(null)?.wiki).toBeNull();
+    expect(parseMarkerInput(ok)).not.toHaveProperty("wiki");
+    expect(wiki("fortress")).toBeNull();
+    expect(wiki("fortress", "nether")?.wiki).toBe("fortress");
+    expect(wiki("atlantis")).toBeNull();
+  });
+
   it("refuses an unknown icon, a bad colour, a long name, fractional or far coordinates", () => {
     expect(parseMarkerInput({ ...ok, icon: "../../etc" })).toBeNull();
     expect(parseMarkerInput({ ...ok, color: "red" })).toBeNull();

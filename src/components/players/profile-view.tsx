@@ -46,7 +46,7 @@ function Block({
         {link && (
           <Link
             href={link.href}
-            className="text-brand-700 text-sm font-semibold underline underline-offset-4"
+            className="text-brand-700 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
           >
             {link.label}
           </Link>

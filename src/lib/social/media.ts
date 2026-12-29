@@ -306,7 +306,11 @@ export async function readMedia(
   id: string,
   getViewer: () => Promise<Viewer>,
   thumbnail = false,
-): Promise<Blob | null> {
+): Promise<{
+  file: Blob;
+  /** Anybody may see it, a guest too: nothing about the reader was asked. */
+  open: boolean;
+} | null> {
   const { data: m, error } = await db()
     .from("media")
     .select(
@@ -334,7 +338,8 @@ export async function readMedia(
     )
       return null;
   }
-  return downloadMediaFile(m.storage_key, thumbnail);
+  const file = await downloadMediaFile(m.storage_key, thumbnail);
+  return file && { file, open: !viewer };
 }
 
 /** Downloads a normalized file after the caller has authorized its enclosing object. */

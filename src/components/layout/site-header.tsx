@@ -23,7 +23,7 @@ export function BrandMark() {
         height={44}
         className="size-9 sm:size-11"
       />
-      <span className="font-display text-ink text-lg leading-none whitespace-nowrap sm:text-2xl">
+      <span className="font-display text-ink text-lg leading-none whitespace-nowrap max-[379px]:hidden sm:text-2xl">
         MineOrt<span className="text-accent"> V</span>
       </span>
     </Link>
@@ -43,7 +43,7 @@ export async function SiteHeader() {
         <DesktopNav items={items} />
 
         <div className="flex items-center gap-2">
-          <div className="hidden min-[380px]:block">
+          <div className="hidden min-[440px]:block">
             <ThemeToggle />
           </div>
           <div className="hidden xl:block">

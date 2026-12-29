@@ -132,13 +132,13 @@ export function LoginView({
           <p className="text-ink-muted mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs">
             <Link
               href="/rules"
-              className="hover:text-ink underline underline-offset-4"
+              className="hover:text-ink inline-flex min-h-11 items-center underline underline-offset-4"
             >
               Правила сервера
             </Link>
             <Link
               href="/privacy"
-              className="hover:text-ink underline underline-offset-4"
+              className="hover:text-ink inline-flex min-h-11 items-center underline underline-offset-4"
             >
               Политика конфиденциальности
             </Link>

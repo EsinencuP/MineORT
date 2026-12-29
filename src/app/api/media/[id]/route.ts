@@ -21,11 +21,14 @@ export async function GET(
     req.nextUrl.searchParams.get("size") === "thumb",
   );
   if (!found) return new NextResponse(null, { status: 404 });
-  return new NextResponse(found.stream(), {
+  const { file, open } = found;
+  return new NextResponse(file.stream(), {
     headers: {
-      "Content-Type": found.type || "image/webp",
-      "Content-Length": String(found.size),
-      "Cache-Control": "private, no-store",
+      "Content-Type": file.type || "image/webp",
+      "Content-Length": String(file.size),
+      // Open pictures stay in the browser and at the CDN for five minutes, so a hidden one is gone
+      // soon; everything else is asked for every time.
+      "Cache-Control": open ? "public, max-age=300" : "private, no-store",
       "X-Content-Type-Options": "nosniff",
     },
   });

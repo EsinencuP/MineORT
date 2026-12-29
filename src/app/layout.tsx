@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import localFont from "next/font/local";
+import { headers } from "next/headers";
 import { Suspense } from "react";
 import { NavProgress } from "@/components/layout/nav-progress";
 import { PlatformRail } from "@/components/layout/platform-rail";
@@ -107,8 +108,9 @@ function Decor() {
   );
 }
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
   const miniApp = isEnabled("ff_telegram_miniapp");
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html
       lang="ru"
@@ -118,6 +120,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script
+          nonce={nonce}
+          // the browser hides the nonce from the page, so React would see a difference
+          suppressHydrationWarning
           dangerouslySetInnerHTML={{
             __html: THEME_INIT_SCRIPT + (miniApp ? MINIAPP_INIT_SCRIPT : ""),
           }}

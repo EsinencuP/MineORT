@@ -118,7 +118,7 @@ export default async function GalleryPage({
         )}
         <Link
           href="/social"
-          className="text-brand-700 ml-auto text-sm font-semibold underline underline-offset-4"
+          className="text-brand-700 ml-auto inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
         >
           ← К ленте
         </Link>

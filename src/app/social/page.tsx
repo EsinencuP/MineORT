@@ -126,7 +126,7 @@ export default async function SocialPage({
         ))}
         <Link
           href="/social/gallery"
-          className="text-brand-700 ml-auto text-sm font-semibold underline underline-offset-4"
+          className="text-brand-700 ml-auto inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
         >
           Галерея
         </Link>

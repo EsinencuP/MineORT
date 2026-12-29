@@ -141,3 +141,21 @@ test("menu hides unavailable items and has no dead links", async ({
     );
   }
 });
+
+test("only the scripts of the site run on its pages", async ({ page }) => {
+  const refused: string[] = [];
+  page.on("console", (m) => {
+    if (/Content Security Policy/i.test(m.text())) refused.push(m.text());
+  });
+  await page.goto("/rules");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  expect(refused).toEqual([]);
+  // what a text with a hole in its cleaning could bring into the page
+  await page.evaluate(() => {
+    const box = document.createElement("div");
+    box.innerHTML = `<img src="/none" onerror="document.title='hacked'">`;
+    document.body.append(box);
+  });
+  await expect.poll(() => refused.length).toBeGreaterThan(0);
+  await expect(page).not.toHaveTitle("hacked");
+});

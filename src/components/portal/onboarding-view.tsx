@@ -260,7 +260,7 @@ export function OnboardingView(p: OnboardingProps) {
           </StatusBadge>
           {!p.nickLocked && !pending && (
             <details className="w-full">
-              <summary className="text-brand-700 cursor-pointer text-sm font-semibold underline underline-offset-4">
+              <summary className="text-brand-700 flex min-h-11 cursor-pointer items-center text-sm font-semibold underline underline-offset-4">
                 Изменить ник
               </summary>
               <form
