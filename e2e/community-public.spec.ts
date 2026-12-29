@@ -45,14 +45,17 @@ test("one menu leads from every page to every other, also from the map", async (
   const phone = info.project.name !== "desktop";
   const menu = page.getByRole("navigation", { name: "Главное меню" });
   /** A phone lists every page in the sheet; on a computer a block opens first and shows its pages. */
-  const open = async (block: string, name: string) => {
+  const open = async (block: string, name: string, first = false) => {
     if (phone) await menu.getByRole("button", { name: "Ещё" }).click();
     const list = phone
       ? page.getByRole("dialog", { name: "Все разделы" })
       : menu;
     const link = list.getByRole("link", { name, exact: true });
-    if (!phone && !(await link.isVisible()))
+    if (!phone && !(await link.isVisible())) {
       await menu.getByRole("link", { name: block, exact: true }).click();
+      // the block itself leads to its first page, and a block of one page shows no list
+      if (first) return;
+    }
     await link.click();
   };
   await page.goto("/social/gallery");
@@ -64,7 +67,7 @@ test("one menu leads from every page to every other, also from the map", async (
   await open("Общение", "Хроника");
   await expect(page).toHaveURL(/\/social\/chronicle$/, { timeout: 30_000 });
 
-  await open("Карта", "Карта мира");
+  await open("Карта", "Карта мира", true);
   await expect(page).toHaveURL(/\/map$/, { timeout: 30_000 });
   await expect(
     page.getByRole("button", { name: /Список меток/ }),
