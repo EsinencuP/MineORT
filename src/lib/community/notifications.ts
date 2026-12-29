@@ -161,7 +161,10 @@ export async function notificationTarget(
     if (!sms) return null;
     return {
       title: `От ${sms.sender}`,
-      href: `/dashboard/messages#sms-${sms.id}`,
+      // the conversation itself; a name that is not a nickname has only the list
+      href: /^\w{3,16}$/.test(sms.sender)
+        ? `/dashboard/messages?with=${sms.sender}#sms-${sms.id}`
+        : "/dashboard/messages",
       deadline: null,
       scope: `dialog:${sms.sender_id}`,
     };

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { MuteControl } from "@/components/social/thread-controls";
 import { Thread } from "@/components/social/thread";
-import { Page, PageTitle } from "@/components/ui/page";
+import { Page, PageHead } from "@/components/ui/page";
 import {
   discussionsEnabled,
   threadType,
@@ -80,26 +80,25 @@ export default async function DiscussionPage({
   return (
     <Page
       narrow
-      crumbs={[
-        { label: about.label, href: about.href(id) },
-        { label: about.title },
-      ]}
+      up={{ label: about.label, href: about.href(id) }}
       feedback={feedback}
       okTexts={{
         reported: "Жалоба отправлена.",
         comment_deleted: "Комментарий удалён.",
       }}
     >
-      <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <PageTitle>{about.title}</PageTitle>
-        {muted && (
-          <MuteControl
-            scope={scope}
-            muted={muted.has(scope)}
-            back={`/social/discussion/${type}/${id}`}
-          />
-        )}
-      </header>
+      <PageHead
+        title={about.title}
+        action={
+          muted && (
+            <MuteControl
+              scope={scope}
+              muted={muted.has(scope)}
+              back={`/social/discussion/${type}/${id}`}
+            />
+          )
+        }
+      />
       <Thread
         viewer={viewer}
         type={type}

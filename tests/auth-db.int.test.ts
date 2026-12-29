@@ -129,6 +129,22 @@ describe.skipIf(!enabled)("auth storage (staging)", () => {
     expect(admin.expires.getTime() - Date.now()).toBeLessThanOrEqual(
       12 * 3600 * 1000,
     );
+    expect(await resolveSession(admin.token)).toMatchObject({
+      isAdminSession: true,
+    });
+    // twelve hours later the person is still signed in, without the rights
+    await db()
+      .from("user_sessions")
+      .update({
+        expires_at: new Date(Date.now() - 60_000).toISOString(),
+        step_up_until: new Date(Date.now() + 60_000).toISOString(),
+      })
+      .eq("token_hash", sha256Hex(admin.token));
+    expect(await resolveSession(admin.token)).toMatchObject({
+      userId,
+      isAdminSession: false,
+      stepUpUntil: null,
+    });
     await db()
       .from("users")
       .update({ account_status: "banned" })

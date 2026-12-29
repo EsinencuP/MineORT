@@ -19,31 +19,11 @@ import {
 const rows = Object.entries(PRIVACY_ROWS) as [PrivacyRow, string][];
 const levels = Object.entries(LEVELS) as [Level, string][];
 const MAP_LABEL = "Я на живой карте";
-const radio =
-  "m-2.5 size-5.5 cursor-pointer accent-[color:var(--brand-600)] align-middle";
-const cell = "border-line h-14 border-b text-center";
-const field =
-  "bg-paper text-ink border-line w-full rounded-xl border px-3 py-2 text-base";
+const target =
+  "hover:bg-well flex min-h-12 cursor-pointer items-center justify-center";
+const field = "field w-full font-normal";
 
-function Preview({ title, items }: { title: string; items: string[] }) {
-  return (
-    <Card className="sm:p-5" aria-live="polite">
-      <h2 className="text-lg">{title}</h2>
-      <ul className="mt-2">
-        {["Ник, постройки и публикации", ...items].map((item) => (
-          <li key={item} className="py-1">
-            <span aria-hidden="true" className="text-brand-700 font-bold">
-              ✓{" "}
-            </span>
-            {item}
-          </li>
-        ))}
-      </ul>
-    </Card>
-  );
-}
-
-/** "Кто что видит" (approved screen A): a table of levels and what a guest and a member will get. */
+/** "Кто что видит": a table of levels, and beside it what a player says about themselves. */
 export function PrivacyForm({
   value,
   titles,
@@ -56,110 +36,107 @@ export function PrivacyForm({
 }) {
   const [seen, setSeen] = useState(value.levels);
   const [map, setMap] = useState(value.map);
-  const visible = (allowed: Level[]) =>
-    rows.filter(([row]) => allowed.includes(seen[row])).map(([, name]) => name);
+
+  const pick = (
+    key: string,
+    who: string,
+    input: React.ComponentProps<"input">,
+  ) => (
+    <td key={key} className="p-0">
+      <label className={target}>
+        <input type="radio" aria-label={who} {...input} />
+      </label>
+    </td>
+  );
 
   return (
     <form
       action={savePrivacyAction}
-      className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_316px]"
+      className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-6"
     >
       <input type="hidden" name="return_to" value="/dashboard/privacy" />
-      <div className="flex min-w-0 flex-col gap-4">
-        <Card className="sm:p-5">
-          <table className="w-full border-collapse">
-            <caption className="sr-only">
-              Для каждой строки выберите, кто её видит
-            </caption>
-            <thead>
-              <tr className="text-ink-muted text-sm max-sm:text-xs">
-                <th scope="col">
-                  <span className="sr-only">Что</span>
-                </th>
-                {levels.map(([level, name]) => (
-                  <th key={level} scope="col" className="h-10 font-medium">
-                    {name}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(([row, name]) => (
-                <tr key={row}>
-                  <th
-                    scope="row"
-                    className="border-line border-b pr-2 text-left font-medium"
-                  >
-                    {name}
-                  </th>
-                  {levels.map(([level, who]) => (
-                    <td key={level} className={cell}>
-                      <input
-                        type="radio"
-                        name={`level_${row}`}
-                        value={level}
-                        checked={seen[row] === level}
-                        onChange={() => setSeen({ ...seen, [row]: level })}
-                        aria-label={`${name}: ${who}`}
-                        className={radio}
-                      />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-              <tr>
+      <Card aria-label="Кто что видит" className="py-2 sm:py-2">
+        <table className="w-full border-collapse">
+          <caption className="sr-only">
+            Для каждой строки выберите, кто её видит
+          </caption>
+          <thead>
+            <tr className="text-ink-muted text-sm">
+              <th scope="col" className="text-left font-medium">
+                <span className="sr-only">Что показывать</span>
+              </th>
+              {levels.map(([level, name]) => (
                 <th
-                  scope="row"
-                  className="border-line border-b pr-2 text-left font-medium"
+                  key={level}
+                  scope="col"
+                  className="h-10 w-24 font-medium max-sm:w-18"
                 >
-                  {MAP_LABEL}
+                  {name}
                 </th>
-                <td className={`${cell} text-ink-muted`}>
-                  <span title="Гости живую карту не видят">—</span>
-                  <span className="sr-only">Гости живую карту не видят</span>
-                </td>
-                {(["all", "me"] as const).map((level) => (
-                  <td key={level} className={cell}>
-                    <input
-                      type="radio"
-                      name="map_visibility"
-                      value={
-                        level === "all" && map === "guild" ? "guild" : level
-                      }
-                      checked={level === "me" ? map === "me" : map !== "me"}
-                      onChange={() => setMap(level)}
-                      aria-label={`${MAP_LABEL}: ${LEVELS[level === "all" ? "members" : "me"]}`}
-                      className={radio}
-                    />
-                  </td>
-                ))}
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([row, name]) => (
+              <tr key={row} className="border-line border-t">
+                <th scope="row" className="pr-2 text-left font-medium">
+                  {name}
+                </th>
+                {levels.map(([level, who]) =>
+                  pick(level, `${name}: ${who}`, {
+                    name: `level_${row}`,
+                    value: level,
+                    checked: seen[row] === level,
+                    onChange: () => setSeen({ ...seen, [row]: level }),
+                  }),
+                )}
               </tr>
-            </tbody>
-          </table>
-          {(inGuild || map === "guild") && (
-            <label className="mt-2 flex min-h-11 items-center gap-3">
-              <input
-                type="checkbox"
-                checked={map === "guild"}
-                disabled={map === "me"}
-                onChange={(e) => setMap(e.target.checked ? "guild" : "all")}
-                className="size-5.5 shrink-0 accent-[color:var(--brand-600)]"
-              />
-              На живой карте меня видит только моя гильдия
-            </label>
-          )}
-          <p className="text-ink-muted mt-3 text-sm">
-            Администраторы и модераторы видят эти данные всегда: они нужны для
-            разбора жалоб.
-          </p>
-        </Card>
-
-        <Card className="flex flex-col gap-4 sm:p-5">
+            ))}
+            <tr className="border-line border-t">
+              <th scope="row" className="pr-2 text-left font-medium">
+                {MAP_LABEL}
+              </th>
+              <td>
+                <span className="sr-only">Гости живую карту не видят</span>
+              </td>
+              {(["all", "me"] as const).map((level) =>
+                pick(
+                  level,
+                  `${MAP_LABEL}: ${LEVELS[level === "all" ? "members" : "me"]}`,
+                  {
+                    name: "map_visibility",
+                    value: level === "all" && map === "guild" ? "guild" : level,
+                    checked: level === "me" ? map === "me" : map !== "me",
+                    onChange: () => setMap(level),
+                  },
+                ),
+              )}
+            </tr>
+          </tbody>
+        </table>
+        {(inGuild || map === "guild") && (
+          <label className="border-line flex min-h-12 items-center gap-2.5 border-t">
+            <input
+              type="checkbox"
+              checked={map === "guild"}
+              disabled={map === "me"}
+              onChange={(e) => setMap(e.target.checked ? "guild" : "all")}
+            />
+            На живой карте меня видит только моя гильдия
+          </label>
+        )}
+        <p className="text-ink-muted border-line border-t py-3 text-sm">
+          Координаты домов и личных точек сайт сам не показывает. Модераторы
+          видят эти данные всегда: они нужны для разбора жалоб.
+        </p>
+      </Card>
+      <div className="flex flex-col gap-4">
+        <Card aria-label="Обо мне" className="flex flex-col gap-4">
           <label className="flex flex-col gap-1.5 font-medium">
-            О себе, до 300 символов
+            О себе
             <textarea
               name="bio"
-              rows={3}
+              rows={4}
               maxLength={300}
               defaultValue={value.bio}
               className={field}
@@ -180,23 +157,11 @@ export function PrivacyForm({
               ))}
             </select>
             <span className="text-ink-muted text-sm font-normal">
-              Титул даёт каждое полученное достижение.
+              Титулы дают достижения.
             </span>
           </label>
-          <PendingButton className="self-start" pendingText="Сохраняем…">
-            Сохранить
-          </PendingButton>
         </Card>
-      </div>
-      <div className="flex flex-col gap-4">
-        <Preview title="Гость увидит" items={visible(["all"])} />
-        <Preview
-          title="Участник увидит"
-          items={[
-            ...visible(["all", "members"]),
-            ...(map === "all" ? ["Вас на живой карте"] : []),
-          ]}
-        />
+        <PendingButton pendingText="Сохраняем…">Сохранить</PendingButton>
       </div>
     </form>
   );

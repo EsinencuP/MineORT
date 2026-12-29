@@ -1,7 +1,8 @@
+import { ButtonLink } from "@/components/ui/button";
 import { BuildView, type BuildViewProps } from "@/components/builds/build-view";
 import { WorkGrid } from "@/components/players/profile-view";
-import { PageTitle } from "@/components/ui/page";
-import { CommentList } from "@/components/social/thread";
+import { PageHead, PageTitle } from "@/components/ui/page";
+import { ThreadView } from "@/components/social/thread";
 import { ProfileView } from "@/components/players/profile-view";
 import { PrivacyForm } from "@/components/players/privacy-form";
 import {
@@ -14,13 +15,14 @@ import { EventView, type EventViewProps } from "@/components/events/event-view";
 import type { ProjectDetail } from "@/lib/projects/store";
 import { eventState } from "@/lib/social/event-rules";
 import type { EventView as Event } from "@/lib/social/events";
-import { dayIn } from "@/lib/site/calendar";
+import { dayIn, monthTitle } from "@/lib/site/calendar";
 import { COMMUNITY_TZ } from "@/lib/site/dates";
 import type { StageStatus } from "@/lib/projects/work";
 import { DEFAULT_PRIVACY } from "@/lib/community/privacy";
 import type { Profile } from "@/lib/community/profile";
 import {
   InboxView,
+  ReadAll,
   type InboxItem,
 } from "@/components/notifications/inbox-view";
 import { NotificationSettingsForm } from "@/components/notifications/settings-form";
@@ -39,8 +41,9 @@ import {
 import { AboutPostsView } from "@/components/social/about-posts";
 import { Composer } from "@/components/social/composer";
 import { FeedFrame, FeedList } from "@/components/social/feed-frame";
+import { TabLinks } from "@/components/ui/tab-links";
 import { FeedComposerPanel } from "@/components/social/feed-composer-panel";
-import { NowColumn } from "@/components/social/now-column";
+import { NowColumn, TagList } from "@/components/social/now-column";
 import { PostCard } from "@/components/social/post-card";
 import { WikiArticle, WikiIndex } from "@/components/wiki/wiki-view";
 import { WIKI, wikiEntry } from "@/lib/wiki/catalogue";
@@ -176,8 +179,8 @@ const build = (): BuildViewProps => ({
   back: "/social/builds",
   comments: (
     <section>
-      <h2 className="text-lg">Комментарии, 2</h2>
-      <CommentList
+      <h2>Комментарии, 2</h2>
+      <ThreadView
         comments={[
           comment(2, "Noor_K", "Крыша лучше, чем у моего маяка."),
           comment(1, "demo", "Привезу пшеницу для склада в субботу."),
@@ -210,12 +213,7 @@ const post: FeedPost = {
   likes: 7,
   liked: true,
   mine: true,
-  reactions: Object.fromEntries(
-    ["like", "fire", "build", "wow"].map((k, i) => [
-      k,
-      { count: i, mine: false },
-    ]),
-  ) as FeedPost["reactions"],
+  comments: 3,
   linked: null,
   followingAuthor: false,
   bookmarked: false,
@@ -437,34 +435,49 @@ export const events = () => [
   event(6, "Разбор прилавков", 3, 20, { category: "build", joined: true }),
   event(7, "Салют", 3, 21, { category: "other" }),
 ];
-const calendar = (view: "month" | "week") => (
-  <div
-    className={
-      view === "month"
-        ? "grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_300px]"
-        : ""
-    }
-  >
-    <Card className="min-w-0 p-3 sm:p-4">
-      <EventCalendar
-        view={view}
-        day={dayIn(COMMUNITY_TZ, at(3, 12))}
-        events={events().map((e) => ({ ...e, state: eventState(e).text }))}
-        canCreate
-      />
-    </Card>
-    {view === "month" && (
-      <ul className="grid gap-3">
-        {events()
-          .slice(0, 4)
-          .map((e) => (
-            <li key={e.id}>
-              <EventTile event={e} />
-            </li>
-          ))}
-      </ul>
-    )}
-  </div>
+const calendar = () => (
+  <>
+    <PageHead
+      title="События"
+      action={
+        <ButtonLink href="/social/calendar/new">Новое событие</ButtonLink>
+      }
+    />
+    <TabLinks
+      label="Какие события"
+      className="mb-5"
+      items={["Месяц", "Все предстоящие", "Прошедшие"].map((label, n) => ({
+        label,
+        href: `/design/platform/events?n=${n}`,
+        current: n === 0,
+      }))}
+    />
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
+      <Card className="min-w-0 p-3 max-lg:order-2 sm:p-4">
+        <h2 className="mb-2 flex min-h-11 items-center justify-center">
+          {monthTitle(dayIn(COMMUNITY_TZ, at(3, 12)))}
+        </h2>
+        <EventCalendar
+          day={dayIn(COMMUNITY_TZ, at(3, 12))}
+          events={events().map((e) => ({ ...e, state: eventState(e).text }))}
+          canCreate
+        />
+      </Card>
+      <section className="min-w-0">
+        <h2 className="mb-3">Впереди</h2>
+        <ul className="grid gap-3">
+          {events()
+            .filter((e) => !e.past)
+            .slice(0, 4)
+            .map((e) => (
+              <li key={e.id}>
+                <EventTile event={e} />
+              </li>
+            ))}
+        </ul>
+      </section>
+    </div>
+  </>
 );
 const eventPage = (e: Event): EventViewProps => ({
   event: e,
@@ -585,7 +598,10 @@ export const platformScreens: Record<string, () => React.ReactNode> = {
   ),
   notifications: () => (
     <>
-      <h1 className="mb-5 text-3xl">Уведомления</h1>
+      <PageHead
+        title="Уведомления"
+        action={<ReadAll back="/design/platform/notifications" />}
+      />
       <InboxView
         items={notices()}
         canReply
@@ -594,35 +610,65 @@ export const platformScreens: Record<string, () => React.ReactNode> = {
     </>
   ),
   "notification-settings": () => (
-    <>
-      <h1 className="mb-5 text-3xl">Что и куда присылать</h1>
-      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_316px]">
-        <NotificationSettingsForm
-          value={{
-            ...DEFAULT_PREFERENCES,
-            quiet_from: "23:00:00",
-            quiet_to: "09:00:00",
-          }}
-          staff
-          back="/design/platform/notification-settings"
-        />
-        <div className="flex flex-col gap-4 max-lg:order-first">
-          <TelegramCard state="none" available />
-        </div>
-      </div>
-    </>
+    <div className="flex flex-col gap-4">
+      <h1>Настройки</h1>
+      <TelegramCard state="none" available />
+      <NotificationSettingsForm
+        value={{
+          ...DEFAULT_PREFERENCES,
+          quiet_from: "23:00:00",
+          quiet_to: "09:00:00",
+        }}
+        staff
+        back="/design/platform/notification-settings"
+      />
+    </div>
   ),
   feed: () => (
-    <FeedFrame
-      header={
-        <>
-          <p className="eyebrow">Сообщество</p>
-          <h1 className="mt-2 text-[clamp(1.9rem,5vw,2.8rem)] leading-tight">
-            Что нового в MineOrt
-          </h1>
-        </>
-      }
-      posting={
+    <>
+      <PageHead title="Лента" />
+      <FeedFrame
+        tags={
+          <TagList
+            tag="порт"
+            tags={["порт", "ледяная_дорога", "ищу_команду", "лодки"]}
+          />
+        }
+        now={
+          <NowColumn
+            tiles={[
+              {
+                href: "#now-1",
+                icon: "users",
+                kind: "В игре",
+                title: "6 из 20",
+              },
+              {
+                href: "#now-2",
+                icon: "calendar",
+                kind: "Скоро",
+                title: "Поход в древний город за отголосками",
+                at: at(2, 19).toISOString(),
+                note: "вы записаны",
+              },
+              {
+                href: "#now-3",
+                icon: "hammer",
+                kind: "Нужна помощь",
+                title: "Ледяная дорога",
+                note: "готово 64%",
+              },
+              {
+                href: "#now-4",
+                icon: "pin",
+                kind: "Новое на карте",
+                title: "Маяк на мысе",
+                note: "Верхний мир",
+              },
+            ]}
+          />
+        }
+      >
         <FeedComposerPanel>
           <Composer
             viewer={me}
@@ -631,7 +677,7 @@ export const platformScreens: Record<string, () => React.ReactNode> = {
             advanced
             about={{
               href: "/social/projects/1",
-              icon: "crafting",
+              icon: "hammer",
               kind: "Проект",
               title: "Ледяная дорога",
               note: "Нужна помощь",
@@ -639,121 +685,91 @@ export const platformScreens: Record<string, () => React.ReactNode> = {
             }}
           />
         </FeedComposerPanel>
-      }
-      now={
-        <NowColumn
-          tag="порт"
-          tags={["порт", "ледяная_дорога", "ищу_команду", "лодки"]}
-          tiles={[
+        <TabLinks
+          label="Фильтр ленты"
+          items={["Всё", "Новости", "Подписки"].map((label, n) => ({
+            label,
+            href: `#filter-${n}`,
+            current: n === 0,
+          }))}
+        />
+        <FeedList
+          viewer={me}
+          back="/design/platform/feed"
+          advanced
+          cards={
+            new Map([
+              [
+                "1",
+                {
+                  href: "/social/builds/1",
+                  icon: "cube",
+                  kind: "Постройка",
+                  title: "Причал на восточном берегу",
+                  markerId: "1",
+                },
+              ],
+              [
+                "2",
+                {
+                  href: "/social/calendar/1",
+                  icon: "calendar",
+                  kind: "Событие",
+                  title: "Поход в древний город за отголосками",
+                  startsAt: at(2, 19).toISOString(),
+                },
+              ],
+            ])
+          }
+          entries={[
             {
-              href: "#now-1",
-              icon: "compass",
-              kind: "В игре",
-              title: "6 из 20",
-              note: "Кто где, видно на карте",
+              post: {
+                ...post,
+                body: "Закончили причал на восточном берегу, #порт готов. Лодки берите в сундуке слева, верните потом, пожалуйста.",
+              },
             },
             {
-              href: "#now-2",
-              icon: "bell",
-              kind: "Скоро",
-              title: "Поход в древний город за отголосками",
-              at: at(2, 19).toISOString(),
-              note: "вы записаны",
+              lines: [
+                {
+                  kind: "discovery",
+                  title: "Вишнёвая роща",
+                  who: "Steve_01",
+                  at: at(-2, 12).toISOString(),
+                  href: "#line-1",
+                },
+                {
+                  kind: "project",
+                  title: "Мост через залив",
+                  who: "LongNickname_16x",
+                  at: at(-2, 10).toISOString(),
+                  href: "#line-2",
+                },
+              ],
             },
             {
-              href: "#now-3",
-              icon: "crafting",
-              kind: "Нужна помощь",
-              title: "Ледяная дорога",
-              note: "готово 64%",
-            },
-            {
-              href: "#now-4",
-              icon: "lighthouse",
-              kind: "Новое на карте",
-              title: "Маяк на мысе",
-              note: "Верхний мир",
+              post: {
+                ...post,
+                id: "2",
+                mine: false,
+                author: { id: "2", name: "Noor_K", nick: "Noor_K" },
+                body: "Кто с нами в субботу? Нужны двое с луками. #ищу_команду",
+              },
             },
           ]}
         />
-      }
-    >
-      <FeedList
-        viewer={me}
-        back="/design/platform/feed"
-        advanced
-        cards={
-          new Map([
-            [
-              "1",
-              {
-                href: "/social/builds/1",
-                icon: "house",
-                kind: "Постройка",
-                title: "Причал на восточном берегу",
-                markerId: "1",
-              },
-            ],
-            [
-              "2",
-              {
-                href: "/social/calendar/1",
-                icon: "bell",
-                kind: "Событие",
-                title: "Поход в древний город за отголосками",
-                startsAt: at(2, 19).toISOString(),
-              },
-            ],
-          ])
-        }
-        entries={[
-          {
-            post: {
+        <AboutPostsView
+          canTell
+          path="/social/projects/1"
+          posts={[
+            {
               ...post,
-              body: "Закончили причал на восточном берегу, #порт готов. Лодки берите в сундуке слева, верните потом, пожалуйста.",
+              id: "3",
+              body: "Довели дорогу до деревни, осталось два поворота.",
             },
-          },
-          {
-            lines: [
-              {
-                kind: "discovery",
-                title: "Вишнёвая роща",
-                who: "Steve_01",
-                at: at(-2, 12).toISOString(),
-                href: "#line-1",
-              },
-              {
-                kind: "project",
-                title: "Мост через залив",
-                who: "LongNickname_16x",
-                at: at(-2, 10).toISOString(),
-                href: "#line-2",
-              },
-            ],
-          },
-          {
-            post: {
-              ...post,
-              id: "2",
-              mine: false,
-              author: { id: "2", name: "Noor_K", nick: "Noor_K" },
-              body: "Кто с нами в субботу? Нужны двое с луками. #ищу_команду",
-            },
-          },
-        ]}
-      />
-      <AboutPostsView
-        canTell
-        path="/social/projects/1"
-        posts={[
-          {
-            ...post,
-            id: "3",
-            body: "Довели дорогу до деревни, осталось два поворота.",
-          },
-        ]}
-      />
-    </FeedFrame>
+          ]}
+        />
+      </FeedFrame>
+    </>
   ),
   chronicle: () => (
     <ChronicleView
@@ -794,8 +810,8 @@ export const platformScreens: Record<string, () => React.ReactNode> = {
       <h1 className="sr-only">Публикация</h1>
       <PostCard post={post} viewer={me} back="/social/post/1" advanced />
       <section className="mt-6">
-        <h2 className="text-lg">Комментарии, 2</h2>
-        <CommentList
+        <h2>Комментарии, 2</h2>
+        <ThreadView
           comments={[
             comment(2, "Noor_K", "Лестницу бы пошире."),
             comment(1, "demo", "Сделаем на выходных."),
@@ -875,7 +891,7 @@ export const platformScreens: Record<string, () => React.ReactNode> = {
   ),
   collections: () => (
     <>
-      <h1 className="mb-5 text-3xl">Подборки мест</h1>
+      <h1 className="mb-5">Подборки мест</h1>
       <CollectionList
         items={[
           collection,
@@ -903,7 +919,7 @@ export const platformScreens: Record<string, () => React.ReactNode> = {
   ),
   "collection-form": () => (
     <div className="mx-auto max-w-3xl">
-      <h1 className="mb-4 text-3xl">Изменить подборку</h1>
+      <h1 className="mb-4">Изменить подборку</h1>
       <CollectionForm
         value={{ ...collection, author_id: "demo", marker_ids: ["1", "2"] }}
         places={["1", "2"]}
@@ -944,18 +960,7 @@ export const platformScreens: Record<string, () => React.ReactNode> = {
       hasMap
     />
   ),
-  events: () => (
-    <>
-      <PageTitle>События</PageTitle>
-      <div className="mt-5">{calendar("month")}</div>
-    </>
-  ),
-  "events-week": () => (
-    <>
-      <PageTitle>События</PageTitle>
-      <div className="mt-5">{calendar("week")}</div>
-    </>
-  ),
+  events: calendar,
   event: () => (
     <EventView
       {...eventPage(event(1, "Новогодняя ярмарка на спавне", 3, 17))}
@@ -1010,7 +1015,7 @@ export const platformScreens: Record<string, () => React.ReactNode> = {
   ),
   privacy: () => (
     <>
-      <h1 className="mb-5 text-3xl">Кто что видит</h1>
+      <h1 className="mb-5">Кто что видит</h1>
       <PrivacyForm
         value={{ ...DEFAULT_PRIVACY, title: "build" }}
         titles={["marker", "build"]}

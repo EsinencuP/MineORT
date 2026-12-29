@@ -1,4 +1,5 @@
 import "server-only";
+import type { IconName } from "@/components/ui/icon";
 import { isEnabled } from "@/lib/flags";
 import { newestPlaces } from "@/lib/map/markers";
 import { DIM_NAMES } from "@/lib/map/dims";
@@ -12,7 +13,7 @@ import type { Viewer } from "./viewer";
 /** One thing that goes on in the world now, with the way to it. */
 export type NowTile = {
   href: string;
-  icon: string;
+  icon: IconName;
   kind: string;
   title: string;
   note?: string;
@@ -41,15 +42,14 @@ export async function worldNow(viewer: Viewer): Promise<NowTile[]> {
   if (server?.status === "online" && server.players)
     tiles.push({
       href: map ? "/map" : "/players",
-      icon: "compass",
+      icon: "users",
       kind: "В игре",
       title: `${server.players}${server.maxPlayers ? ` из ${server.maxPlayers}` : ""}`,
-      note: map ? "Кто где, видно на карте" : undefined,
     });
   for (const e of events.filter((e) => !e.cancelled).slice(0, 2))
     tiles.push({
       href: eventPath(e.id),
-      icon: "bell",
+      icon: "calendar",
       kind: e.started ? "Идёт сейчас" : "Скоро",
       title: e.title,
       at: e.startsAt,
@@ -61,7 +61,7 @@ export async function worldNow(viewer: Viewer): Promise<NowTile[]> {
     .slice(0, 2))
     tiles.push({
       href: `/social/projects/${p.id}`,
-      icon: "crafting",
+      icon: "hammer",
       kind: p.openNeeds ? STATUS_LABEL.recruiting : STATUS_LABEL.in_progress,
       title: p.title,
       note: `готово ${p.progress}%`,
@@ -69,14 +69,14 @@ export async function worldNow(viewer: Viewer): Promise<NowTile[]> {
   if (poll)
     tiles.push({
       href: "/social/polls",
-      icon: "flag",
+      icon: "poll",
       kind: poll.voted ? "Голосование" : "Ждём ваш голос",
       title: poll.question,
     });
   for (const m of places)
     tiles.push({
       href: `/map?m=${m.id}&back=%2Fsocial`,
-      icon: m.icon,
+      icon: "pin",
       kind: "Новое на карте",
       title: m.name,
       note: DIM_NAMES[m.dim],

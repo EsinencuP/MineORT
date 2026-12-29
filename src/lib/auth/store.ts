@@ -6,6 +6,7 @@ import { pkcePair, randomToken, sha256Hex } from "./crypto";
 import {
   LOGIN_STATE_TTL_MS,
   extendedExpiry,
+  hasOutlivedStaffRights,
   isSessionValid,
   newExpiry,
   safeReturnTo,
@@ -168,7 +169,10 @@ export async function createSession(p: {
   return { token, expires };
 }
 
-/** Returns the session's user if the token is valid; extends normal sessions (rolling 30 days). */
+/**
+ * Returns the session's user if the token is valid; extends normal sessions (rolling 30 days). A
+ * staff session that has run out loses the rights and stays signed in.
+ */
 export async function resolveSession(token: string) {
   const { data, error } = await db()
     .from("user_sessions")
@@ -178,7 +182,23 @@ export async function resolveSession(token: string) {
     .eq("token_hash", sha256Hex(token))
     .maybeSingle();
   throwIf(error, "user_sessions select");
-  if (!data || !isSessionValid(data as SessionRow)) return null;
+  if (!data) return null;
+  if (hasOutlivedStaffRights(data as SessionRow)) {
+    const ordinary = {
+      is_admin_session: false,
+      step_up_until: null,
+      expires_at: newExpiry(false).toISOString(),
+      last_seen_at: new Date().toISOString(),
+    };
+    const { error: failed } = await db()
+      .from("user_sessions")
+      .update(ordinary)
+      .eq("id", data.id)
+      .is("revoked_at", null);
+    throwIf(failed, "staff session end");
+    Object.assign(data, ordinary);
+  }
+  if (!isSessionValid(data as SessionRow)) return null;
 
   const user = await getUserAccess(data.user_id);
   if (user.account_status !== "active") return null;

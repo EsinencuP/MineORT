@@ -85,7 +85,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(reset);
 
-test("guest sees the landing page: main CTA, rules block, server status", async ({
+test("guest sees the landing page: main CTA, server status, the way to the rules", async ({
   page,
 }) => {
   await page.goto("/");
@@ -95,14 +95,14 @@ test("guest sees the landing page: main CTA, rules block, server status", async 
   await expect(cta).toBeVisible();
   await expect(cta).toHaveAttribute("href", /\/login\?return_to=/);
   await expect(
-    page.getByRole("heading", { name: "Правила сервера" }),
+    page.getByRole("region", { name: "Состояние сервера" }),
   ).toBeVisible();
+  // the rules are one press away and complete
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Правила", exact: true })
+    .click();
   await expect(page.getByText("Правило первое.")).toBeVisible();
-  await expect(
-    page.getByText(
-      /Сервер в сети|Сервер недоступен|Статус сервера уточняется|временно закрыт/,
-    ),
-  ).toBeVisible();
 });
 
 test("the main CTA follows onboarding_stage without logging in again", async ({
@@ -184,7 +184,7 @@ test("server address and 'can connect' appear only after the whitelist is applie
   // guest: wizard is open, address is not
   await page.goto("/start");
   await expect(
-    page.getByRole("heading", { name: "Установка и подключение" }),
+    page.getByRole("heading", { name: "Подключиться к серверу" }),
   ).toBeVisible();
   expect(await page.content()).not.toContain(ADDRESS);
 
@@ -223,12 +223,11 @@ test("server address and 'can connect' appear only after the whitelist is applie
       .getByText(/Доступ подготавливается/)
       .first(),
   ).toBeVisible();
-  await expect(carol.getByText("Можно подключаться")).toHaveCount(0);
   expect(await carol.content()).not.toContain(ADDRESS);
   await carol.goto("/");
   await expect(
-    carol.getByRole("link", { name: "Доступ подготавливается" }),
-  ).toHaveAttribute("href", "/start");
+    carol.getByRole("main").getByRole("link", { name: "Доступ готовится" }),
+  ).toHaveAttribute("href", "/dashboard");
 
   // the server confirms: now the address is shown
   await db
@@ -236,8 +235,9 @@ test("server address and 'can connect' appear only after the whitelist is applie
     .update({ applied_state: "applied" })
     .eq("user_id", id);
   await carol.goto("/start");
-  await expect(carol.getByText("Можно подключаться")).toBeVisible();
-  await expect(carol.getByText(ADDRESS)).toBeVisible();
+  await expect(
+    carol.getByRole("region", { name: "Адрес сервера" }),
+  ).toContainText(ADDRESS);
   await carol.goto("/");
   await expect(
     carol.getByRole("link", { name: "Подключиться к серверу" }),
@@ -258,9 +258,9 @@ test("Guidebook: categories, search, 'not found' and a real 404", async ({
 }) => {
   await page.goto("/guide");
   await expect(
-    page.getByRole("heading", { name: "Установка и вход" }),
+    page.getByRole("tab", { name: /^Установка и вход/ }),
   ).toBeVisible();
-  await page.getByLabel("Поиск по Гайдбуку").fill("установить");
+  await page.getByLabel("Например: установка").fill("установить");
   await page.getByRole("button", { name: "Найти" }).click();
   await expect(
     page.getByRole("link", { name: /Как установить игру/ }),

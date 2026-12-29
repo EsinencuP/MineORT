@@ -2,8 +2,7 @@ import { ImagePicker } from "@/components/social/image-picker";
 import { BUILD_CATEGORIES, MAX_BUILD_IMAGES } from "@/lib/social/build-rules";
 import type { Build } from "@/lib/social/builds";
 
-const field =
-  "bg-paper text-ink border-line min-h-11 w-full rounded-xl border px-3 py-2 text-base font-normal";
+const field = "field min-h-11 w-full font-normal";
 const label = "flex flex-col gap-1.5 font-medium";
 
 /** Fields of a build, the same for a new one and for changes. */
@@ -43,67 +42,69 @@ export function BuildFields({
           className={field}
         />
       </label>
+      {room > 0 && (
+        <div className="flex flex-col gap-1.5">
+          <p className="font-medium">Снимки</p>
+          <ImagePicker max={room} />
+        </div>
+      )}
       <label className={label}>
         Рассказ, по желанию
         <textarea
           name="description"
-          rows={5}
+          rows={3}
           maxLength={2000}
           defaultValue={value?.description}
           className={field}
         />
       </label>
-      <label className={label}>
-        Категория
-        <select
-          name="category"
-          defaultValue={value?.category ?? "home"}
-          className={field}
-        >
-          {Object.entries(BUILD_CATEGORIES).map(([id, name]) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className={label}>
-        Место
-        <select name="marker_id" defaultValue={place} className={field}>
-          <option value="">Не указывать</option>
-          {places.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.name}
-            </option>
-          ))}
-        </select>
-        <span className="text-ink-muted text-sm font-normal">
-          Здесь ваши метки с карты. Место увидят те, кому видна сама метка.
-        </span>
-      </label>
-      {works.length > 0 && (
+      <div className="grid items-start gap-4 sm:grid-cols-2">
         <label className={label}>
-          Проект
+          Категория
           <select
-            name="project_id"
-            defaultValue={value?.project?.id ?? ""}
+            name="category"
+            defaultValue={value?.category ?? "home"}
             className={field}
           >
-            <option value="">Без проекта</option>
-            {works.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.title}
+            {Object.entries(BUILD_CATEGORIES).map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
               </option>
             ))}
           </select>
         </label>
-      )}
-      {room > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <p className="font-medium">Скриншоты</p>
-          <ImagePicker max={room} />
-        </div>
-      )}
+        <label className={label}>
+          Место
+          <select name="marker_id" defaultValue={place} className={field}>
+            <option value="">Не указывать</option>
+            {places.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+          <span className="text-ink-muted text-sm font-normal">
+            Здесь ваши метки с карты. Место увидят те, кому видна сама метка.
+          </span>
+        </label>
+        {works.length > 0 && (
+          <label className={label}>
+            Проект
+            <select
+              name="project_id"
+              defaultValue={value?.project?.id ?? ""}
+              className={field}
+            >
+              <option value="">Без проекта</option>
+              {works.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
     </>
   );
 }

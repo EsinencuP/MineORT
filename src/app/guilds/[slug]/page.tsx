@@ -11,8 +11,18 @@ import { PlayerCard } from "@/components/guilds/player-card";
 import { PendingButton } from "@/components/social/pending-button";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Notice } from "@/components/ui/notice";
-import { EmptyState } from "@/components/ui/states";
+import { buttonClass } from "@/components/ui/button-styles";
+import { LongText } from "@/components/ui/long-text";
+import { DialogButton, Menu, type MenuEntry } from "@/components/ui/menu";
+import { Page } from "@/components/ui/page";
+import {
+  discussionsEnabled,
+  isFollowing,
+  threadPath,
+} from "@/lib/community/discussions";
+import { listRoster } from "@/lib/community/profile";
+import { plural } from "@/lib/site/plural";
+import { followAction } from "@/app/actions/discussions";
 import { requireFlag } from "@/lib/flags";
 import {
   capsFor,
@@ -21,7 +31,6 @@ import {
   getPublicGuild,
 } from "@/lib/guilds/store";
 import { getViewer } from "@/lib/social/viewer";
-import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 
 export const dynamic = "force-dynamic";
 
@@ -69,169 +78,150 @@ export default async function GuildPage({
     ? await isFollowing(viewer.userId!, "guild", internal.id)
     : false;
 
+  const requestId = <input type="hidden" name="return_to" value={back} />;
+  const entries: (MenuEntry | false)[] = [
+    !!advanced &&
+      !!here && {
+        label: "Доска объявлений",
+        icon: "comment",
+        href: threadPath("guild", internal.id),
+      },
+    !!advanced &&
+      viewer.cls !== "restricted" && {
+        label: following ? "Не следить за новостями" : "Следить за новостями",
+        icon: following ? "bell-off" : "bell",
+        action: followAction,
+        fields: {
+          type: "guild",
+          target: internal.id,
+          return_to: back,
+          remove: following ? "1" : "0",
+        },
+      },
+    !archived &&
+      !!here &&
+      here.level !== 1 && {
+        label: "Покинуть гильдию",
+        icon: "logout",
+        danger: true,
+        dialog: (
+          <form action={leaveGuildAction} className="flex flex-col gap-4">
+            <input type="hidden" name="return_to" value="/dashboard" />
+            <p>Чтобы вернуться, понадобится новая заявка.</p>
+            <PendingButton variant="danger" pendingText="Выходим…">
+              Покинуть гильдию
+            </PendingButton>
+          </form>
+        ),
+      },
+  ];
+
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-8 sm:py-10">
-      <Breadcrumbs
-        items={[
-          { label: "Игроки", href: "/players" },
-          { label: "Гильдии", href: "/players?tab=guilds" },
-          { label: guild.name },
-        ]}
-      />
-      <header className="mt-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <GuildTag tag={guild.tag} color={guild.color} className="text-base" />
-          <h1 className="text-[clamp(1.8rem,5vw,2.6rem)] leading-tight break-words">
-            {guild.name}
-          </h1>
-        </div>
-        {guild.description && (
-          <p className="text-ink-muted mt-3 max-w-2xl break-words whitespace-pre-line">
-            {guild.description}
+    <Page
+      up={{ label: "Гильдии", href: "/players?tab=guilds" }}
+      feedback={sp}
+      okTexts={OK_TEXTS}
+    >
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0 flex-1 basis-80">
+          <div className="flex flex-wrap items-center gap-3">
+            <GuildTag
+              tag={guild.tag}
+              color={guild.color}
+              className="text-base"
+            />
+            <h1>{guild.name}</h1>
+          </div>
+          <p className="text-ink-muted mt-1">
+            {plural(guild.member_count, "участник", "участника", "участников")}
+            {here && `, вы ${here.rankName}`}
           </p>
-        )}
-        <p className="text-ink-muted mt-2 text-sm">
-          Участников: {guild.member_count}
-          {internal && !archived && ` из ${internal.max_members}`}
-        </p>
+          {guild.description && (
+            <LongText text={guild.description} className="mt-1" />
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {canJoin && (
+            <DialogButton
+              label="Вступить"
+              title="Вступить в гильдию"
+              className={buttonClass("primary")}
+            >
+              <form action={requestJoinAction} className="flex flex-col gap-3">
+                <input type="hidden" name="guild_id" value={internal?.id} />
+                {requestId}
+                <label className="flex flex-col gap-1.5 font-medium">
+                  Пара слов о себе, по желанию
+                  <textarea
+                    name="message"
+                    rows={3}
+                    maxLength={280}
+                    className="field w-full font-normal"
+                  />
+                </label>
+                <PendingButton pendingText="Отправляем…">
+                  Отправить заявку
+                </PendingButton>
+              </form>
+            </DialogButton>
+          )}
+          {caps?.isLeader && !archived && (
+            <ButtonLink href={`/guilds/${slug}/manage`}>Управление</ButtonLink>
+          )}
+          <Menu
+            label="Действия с гильдией"
+            entries={entries.filter((entry) => !!entry)}
+          />
+        </div>
       </header>
 
-      <div className="mt-5 flex flex-col gap-4">
-        {advanced && (
-          <div className="flex flex-wrap gap-2">
-            {here && (
-              <ThreadLink type="guild" id={internal.id}>
-                Доска объявлений
-              </ThreadLink>
-            )}
-            {viewer.cls !== "restricted" && (
-              <FollowControl
-                type="guild"
-                id={internal.id}
-                following={following}
-                back={back}
-              />
-            )}
-          </div>
-        )}
-        <Notice error={sp.error} ok={sp.ok} okTexts={OK_TEXTS} />
-
+      <div className="flex flex-col gap-5">
         {archived && (
           <p
             role="status"
-            className="bg-warn-bg text-warn rounded-2xl px-4 py-3 font-medium"
+            className="bg-warn-bg text-warn rounded-btn px-4 py-3 font-medium"
           >
             Гильдия распущена. Здесь осталась только публичная история.
           </p>
         )}
-
-        {!archived && here && caps && (
-          <Card className="flex flex-wrap items-center gap-3">
-            <p className="flex-1 text-sm">
-              Вы в этой гильдии: <strong>{here.rankName}</strong>
-            </p>
-            {caps.isLeader && internal?.needs_owner && (
-              <span className="text-warn text-sm font-medium">
-                Нужен глава: обратитесь к администрации.
-              </span>
-            )}
-            {caps.isLeader && (
-              <ButtonLink
-                href={`/guilds/${slug}/manage`}
-                className="min-h-11 px-5 text-sm"
-              >
-                Управление
-              </ButtonLink>
-            )}
-            <form action={leaveGuildAction}>
-              <input type="hidden" name="return_to" value="/dashboard" />
-              <PendingButton
-                variant="secondary"
-                className="min-h-11 px-5 text-sm"
-                pendingText="Выходим…"
-              >
-                Покинуть гильдию
-              </PendingButton>
-            </form>
-            {here.level === 1 && (
-              <p className="text-ink-muted w-full text-xs">
-                Глава не может уйти сам: главенство передаёт администратор.
-              </p>
-            )}
-          </Card>
-        )}
-
-        {canJoin && (
-          <Card>
-            <details>
-              <summary className="text-brand-700 min-h-11 cursor-pointer py-2 font-semibold">
-                Вступить в гильдию
-              </summary>
-              <form
-                action={requestJoinAction}
-                className="mt-3 flex flex-col gap-3"
-              >
-                <input type="hidden" name="guild_id" value={internal?.id} />
-                <input type="hidden" name="return_to" value={back} />
-                <label htmlFor="msg" className="text-sm font-medium">
-                  Пара слов о себе (необязательно)
-                </label>
-                <textarea
-                  id="msg"
-                  name="message"
-                  rows={3}
-                  maxLength={280}
-                  className="bg-paper text-ink border-line rounded-xl border px-3 py-2"
-                />
-                <PendingButton className="self-start" pendingText="Отправляем…">
-                  Отправить заявку
-                </PendingButton>
-              </form>
-            </details>
-          </Card>
+        {caps?.isLeader && internal?.needs_owner && (
+          <p className="bg-warn-bg text-warn rounded-btn px-4 py-3 font-medium">
+            Гильдии нужен глава: обратитесь к администрации.
+          </p>
         )}
         {myRequest && (
-          <Card className="flex flex-wrap items-center gap-3">
-            <p className="flex-1 text-sm">Ваша заявка на рассмотрении.</p>
+          <Card className="flex flex-wrap items-center gap-3 py-3">
+            <p className="flex-1">Ваша заявка на рассмотрении.</p>
             <form action={withdrawRequestAction}>
               <input type="hidden" name="request_id" value={myRequest.id} />
-              <input type="hidden" name="return_to" value={back} />
-              <PendingButton
-                variant="ghost"
-                className="min-h-11 px-4 text-sm"
-                pendingText="Отзываем…"
-              >
+              {requestId}
+              <PendingButton variant="ghost" pendingText="Отзываем…">
                 Отозвать заявку
               </PendingButton>
             </form>
           </Card>
         )}
-
-        <section aria-labelledby="roster" className="mt-2">
-          <h2 id="roster" className="text-2xl">
-            Состав
-          </h2>
-          {archived ? null : roster.length === 0 ? (
-            <div className="mt-3">
-              <EmptyState
-                title="Состав пока не опубликован"
-                description="Игроки сами решают, показывать ли им свою гильдию."
-              />
-            </div>
-          ) : (
-            <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-              {roster.map((p) => (
-                <li key={p.nickname}>
-                  <PlayerCard p={p} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        {!archived && (
+          <section aria-labelledby="roster">
+            <h2 id="roster" className="mb-3">
+              Состав
+            </h2>
+            {roster.length === 0 ? (
+              <p className="text-ink-muted">
+                Участники пока не показывают свою гильдию.
+              </p>
+            ) : (
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {roster.map((p) => (
+                  <li key={p.nickname}>
+                    <PlayerCard p={p} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
       </div>
-    </div>
+    </Page>
   );
 }
-import { FollowControl, ThreadLink } from "@/components/social/thread-controls";
-import { discussionsEnabled, isFollowing } from "@/lib/community/discussions";
-import { listRoster } from "@/lib/community/profile";

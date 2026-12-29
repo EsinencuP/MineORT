@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { buttonClass } from "@/components/ui/button-styles";
+import { Icon } from "@/components/ui/icon";
 
-/** Copies text to the clipboard and confirms with a short "Скопировано" state. */
+/** Copies text to the clipboard and says so for two seconds. */
 export function CopyButton({
   text,
-  label = "Скопировать IP",
+  label = "Копировать",
   className = "",
 }: {
   text: string;
@@ -20,7 +22,7 @@ export function CopyButton({
       setDone(true);
       setTimeout(() => setDone(false), 2000);
     } catch {
-      /* clipboard blocked: the address stays visible and selectable */
+      /* clipboard blocked: the text stays visible and selectable */
     }
   };
 
@@ -28,9 +30,10 @@ export function CopyButton({
     <button
       type="button"
       onClick={copy}
-      className={`bg-brand-600 text-on-brand rounded-btn inline-flex min-h-11 items-center justify-center px-5 text-sm font-semibold transition hover:brightness-110 ${className}`}
+      className={buttonClass("secondary", className)}
     >
-      <span aria-live="polite">{done ? "Скопировано ✓" : label}</span>
+      <Icon name={done ? "check" : "copy"} />
+      <span aria-live="polite">{done ? "Скопировано" : label}</span>
     </button>
   );
 }

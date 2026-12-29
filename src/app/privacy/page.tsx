@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Card } from "@/components/ui/card";
+import { Page, PageHead } from "@/components/ui/page";
 import { StatusBadge } from "@/components/ui/status-badge";
 
 export const metadata: Metadata = { title: "Политика конфиденциальности" };
@@ -30,28 +30,22 @@ const ITEMS: { title: string; text: string }[] = [
 
 export default function PrivacyPage() {
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-8">
-      <h1 className="text-3xl">Политика конфиденциальности</h1>
-      <p className="mt-3">
+    <Page narrow>
+      <PageHead title="Политика конфиденциальности">
         <StatusBadge tone="warn">
           Черновик: текст утверждает владелец проекта
         </StatusBadge>
-      </p>
-      <p className="text-ink-muted mt-4">
-        Коротко о том, какие данные хранит MineOrt и зачем.
-      </p>
-      <ul className="mt-6 flex flex-col gap-4">
+      </PageHead>
+      <dl className="flex flex-col gap-5">
         {ITEMS.map((i) => (
-          <li key={i.title}>
-            <Card>
-              <h2 className="text-lg">{i.title}</h2>
-              <p className="text-ink-muted mt-2 text-sm leading-relaxed">
-                {i.text}
-              </p>
-            </Card>
-          </li>
+          <div key={i.title}>
+            <dt>
+              <h2>{i.title}</h2>
+            </dt>
+            <dd className="mt-1 max-w-[68ch]">{i.text}</dd>
+          </div>
         ))}
-      </ul>
-    </div>
+      </dl>
+    </Page>
   );
 }

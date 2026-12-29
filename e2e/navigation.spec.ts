@@ -64,17 +64,43 @@ test("the mobile menu closes once the new page has arrived", async ({
   ).toBeVisible();
 });
 
-test("reading text is not set in the pixel face", async ({ page }) => {
+test("everything that is read is set in one plain face", async ({ page }) => {
+  for (const path of ["/", "/rules", "/start"]) {
+    await page.goto(path);
+    const fonts = await page.evaluate(() =>
+      [...document.querySelectorAll("main p, main h2, main a, nav a")]
+        .filter((e) => e.checkVisibility())
+        .map((e) => getComputedStyle(e).fontFamily),
+    );
+    expect(fonts.length, path).toBeGreaterThan(0);
+    for (const font of fonts) expect(font, path).toMatch(/inter/i);
+  }
+});
+
+test("a phone shows the pages of the block over the content", async ({
+  page,
+}, info) => {
+  test.skip(
+    info.project.name === "desktop",
+    "on a computer the panel shows them",
+  );
+  await page.goto("/rules");
+  const block = page.getByRole("navigation", { name: "Помощь" });
+  await expect(block.getByRole("link", { name: "Правила" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await block.getByRole("link", { name: "Как играть" }).click();
+  await expect(page).toHaveURL(/\/guide$/);
+});
+
+test("the search of the menu finds a page of another block", async ({
+  page,
+}, info) => {
+  test.skip(info.project.name !== "desktop", "the wide menu is desktop only");
   await page.goto("/");
-  const fonts = await page.evaluate(() => {
-    const ff = (sel: string) =>
-      getComputedStyle(document.querySelector(sel)!).fontFamily;
-    return {
-      p: ff("main p:not(.eyebrow)"),
-      h2: ff("main h2"),
-      button: ff("header a"),
-    };
-  });
-  expect(fonts.p).toMatch(/inter/i);
-  expect(fonts.h2).toMatch(/modula/i);
+  const menu = page.getByRole("navigation", { name: "Главное меню" });
+  await page.getByRole("searchbox", { name: "Поиск разделов" }).fill("прав");
+  await menu.getByRole("link", { name: "Правила" }).click();
+  await expect(page).toHaveURL(/\/rules$/);
 });

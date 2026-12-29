@@ -4,7 +4,7 @@ import { isFreshLogin } from "@/lib/auth/session-policy";
 import { requireUser } from "@/lib/auth/guards";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Notice } from "@/components/ui/notice";
+import { Page } from "@/components/ui/page";
 
 export const metadata: Metadata = { title: "Удаление аккаунта" };
 export const dynamic = "force-dynamic";
@@ -17,10 +17,13 @@ export default async function DeleteAccountPage({
   const fresh = isFreshLogin(user.createdAt);
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 py-8">
-      <h1 className="mb-4 text-2xl font-bold">Удаление аккаунта</h1>
-      <Notice error={sp.error} />
-      <Card className="flex flex-col gap-4">
+    <Page
+      narrow
+      up={{ label: "Настройки", href: "/dashboard?tab=settings" }}
+      feedback={{ error: sp.error }}
+    >
+      <h1 className="mb-4">Удаление аккаунта</h1>
+      <Card className="flex max-w-xl flex-col gap-4">
         <p>
           Будут завершены все сессии, ваш доступ на сервере снят, Telegram
           отвязан. Ник освобождается; если вы уже играли, он будет закрыт для
@@ -29,8 +32,8 @@ export default async function DeleteAccountPage({
         {fresh ? (
           <form action={deleteOwnAccountAction} className="flex flex-col gap-4">
             <label className="flex min-h-11 items-center gap-2">
-              <input type="checkbox" name="confirm" className="size-5" />Я
-              понимаю, что аккаунт будет удалён
+              <input type="checkbox" name="confirm" /> Я понимаю, что аккаунт
+              будет удалён
             </label>
             <Button type="submit" variant="danger" className="self-start">
               Удалить аккаунт
@@ -50,13 +53,13 @@ export default async function DeleteAccountPage({
           </>
         )}
         <ButtonLink
-          href="/dashboard"
+          href="/dashboard?tab=settings"
           variant="secondary"
           className="self-start"
         >
           Отмена
         </ButtonLink>
       </Card>
-    </div>
+    </Page>
   );
 }

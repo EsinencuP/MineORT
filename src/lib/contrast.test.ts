@@ -20,17 +20,7 @@ const darkBlock = css.slice(
 );
 const light = tokens(lightBlock);
 const dark = { ...light, ...tokens(darkBlock) };
-const block = (selector: string) =>
-  css.slice(css.indexOf(selector), css.indexOf("}", css.indexOf(selector)));
-const themes: Record<string, Record<string, string>> = {
-  light,
-  dark,
-  "platform light": { ...light, ...tokens(block("\n.platform {")) },
-  "platform dark": {
-    ...dark,
-    ...tokens(block(':root[data-theme="dark"] .platform {')),
-  },
-};
+const themes: Record<string, Record<string, string>> = { light, dark };
 
 function lum(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -60,6 +50,10 @@ const pairs: [string, string, number][] = [
   ["warn", "warn-bg", 4.5],
   ["danger", "danger-bg", 4.5],
   ["info", "info-bg", 4.5],
+  ["ink", "well", 4.5],
+  ["ink-muted", "well", 4.5],
+  ["danger", "surface", 4.5],
+  ["edge", "surface", 3], // the frame of a field or a checkbox
   ["focus", "paper", 3],
   ["accent", "paper", 3], // big pixel headline accent
   ["gold", "paper", 3], // highlights next to large text

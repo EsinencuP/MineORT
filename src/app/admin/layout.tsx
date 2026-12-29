@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AdminNav } from "@/components/admin/admin-nav";
 import { requireStaff } from "@/lib/auth/guards";
 import { isEnabled } from "@/lib/flags";
 
@@ -26,21 +26,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     { href: "/admin/security", label: "Безопасность" },
   ];
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-6">
-      <nav
-        aria-label="Админ-панель"
-        className="border-line mb-6 flex flex-wrap gap-1 border-b pb-3"
-      >
-        {links.map((l) => (
-          <Link
-            key={l.href}
-            href={l.href}
-            className="hover:bg-surface flex min-h-11 items-center rounded-lg px-3 font-medium"
-          >
-            {l.label}
-          </Link>
-        ))}
-      </nav>
+    <div className="mx-auto w-full max-w-6xl px-4 pt-4 pb-6 sm:px-8">
+      <AdminNav links={links} />
       {children}
     </div>
   );

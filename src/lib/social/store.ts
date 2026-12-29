@@ -21,13 +21,6 @@ import { piecesOf, tagsIn } from "./rich-text";
 
 export const PAGE_SIZE = 20;
 export type FeedFilter = "all" | "news" | "posts" | "following";
-export const POST_REACTIONS = {
-  like: "Нравится",
-  fire: "Огонь",
-  build: "Отличная стройка",
-  wow: "Впечатляет",
-} as const;
-type Reaction = keyof typeof POST_REACTIONS;
 
 export type FeedPost = {
   id: string;
@@ -42,7 +35,7 @@ export type FeedPost = {
   likes: number;
   liked: boolean;
   mine: boolean;
-  reactions: Record<Reaction, { count: number; mine: boolean }>;
+  comments: number;
   linked: LinkedRef | null;
   followingAuthor: boolean;
   bookmarked: boolean;
@@ -66,41 +59,51 @@ async function hydrate(
   const ids = rows.map((r) => r.id as string);
   const authorIds = [...new Set(rows.map((r) => r.author_id as string))];
   const advanced = discussionsEnabled();
-  const [authors, atts, likes, follows, bookmarks] = await Promise.all([
-    authorsOf(authorIds),
-    ids.length
-      ? db()
-          .from("media_attachments")
-          .select(
-            "target_id, position, caption, media:media_id (id, width, height, visibility, uploader_id, deleted_at, moderation_status)",
-          )
-          .eq("target_type", "post")
-          .in("target_id", ids)
-          .order("position")
-      : Promise.resolve({ data: [] }),
-    ids.length
-      ? db()
-          .from("reactions")
-          .select("post_id, user_id, kind")
-          .in("post_id", ids)
-      : Promise.resolve({ data: [] }),
-    advanced && viewer.userId && ids.length
-      ? db()
-          .from("community_follows")
-          .select("target_id")
-          .eq("user_id", viewer.userId)
-          .eq("target_type", "author")
-          .in("target_id", authorIds)
-      : Promise.resolve({ data: [] }),
-    advanced && viewer.userId && ids.length
-      ? db()
-          .from("community_bookmarks")
-          .select("target_id")
-          .eq("user_id", viewer.userId)
-          .eq("target_type", "post")
-          .in("target_id", ids)
-      : Promise.resolve({ data: [] }),
-  ]);
+  const [authors, atts, likes, comments, follows, bookmarks] =
+    await Promise.all([
+      authorsOf(authorIds),
+      ids.length
+        ? db()
+            .from("media_attachments")
+            .select(
+              "target_id, position, caption, media:media_id (id, width, height, visibility, uploader_id, deleted_at, moderation_status)",
+            )
+            .eq("target_type", "post")
+            .in("target_id", ids)
+            .order("position")
+        : Promise.resolve({ data: [] }),
+      ids.length
+        ? db()
+            .from("reactions")
+            .select("post_id, user_id")
+            .eq("kind", "like")
+            .in("post_id", ids)
+        : Promise.resolve({ data: [] }),
+      advanced && ids.length
+        ? db()
+            .from("community_comments")
+            .select("target_id")
+            .eq("target_type", "post")
+            .is("hidden_at", null)
+            .in("target_id", ids)
+        : Promise.resolve({ data: [] }),
+      advanced && viewer.userId && ids.length
+        ? db()
+            .from("community_follows")
+            .select("target_id")
+            .eq("user_id", viewer.userId)
+            .eq("target_type", "author")
+            .in("target_id", authorIds)
+        : Promise.resolve({ data: [] }),
+      advanced && viewer.userId && ids.length
+        ? db()
+            .from("community_bookmarks")
+            .select("target_id")
+            .eq("user_id", viewer.userId)
+            .eq("target_type", "post")
+            .in("target_id", ids)
+        : Promise.resolve({ data: [] }),
+    ]);
   const imagesOf = new Map<string, FeedPost["images"]>();
   for (const a of (atts.data ?? []) as unknown as {
     target_id: string;
@@ -133,23 +136,22 @@ async function hydrate(
     });
     imagesOf.set(a.target_id, list);
   }
-  const reactionsByPost = new Map<string, FeedPost["reactions"]>();
-  const emptyReactions = () => ({
-    like: { count: 0, mine: false },
-    fire: { count: 0, mine: false },
-    build: { count: 0, mine: false },
-    wow: { count: 0, mine: false },
-  });
-  for (const l of (likes.data ?? []) as {
-    post_id: string;
-    user_id: string;
-    kind: Reaction;
-  }[]) {
-    const counts = reactionsByPost.get(l.post_id) ?? emptyReactions();
-    counts[l.kind].count++;
-    if (l.user_id === viewer.userId) counts[l.kind].mine = true;
-    reactionsByPost.set(l.post_id, counts);
-  }
+  const count = (rows: { id: string }[]) => {
+    const by = new Map<string, number>();
+    for (const { id } of rows) by.set(id, (by.get(id) ?? 0) + 1);
+    return by;
+  };
+  const likeRows = (likes.data ?? []).map((row) => ({
+    id: row.post_id as string,
+    mine: row.user_id === viewer.userId,
+  }));
+  const likesOf = count(likeRows);
+  const liked = new Set(
+    likeRows.filter((row) => row.mine).map((row) => row.id),
+  );
+  const commentsOf = count(
+    (comments.data ?? []).map((row) => ({ id: row.target_id as string })),
+  );
   const followedAuthors = new Set(
     (follows.data ?? []).map((row) => row.target_id),
   );
@@ -160,7 +162,6 @@ async function hydrate(
     const images = imagesOf.get(r.id as string) ?? [];
     const cover = images.findIndex((image) => image.id === r.cover_media_id);
     if (cover > 0) images.unshift(...images.splice(cover, 1));
-    const reactions = reactionsByPost.get(r.id as string) ?? emptyReactions();
     return {
       id: r.id as string,
       kind: r.kind as "post" | "news",
@@ -175,10 +176,10 @@ async function hydrate(
         nick: null,
       },
       images,
-      likes: reactions.like.count,
-      liked: reactions.like.mine,
+      likes: likesOf.get(r.id as string) ?? 0,
+      liked: liked.has(r.id as string),
+      comments: commentsOf.get(r.id as string) ?? 0,
       mine: r.author_id === viewer.userId,
-      reactions,
       linked:
         r.linked_type && r.linked_id
           ? ({ type: r.linked_type, id: r.linked_id } as FeedPost["linked"])
@@ -559,7 +560,7 @@ export async function setPinned(
   });
 }
 
-/** Toggles the like; returns the new state. */
+/** Gives the like or takes it back. */
 export async function toggleLike(viewer: Viewer, postId: string) {
   if (!viewer.userId || viewer.cls === "guest" || viewer.cls === "restricted")
     throw new SocialError("post_forbidden");
@@ -571,6 +572,17 @@ export async function toggleLike(viewer: Viewer, postId: string) {
     !canSeePost(viewer, post)
   )
     throw new SocialError("post_not_found");
+  if (discussionsEnabled()) {
+    // the same, and the author hears about it
+    const { error } = await db().rpc("community_react", {
+      p_user: viewer.userId,
+      p_post: postId,
+      p_kind: "like",
+    });
+    if (error?.code === "P0001") throw new SocialError("post_not_found");
+    if (error) throw new Error(`post reaction: ${error.message}`);
+    return;
+  }
   const { data: removed } = await db()
     .from("reactions")
     .delete()
@@ -578,14 +590,13 @@ export async function toggleLike(viewer: Viewer, postId: string) {
     .eq("user_id", viewer.userId)
     .eq("kind", "like")
     .select("post_id");
-  if ((removed ?? []).length > 0) return false;
+  if ((removed ?? []).length > 0) return;
   await db()
     .from("reactions")
     .upsert(
       { post_id: postId, user_id: viewer.userId, kind: "like" },
       { onConflict: "post_id,user_id,kind", ignoreDuplicates: true },
     );
-  return true;
 }
 
 export async function reportPost(

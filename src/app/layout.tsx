@@ -16,10 +16,8 @@ import {
 } from "@/lib/site/init-scripts";
 import "./globals.css";
 
-// Reading text (paragraphs, descriptions, statuses, forms) is set in a classic sans, Inter, which is
-// easy to read in Cyrillic and Latin. The pixel faces are for headings and short labels only:
-// Modula for section titles, buttons and menus, Pixar One for page titles. The pixel faces were
-// supplied by the owner; see THIRD_PARTY_NOTICES.md for their licence terms.
+// Everything that is read is set in Inter. Pixar One is the wordmark; Modula belongs to the map.
+// The pixel faces were supplied by the owner; see THIRD_PARTY_NOTICES.md for their licence terms.
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin", "cyrillic"],
@@ -60,53 +58,6 @@ export const metadata: Metadata = {
   },
 };
 
-/** Blurred voxel leaves and clouds frame the page card, like the reference background. */
-function Decor() {
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none fixed inset-0 overflow-hidden"
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/art/leaves-a.webp"
-        alt=""
-        width={520}
-        height={375}
-        decoding="async"
-        className="absolute -top-16 -right-24 w-[26rem] max-w-none rotate-12 opacity-90"
-      />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/art/leaves-b.webp"
-        alt=""
-        width={520}
-        height={375}
-        decoding="async"
-        className="absolute top-[38%] -left-40 w-[22rem] max-w-none -rotate-12 opacity-60"
-      />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/art/clouds-a.webp"
-        alt=""
-        width={460}
-        height={245}
-        decoding="async"
-        className="absolute top-24 -left-10 w-72 max-w-none opacity-80"
-      />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/art/clouds-b.webp"
-        alt=""
-        width={460}
-        height={245}
-        decoding="async"
-        className="absolute right-[8%] bottom-24 w-64 max-w-none opacity-70"
-      />
-    </div>
-  );
-}
-
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const miniApp = isEnabled("ff_telegram_miniapp");
   const nonce = (await headers()).get("x-nonce") ?? undefined;
@@ -132,11 +83,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <Suspense fallback={null}>
             <NavProgress />
           </Suspense>
-          <Shell
-            decor={<Decor />}
-            footer={<SiteFooter />}
-            rail={<PlatformRail />}
-          >
+          <Shell footer={<SiteFooter />} rail={<PlatformRail />}>
             {children}
           </Shell>
           {miniApp && <MiniApp />}

@@ -5,8 +5,8 @@ import { EventView } from "@/components/events/event-view";
 import { RaidContributions } from "@/components/social/raid-contributions";
 import { AboutPosts } from "@/components/social/about-posts";
 import { Thread } from "@/components/social/thread";
-import { Breadcrumbs } from "@/components/ui/breadcrumbs";
-import { Notice } from "@/components/ui/notice";
+import { Page } from "@/components/ui/page";
+import { discussionsEnabled } from "@/lib/community/discussions";
 import { requireFlag } from "@/lib/flags";
 import { safeBack } from "@/lib/nav/back";
 import { safely } from "@/lib/safe";
@@ -67,25 +67,22 @@ export default async function EventPage({
   if (!event) notFound();
   const here = eventPath(id);
   const fromMap = safeBack(sp.back, ["/map"]);
-  const [place, project, results, people, requests] = await Promise.all([
+  const [place, project, results, people, requests, raid] = await Promise.all([
     placeOf(event.markerId),
     eventProject(event),
     event.hasResults ? getEventResults(event) : null,
     safely("event people", () => attendeesOf(viewer, event), []),
     safely("event requests", () => requestsOf(viewer, event), []),
+    // the tab is there only when there is something in it
+    RaidContributions({ event, viewer }),
   ]);
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8">
-      <Breadcrumbs
-        items={[
-          { label: "События", href: "/social/calendar" },
-          { label: event.title },
-        ]}
-        back={fromMap ? { href: fromMap, label: "← К карте" } : undefined}
-      />
-      <div className="mt-3 mb-4 empty:hidden">
-        <Notice error={sp.error} ok={sp.ok} okTexts={OK_TEXTS} />
-      </div>
+    <Page
+      up={{ label: "События", href: "/social/calendar" }}
+      from={fromMap ? { href: fromMap, label: "К карте" } : undefined}
+      feedback={sp}
+      okTexts={OK_TEXTS}
+    >
       <EventView
         event={event}
         viewer={{
@@ -100,14 +97,16 @@ export default async function EventPage({
         people={people}
         requests={requests}
         back={here}
-        extra={<RaidContributions event={event} viewer={viewer} />}
+        extra={raid}
+        posts={
+          <AboutPosts
+            viewer={viewer}
+            about={{ type: "event", id }}
+            path={here}
+          />
+        }
         comments={
-          <>
-            <AboutPosts
-              viewer={viewer}
-              about={{ type: "event", id }}
-              path={here}
-            />
+          discussionsEnabled() && (
             <Thread
               viewer={viewer}
               type="event"
@@ -115,9 +114,9 @@ export default async function EventPage({
               back={here}
               focus={typeof sp.focus === "string" ? sp.focus : undefined}
             />
-          </>
+          )
         }
       />
-    </div>
+    </Page>
   );
 }

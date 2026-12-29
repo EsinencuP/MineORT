@@ -17,10 +17,7 @@ export default async function NewCollectionPage({
   return (
     <Page
       narrow
-      crumbs={[
-        { label: "Подборки мест", href: "/map/collections" },
-        { label: "Новая подборка" },
-      ]}
+      up={{ label: "Подборки", href: "/map/collections" }}
       feedback={sp}
     >
       <PageTitle>Новая подборка</PageTitle>

@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { createProjectAction } from "@/app/actions/projects";
 import { NeedsInput } from "@/components/projects/needs-input";
 import { ProjectFields } from "@/components/projects/project-fields";
 import { PendingButton } from "@/components/social/pending-button";
 import { Card } from "@/components/ui/card";
-import { Notice } from "@/components/ui/notice";
+import { Page, PageHead } from "@/components/ui/page";
+import { EmptyState } from "@/components/ui/states";
+import { ButtonLink } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/guards";
 import { requireFlag } from "@/lib/flags";
 import { safely } from "@/lib/safe";
 import { listMyGallery } from "@/lib/social/gallery";
 import { getViewer } from "@/lib/social/viewer";
-import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Новый проект" };
@@ -31,41 +31,32 @@ export default async function NewProjectPage({
     .map((g) => ({ id: g.id, caption: g.caption }));
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-8 sm:py-10">
-      <Breadcrumbs
-        items={[
-          { label: "Общение", href: "/social" },
-          { label: "Проекты", href: "/social/projects" },
-          { label: "Новый проект" },
-        ]}
-      />
-      <h1 className="mt-3 text-[clamp(1.9rem,5vw,2.8rem)] leading-tight">
-        Новый проект
-      </h1>
-      <div className="mt-5 flex flex-col gap-4">
-        <Notice error={sp.error} />
-        {viewer.canPublish ? (
-          <Card>
-            <form action={createProjectAction} className="flex flex-col gap-4">
-              <ProjectFields covers={covers} />
-              <NeedsInput />
-              <PendingButton className="self-start" pendingText="Создаём…">
-                Создать проект
-              </PendingButton>
-            </form>
-          </Card>
-        ) : (
-          <p className="border-line bg-surface rounded-2xl border p-4 text-sm">
-            Проекты создают участники сервера.{" "}
-            <Link
-              href="/onboarding/minecraft"
-              className="text-brand-700 font-semibold underline underline-offset-4"
-            >
-              Получить допуск
-            </Link>
-          </p>
-        )}
-      </div>
-    </div>
+    <Page
+      narrow
+      up={{ label: "Проекты", href: "/social/projects" }}
+      feedback={{ error: sp.error }}
+    >
+      <PageHead title="Новый проект" />
+      {viewer.canPublish ? (
+        <Card>
+          <form action={createProjectAction} className="flex flex-col gap-4">
+            <ProjectFields covers={covers} />
+            <NeedsInput />
+            <PendingButton className="self-start" pendingText="Создаём…">
+              Создать проект
+            </PendingButton>
+          </form>
+        </Card>
+      ) : (
+        <EmptyState
+          title="Проекты создают участники сервера"
+          action={
+            <ButtonLink href="/onboarding/minecraft">
+              Получить доступ
+            </ButtonLink>
+          }
+        />
+      )}
+    </Page>
   );
 }

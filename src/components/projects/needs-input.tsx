@@ -1,16 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { buttonClass } from "@/components/ui/button-styles";
+import { Icon } from "@/components/ui/icon";
 
 /** What the project needs: a title, an optional amount and a unit ("железо · 192 · шт."), up to 15 rows. */
 export function NeedsInput({ max = 15 }: { max?: number }) {
   const [rows, setRows] = useState<number[]>([1]);
   const [next, setNext] = useState(2);
-  const field =
-    "bg-paper text-ink border-line min-h-11 rounded-xl border px-3 text-sm";
+  const field = "field min-h-11";
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="text-sm font-medium">Что нужно</legend>
+      <legend className="mb-1.5 font-medium">Что нужно</legend>
       {rows.map((id, i) => (
         <div key={id} className="flex flex-wrap items-center gap-2">
           <input
@@ -43,14 +44,13 @@ export function NeedsInput({ max = 15 }: { max?: number }) {
               onClick={() => setRows((r) => r.filter((x) => x !== id))}
               className="hover:bg-danger-bg text-danger rounded-btn inline-flex size-11 items-center justify-center"
             >
-              ✕
+              <Icon name="close" />
             </button>
           )}
         </div>
       ))}
-      <p className="text-ink-muted text-xs">
-        Количество можно не указывать: тогда это пункт «сделано / не сделано»,
-        например «нужен дизайнер».
+      <p className="text-ink-muted text-sm">
+        Количество можно не указывать, например «нужен архитектор».
       </p>
       {rows.length < max && (
         <button
@@ -59,9 +59,10 @@ export function NeedsInput({ max = 15 }: { max?: number }) {
             setRows((r) => [...r, next]);
             setNext((n) => n + 1);
           }}
-          className="text-brand-700 min-h-11 self-start text-sm font-semibold underline underline-offset-4"
+          className={buttonClass("secondary", "self-start")}
         >
-          ＋ Добавить потребность
+          <Icon name="plus" />
+          Добавить строку
         </button>
       )}
     </fieldset>

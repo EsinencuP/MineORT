@@ -1,8 +1,7 @@
 import { notFound, redirect } from "next/navigation";
-import { InboxView } from "@/components/notifications/inbox-view";
-import { Breadcrumbs } from "@/components/ui/breadcrumbs";
+import { InboxView, ReadAll } from "@/components/notifications/inbox-view";
 import { ButtonLink } from "@/components/ui/button";
-import { Notice } from "@/components/ui/notice";
+import { Page, PageHead } from "@/components/ui/page";
 import {
   inbox,
   mutedScopes,
@@ -12,6 +11,8 @@ import {
 import { getViewer } from "@/lib/social/viewer";
 
 export const metadata = { title: "Уведомления" };
+
+const HERE = "/dashboard/notifications";
 
 export default async function NotificationsPage({
   searchParams,
@@ -26,32 +27,19 @@ export default async function NotificationsPage({
   ]);
   const items = await inbox(viewer, preferences, muted);
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-8">
-      <Breadcrumbs
-        items={[
-          { label: "Личный кабинет", href: "/dashboard" },
-          { label: "Уведомления" },
-        ]}
+    <Page narrow feedback={sp}>
+      <PageHead
+        title="Уведомления"
+        action={
+          <>
+            {items.some((item) => !item.read_at) && <ReadAll back={HERE} />}
+            <ButtonLink href={`${HERE}/settings`} variant="ghost">
+              Настроить
+            </ButtonLink>
+          </>
+        }
       />
-      <div className="mt-3 mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[clamp(1.5rem,4vw,2.1rem)] leading-tight">
-          Уведомления
-        </h1>
-        <ButtonLink
-          href="/dashboard/notifications/settings"
-          variant="secondary"
-        >
-          Настроить
-        </ButtonLink>
-      </div>
-      <div className="mb-4 empty:hidden">
-        <Notice error={sp.error} ok={sp.ok} okTexts={{}} />
-      </div>
-      <InboxView
-        items={items}
-        canReply={viewer.canPublish}
-        back="/dashboard/notifications"
-      />
-    </div>
+      <InboxView items={items} canReply={viewer.canPublish} back={HERE} />
+    </Page>
   );
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import type { IconName } from "@/components/ui/icon";
 import { rankOf } from "@/lib/community/profile";
 import { isEnabled, type FlagName } from "@/lib/flags";
 import type { Viewer } from "@/lib/social/viewer";
@@ -10,7 +11,7 @@ type Kind = {
   title: string;
   /** Next to a line. */
   note: string;
-  icon: string;
+  icon: IconName;
   flag: FlagName;
   href: (target: string) => string;
 };
@@ -19,42 +20,42 @@ export const CHRONICLE_KINDS = {
   discovery: {
     title: "Открытия",
     note: "Открытие",
-    icon: "compass",
+    icon: "book",
     flag: "ff_community_wiki",
     href: (t) => `/wiki/${t}`,
   },
   build: {
     title: "Постройки",
     note: "Новая постройка",
-    icon: "house",
+    icon: "cube",
     flag: "ff_community_builds",
     href: (t) => `/social/builds/${t}`,
   },
   project: {
     title: "Проекты",
     note: "Проект завершён",
-    icon: "crafting",
+    icon: "hammer",
     flag: "ff_p1a",
     href: (t) => `/social/projects/${t}`,
   },
   event: {
     title: "События",
     note: "Событие прошло",
-    icon: "bell",
+    icon: "calendar",
     flag: "ff_p1b_social",
     href: (t) => `/social/calendar/${t}`,
   },
   guild: {
     title: "Гильдии",
     note: "Новая гильдия",
-    icon: "castle",
+    icon: "shield",
     flag: "ff_p1b_guilds",
     href: (t) => `/guilds/${t}`,
   },
   player: {
     title: "Участники",
     note: "Новый участник",
-    icon: "shield",
+    icon: "user",
     flag: "ff_p1a",
     href: (t) => `/players/${encodeURIComponent(t)}`,
   },

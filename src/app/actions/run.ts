@@ -1,4 +1,5 @@
 import "server-only";
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireFlag, type FlagName } from "@/lib/flags";
 import { safeReturnTo } from "@/lib/auth/session-policy";
@@ -43,4 +44,26 @@ export async function run<T>(
   url.searchParams.delete("ok");
   url.searchParams.set(error ? "error" : "ok", error ?? okKey);
   redirect(url.pathname + url.search + url.hash);
+}
+
+/** A mark (a like) answers in place: the page is drawn anew and the reader stays where they were. */
+export async function runInPlace(
+  formData: FormData,
+  fallback: string,
+  fn: (viewer: Viewer) => Promise<unknown>,
+  flag: FlagName = "ff_p1a",
+) {
+  await requireFlag(flag);
+  const back = safeReturnTo(str(formData.get("return_to")) || fallback);
+  const viewer = await getViewer();
+  if (!viewer.userId) redirect(`/login?return_to=${encodeURIComponent(back)}`);
+  try {
+    await fn(viewer);
+  } catch (e) {
+    if (!(e instanceof SocialError)) throw e;
+    const url = new URL(back, "http://x");
+    url.searchParams.set("error", e.code);
+    redirect(url.pathname + url.search);
+  }
+  refresh();
 }

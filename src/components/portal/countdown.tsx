@@ -18,7 +18,7 @@ export function Countdown({ target }: { target: string }) {
   if (now === null)
     return (
       <span
-        className="inline-block h-6 w-28 animate-pulse rounded bg-[color:var(--line)]"
+        className="bg-line inline-block h-4 w-24 animate-pulse rounded"
         aria-hidden="true"
       />
     );
@@ -32,9 +32,5 @@ export function Countdown({ target }: { target: string }) {
     (h > 0 || d === 0) && plural(h, "час", "часа", "часов"),
     d === 0 && plural(m, "минута", "минуты", "минут"),
   ].filter(Boolean);
-  return (
-    <span className="font-pixel text-[max(1.125rem,1em)]">
-      {parts.join(" ")}
-    </span>
-  );
+  return <span className="font-semibold">{parts.join(" ")}</span>;
 }

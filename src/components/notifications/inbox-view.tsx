@@ -5,62 +5,78 @@ import {
 } from "@/app/actions/notifications";
 import { LocalTime } from "@/components/social/local-time";
 import { PendingButton } from "@/components/social/pending-button";
-import { Card } from "@/components/ui/card";
+import { Disclosure } from "@/components/ui/disclosure";
+import { Icon, type IconName } from "@/components/ui/icon";
+import { Menu, type MenuEntry } from "@/components/ui/menu";
+import { RowList } from "@/components/ui/row";
 import { EmptyState } from "@/components/ui/states";
 import { notificationLabels, type inbox } from "@/lib/community/notifications";
 import { canMute, type Category } from "@/lib/community/preferences";
 import { OpenLink } from "./open-link";
 
 export type InboxItem = Awaited<ReturnType<typeof inbox>>[number];
+type Reply = NonNullable<NonNullable<InboxItem["target"]>["reply"]>;
 
-const ICON: Record<Category, string> = {
+const ICON: Record<Category, IconName> = {
   news: "bell",
-  game: "campfire",
-  events: "bell",
+  game: "mail",
+  events: "calendar",
   guilds: "shield",
-  social: "house",
+  social: "comment",
   progress: "trophy",
-  staff: "shield",
+  staff: "flag",
 };
-const small = "min-h-11 px-3 text-sm";
+/** More than this is a press away. */
+const FIRST = 10;
 
-function Reply({
-  reply,
-  back,
-}: {
-  reply: NonNullable<NonNullable<InboxItem["target"]>["reply"]>;
-  back: string;
-}) {
+function ReplyForm({ reply, back }: { reply: Reply; back: string }) {
   return (
-    <details className="basis-full">
-      <summary className="text-brand-700 inline-flex min-h-11 cursor-pointer items-center px-3 text-sm font-semibold">
-        Ответить
-      </summary>
-      <form
-        action={addCommentAction}
-        className="flex flex-col items-start gap-2 pb-2"
-      >
-        <input type="hidden" name="return_to" value={back} />
-        <input type="hidden" name="type" value={reply.type} />
-        <input type="hidden" name="target" value={reply.targetId} />
-        <input type="hidden" name="parent" value={reply.commentId} />
-        <textarea
-          aria-label="Ваш ответ"
-          name="body"
-          required
-          maxLength={1500}
-          rows={3}
-          className="border-line bg-paper w-full rounded-xl border p-3 text-base"
-        />
-        <PendingButton>Отправить</PendingButton>
-      </form>
-    </details>
+    <form action={addCommentAction} className="flex flex-col gap-3">
+      <input type="hidden" name="return_to" value={back} />
+      <input type="hidden" name="type" value={reply.type} />
+      <input type="hidden" name="target" value={reply.targetId} />
+      <input type="hidden" name="parent" value={reply.commentId} />
+      <textarea
+        aria-label="Ваш ответ"
+        name="body"
+        required
+        maxLength={1500}
+        rows={4}
+        className="field w-full"
+      />
+      <PendingButton className="self-end">Отправить</PendingButton>
+    </form>
   );
+}
+
+function menuOf(item: InboxItem, canReply: boolean, back: string) {
+  const target = item.target!;
+  const entries: (MenuEntry | false | undefined)[] = [
+    canReply &&
+      target.reply && {
+        label: "Ответить",
+        icon: "comment",
+        dialog: <ReplyForm reply={target.reply} back={back} />,
+      },
+    !item.read_at && {
+      label: "Прочитано",
+      icon: "check",
+      action: readNotificationsAction,
+      fields: { return_to: back, id: item.id },
+    },
+    canMute(target.scope) && {
+      label: "Больше не присылать об этом",
+      icon: "bell-off",
+      action: toggleNotificationMuteAction,
+      fields: { return_to: back, scope: target.scope },
+    },
+  ];
+  return entries.filter((entry) => !!entry);
 }
 
 /** What happened, newest first. `back` is the page the buttons return to. */
 export function InboxView({
-  items,
+  items: all,
   canReply,
   back,
   brief = false,
@@ -71,6 +87,7 @@ export function InboxView({
   /** Only what happened, without buttons. */
   brief?: boolean;
 }) {
+  const items = all.filter((item) => item.target);
   if (!items.length)
     return (
       <EmptyState
@@ -78,102 +95,72 @@ export function InboxView({
         description="Здесь появятся приглашения, ответы и напоминания о ваших событиях."
       />
     );
-  const returnTo = <input type="hidden" name="return_to" value={back} />;
-  return (
-    <div className="flex flex-col gap-3">
-      {!brief && items.some((item) => !item.read_at) && (
-        <form action={readNotificationsAction} className="self-end">
-          {returnTo}
-          <input type="hidden" name="id" value="all" />
-          <PendingButton variant="ghost" className={small} pendingText="…">
-            Прочитать всё
-          </PendingButton>
-        </form>
-      )}
-      <Card>
-        <ul className="divide-line divide-y">
-          {items.map(
-            ({ target, ...item }) =>
-              target && (
-                <li
-                  key={item.id}
-                  className="grid grid-cols-[28px_minmax(0,1fr)] gap-x-3 pt-3.5 first:pt-0 last:-mb-3"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={`/map/ui/markers/${ICON[item.category]}.png`}
-                    alt=""
-                    width={28}
-                    height={28}
-                    className="pixelated"
-                  />
-                  <OpenLink
-                    id={item.id}
-                    unread={!item.read_at}
-                    href={target.href}
-                  >
-                    <span className="flex flex-wrap items-baseline gap-x-2">
-                      <span className={item.read_at ? "" : "font-semibold"}>
-                        {notificationLabels[item.kind] ?? "Обновление MineOrt"}
-                      </span>
-                      {!item.read_at && (
-                        <span className="text-brand-700 text-sm font-semibold">
-                          новое
-                        </span>
-                      )}
-                      <span className="text-ink-muted ml-auto text-sm">
-                        <LocalTime iso={item.due_at} short />
-                      </span>
-                    </span>
-                    <span className="mt-0.5 block break-words underline decoration-(--line) underline-offset-4 group-hover:decoration-current">
-                      {target.title}
-                    </span>
-                    {target.deadline && (
-                      <span className="text-ink-muted mt-0.5 block text-sm">
-                        Место до <LocalTime iso={target.deadline} short />
-                      </span>
-                    )}
-                  </OpenLink>
-                  <div className="col-start-2 -ml-3 flex min-h-2.5 flex-wrap">
-                    {!brief && !item.read_at && (
-                      <form action={readNotificationsAction}>
-                        {returnTo}
-                        <input type="hidden" name="id" value={item.id} />
-                        <PendingButton
-                          variant="ghost"
-                          className={small}
-                          pendingText="…"
-                        >
-                          Прочитано
-                        </PendingButton>
-                      </form>
-                    )}
-                    {!brief && canMute(target.scope) && (
-                      <form action={toggleNotificationMuteAction}>
-                        {returnTo}
-                        <input
-                          type="hidden"
-                          name="scope"
-                          value={target.scope}
-                        />
-                        <PendingButton
-                          variant="ghost"
-                          className={small}
-                          pendingText="…"
-                        >
-                          Заглушить
-                        </PendingButton>
-                      </form>
-                    )}
-                    {target.reply && canReply && (
-                      <Reply reply={target.reply} back={back} />
-                    )}
-                  </div>
-                </li>
-              ),
+  const list = (part: InboxItem[]) => (
+    <RowList className="overflow-visible">
+      {part.map((item) => (
+        <li key={item.id} className="flex items-start gap-1 pr-1">
+          <OpenLink
+            id={item.id}
+            unread={!item.read_at}
+            href={item.target!.href}
+          >
+            <Icon
+              name={ICON[item.category]}
+              size={24}
+              className={`mt-0.5 ${item.read_at ? "text-ink-muted" : "text-brand-700"}`}
+            />
+            <span className="min-w-0 flex-1">
+              <span
+                className={`block break-words ${item.read_at ? "" : "font-semibold"}`}
+              >
+                {item.target!.title}
+              </span>
+              <span className="text-ink-muted block text-sm">
+                {notificationLabels[item.kind] ?? "Обновление MineOrt"},{" "}
+                <LocalTime iso={item.due_at} short />
+                {!item.read_at && (
+                  <span className="text-brand-700 font-semibold"> новое</span>
+                )}
+              </span>
+              {item.target!.deadline && (
+                <span className="block text-sm">
+                  Место до <LocalTime iso={item.target!.deadline} short />
+                </span>
+              )}
+            </span>
+          </OpenLink>
+          {!brief && (
+            <Menu
+              label="Действия с уведомлением"
+              entries={menuOf(item, canReply, back)}
+              className="mt-1.5"
+            />
           )}
-        </ul>
-      </Card>
+        </li>
+      ))}
+    </RowList>
+  );
+  return (
+    <div className="flex flex-col gap-2">
+      {list(items.slice(0, FIRST))}
+      {items.length > FIRST && (
+        <Disclosure label={`Раньше, ещё ${items.length - FIRST}`}>
+          {list(items.slice(FIRST))}
+        </Disclosure>
+      )}
     </div>
+  );
+}
+
+/** Marks everything as read. */
+export function ReadAll({ back }: { back: string }) {
+  return (
+    <form action={readNotificationsAction}>
+      <input type="hidden" name="return_to" value={back} />
+      <input type="hidden" name="id" value="all" />
+      <PendingButton variant="secondary" pendingText="…">
+        Прочитать всё
+      </PendingButton>
+    </form>
   );
 }

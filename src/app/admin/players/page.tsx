@@ -19,7 +19,7 @@ export default async function PlayersPage({
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold">Игроки</h1>
+      <h1 className="mb-4">Игроки</h1>
       <form role="search" method="get" className="mb-6 flex gap-2">
         <label htmlFor="q" className="sr-only">
           Поиск игрока
@@ -30,7 +30,7 @@ export default async function PlayersPage({
           defaultValue={q}
           maxLength={60}
           placeholder="Ник, Telegram или имя"
-          className="border-line bg-paper text-ink min-h-11 min-w-0 flex-1 rounded-lg border px-3"
+          className="field min-h-11 min-w-0 flex-1"
         />
         <Button type="submit">Найти</Button>
       </form>
@@ -43,7 +43,7 @@ export default async function PlayersPage({
             return (
               <li
                 key={p.id}
-                className="border-line flex flex-wrap items-center gap-3 rounded-lg border p-3"
+                className="border-line rounded-btn flex flex-wrap items-center gap-3 border p-3"
               >
                 <StatusBadge tone={s.tone}>{s.text}</StatusBadge>
                 <Link
@@ -55,8 +55,11 @@ export default async function PlayersPage({
                 <span className="text-ink-muted text-sm">
                   {p.telegram_username
                     ? `@${p.telegram_username}`
-                    : "без Telegram"}{" "}
-                  · {p.site_role}
+                    : "без Telegram"}
+                  {p.site_role !== "player" &&
+                    (p.site_role === "admin"
+                      ? ", администратор"
+                      : ", модератор")}
                 </span>
               </li>
             );

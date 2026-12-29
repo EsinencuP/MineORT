@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { Icon } from "@/components/ui/icon";
 
 type Theme = "dark" | "light";
 
@@ -37,21 +38,9 @@ export function ThemeToggle() {
         theme === "dark" ? "Включить светлую тему" : "Включить тёмную тему"
       }
       title={theme === "dark" ? "Светлая тема" : "Тёмная тема"}
-      className="border-line bg-paper text-ink hover:bg-brand-50 rounded-btn inline-flex size-11 items-center justify-center border transition-colors"
+      className="hover:bg-well rounded-btn inline-flex size-11 items-center justify-center"
     >
-      <svg
-        viewBox="0 0 24 24"
-        className="size-5"
-        fill="currentColor"
-        aria-hidden="true"
-        shapeRendering="crispEdges"
-      >
-        {theme === "dark" ? (
-          <path d="M11 2h2v3h-2zM11 19h2v3h-2zM2 11h3v2H2zM19 11h3v2h-3zM5 5h2v2H5zM17 17h2v2h-2zM17 5h2v2h-2zM5 17h2v2H5zM9 8h6v1h1v6h-1v1H9v-1H8V9h1z" />
-        ) : (
-          <path d="M9 3h5v2h-2v2h-1v3h1v2h2v1h3v2h2v2h-3v2h-3v1H9v-1H7v-2H6v-2H5V9h1V7h1V5h2z" />
-        )}
-      </svg>
+      <Icon name={theme === "dark" ? "sun" : "moon"} size={24} />
     </button>
   );
 }

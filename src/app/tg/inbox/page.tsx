@@ -27,7 +27,7 @@ export default async function MiniAppInbox({
   return (
     <>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-[1.6rem] leading-tight">Входящие</h1>
+        <h1>Входящие</h1>
         <ButtonLink
           href="/dashboard/notifications/settings"
           variant="secondary"

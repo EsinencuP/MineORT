@@ -19,11 +19,7 @@ export default async function EditCollectionPage({
   return (
     <Page
       narrow
-      crumbs={[
-        { label: "Подборки мест", href: "/map/collections" },
-        { label: collection.title, href: `/map/collections/${id}` },
-        { label: "Изменить" },
-      ]}
+      up={{ label: collection.title, href: `/map/collections/${id}` }}
       feedback={sp}
     >
       <PageTitle>Изменить подборку</PageTitle>

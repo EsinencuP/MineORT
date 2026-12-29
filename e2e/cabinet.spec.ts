@@ -191,14 +191,13 @@ test("the dashboard shows four separate honest statuses and the address only aft
   await arrange("carol", "CabCarol");
   const carol = await asUser(browser, "carol");
   await expect(
-    carol.getByText("Доступ готов: сервер подтвердил"),
+    carol.getByRole("heading", { name: "Доступ готов, заходите в игру" }),
   ).toBeVisible();
-  await expect(carol.getByText("Допуск получен")).toBeVisible();
-  await expect(carol.getByText("Заявка", { exact: true })).toBeVisible();
-  await expect(carol.getByText("Личность в игре")).toBeVisible();
+  for (const title of ["Заявка", "Допуск", "Доступ на сервере", "Ник в игре"])
+    await expect(carol.getByText(title, { exact: true })).toBeVisible();
   await expect(carol.getByText(ADDRESS)).toBeVisible();
   await expect(
-    carol.getByRole("link", { name: "Инструкция по установке и подключению" }),
+    carol.getByRole("main").getByRole("link", { name: "Как войти" }),
   ).toBeVisible();
 
   const id = await userIdOf("carol");
@@ -207,7 +206,9 @@ test("the dashboard shows four separate honest statuses and the address only aft
     .update({ applied_state: "pending" })
     .eq("user_id", id);
   await carol.goto("/dashboard");
-  await expect(carol.getByText("Применяется на сервере")).toBeVisible();
+  await expect(
+    carol.getByRole("heading", { name: "Доступ одобрен" }),
+  ).toBeVisible();
   expect(await carol.content()).not.toContain(ADDRESS);
 
   await db

@@ -4,7 +4,7 @@ import { buttonClass, type ButtonVariant } from "./button-styles";
 
 // Server-safe pieces live here; the interactive Button (it reads the form status) is a client component.
 export { Button } from "./button-client";
-export { buttonClass, circleClass } from "./button-styles";
+export { buttonClass } from "./button-styles";
 
 export function ButtonLink({
   variant = "primary",

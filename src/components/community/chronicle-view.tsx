@@ -1,7 +1,8 @@
-import Link from "next/link";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { PageHead } from "@/components/ui/page";
 import { EmptyState } from "@/components/ui/states";
+import { TabLinks } from "@/components/ui/tab-links";
 import {
   CHRONICLE_KINDS,
   type ChronicleKind,
@@ -11,9 +12,6 @@ import {
 import { fullDate, shortDate } from "@/lib/site/dates";
 import { weekLine } from "@/lib/site/week";
 import { ChronicleLines } from "./chronicle-lines";
-
-const CHIP =
-  "border-line bg-surface hover:border-brand-500 rounded-btn inline-flex min-h-11 items-center border px-4 text-sm font-medium aria-[current=page]:border-brand-500 aria-[current=page]:bg-well";
 
 const inWeek = (startsAt: string) =>
   `${shortDate(startsAt)} – ${shortDate(new Date(Date.parse(startsAt) + 6.5 * 86_400_000))}`;
@@ -49,32 +47,20 @@ export function ChronicleView({
     .filter((w) => w.line);
   return (
     <>
-      <h1 className="text-[clamp(1.5rem,4vw,2.1rem)] leading-tight">
-        Хроника мира
-      </h1>
-      <p className="mt-2 max-w-[62ch]">
-        Что нашли, построили и сделали вместе. Записи появляются сами.
-      </p>
-      <nav aria-label="Что показать" className="my-5 flex flex-wrap gap-2">
-        <Link
-          href={href(null)}
-          aria-current={kind ? undefined : "page"}
-          className={CHIP}
-        >
-          Всё
-        </Link>
-        {kinds.map((k) => (
-          <Link
-            key={k}
-            href={href(k)}
-            aria-current={kind === k ? "page" : undefined}
-            className={CHIP}
-          >
-            {CHRONICLE_KINDS[k].title}
-          </Link>
-        ))}
-      </nav>
-      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <PageHead title="Хроника мира" />
+      <TabLinks
+        label="Что показать"
+        className="mb-5"
+        items={[
+          { label: "Всё", href: href(null), current: !kind },
+          ...kinds.map((k) => ({
+            label: CHRONICLE_KINDS[k].title,
+            href: href(k),
+            current: kind === k,
+          })),
+        ]}
+      />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="flex min-w-0 flex-col gap-6">
           {!lines.length && (
             <EmptyState
@@ -84,9 +70,7 @@ export function ChronicleView({
           )}
           {[...days].map(([day, list]) => (
             <section key={day} aria-label={day}>
-              <h2 className="text-ink-muted mb-2 text-sm font-semibold">
-                {day}
-              </h2>
+              <h2 className="mb-2 text-base">{day}</h2>
               <ChronicleLines lines={list} />
             </section>
           ))}
@@ -102,7 +86,7 @@ export function ChronicleView({
         </div>
         {told.length > 0 && (
           <Card className="flex flex-col gap-4 max-lg:order-first sm:p-5">
-            <h2 className="text-lg">Итоги недели</h2>
+            <h2>Итоги недели</h2>
             {told.map((w, i) => (
               <div key={w.startsAt} className={i ? "max-lg:hidden" : undefined}>
                 <p className="text-ink-muted text-sm">{inWeek(w.startsAt)}</p>

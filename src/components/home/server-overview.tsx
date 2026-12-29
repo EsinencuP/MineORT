@@ -1,116 +1,125 @@
 import Link from "next/link";
+import { CopyButton } from "@/components/portal/copy-button";
 import { MinecraftAvatar } from "@/components/portal/minecraft-avatar";
 import { Card } from "@/components/ui/card";
+import { StatLine } from "@/components/ui/stat-line";
 import { StatusBadge, type BadgeTone } from "@/components/ui/status-badge";
-import { isEnabled } from "@/lib/flags";
+import { pageIsOn } from "@/lib/menu";
 import { formatWorldTime } from "@/lib/site/server-snapshot";
 import type {
   ServerOverviewInfo,
   ServerStatus,
 } from "@/lib/site/server-status";
 
-const STATUS: Record<ServerStatus, { tone: BadgeTone; text: string }> = {
-  online: { tone: "ok", text: "Сервер в сети" },
-  offline: { tone: "danger", text: "Сервер недоступен" },
-  paused: { tone: "warn", text: "Вход временно закрыт" },
-  unknown: { tone: "neutral", text: "Статус уточняется" },
+const STATUS: Record<
+  ServerStatus,
+  { tone: BadgeTone; text: string; note?: string }
+> = {
+  online: { tone: "ok", text: "В сети" },
+  offline: {
+    tone: "danger",
+    text: "Не отвечает",
+    note: "Сервер сейчас недоступен. Когда он вернётся, здесь будет видно, кто играет.",
+  },
+  paused: {
+    tone: "warn",
+    text: "Закрыт",
+    note: "Идут технические работы, вход временно закрыт.",
+  },
+  unknown: {
+    tone: "neutral",
+    text: "Уточняется",
+    note: "Состояние сервера пока неизвестно.",
+  },
 };
 
 function Roster({ info }: { info: ServerOverviewInfo }) {
-  if (info.status !== "online") return null;
   const { roster } = info;
   if (info.players === 0)
-    return <p className="text-ink-muted text-sm">Сейчас никто не играет.</p>;
+    return <p className="text-ink-muted">Сейчас никто не играет.</p>;
   if (roster.state === "restricted")
     return (
-      <p className="text-ink-muted text-sm">
-        Список игроков доступен участникам сервера.
-      </p>
+      <p className="text-ink-muted">Кто именно играет, видят участники.</p>
     );
-  if (roster.state !== "visible")
-    return (
-      <p className="text-ink-muted text-sm">Список игроков пока недоступен.</p>
-    );
-  if (roster.nicknames.length === 0)
-    return (
-      <p className="text-ink-muted text-sm">
-        Сейчас в игре нет игроков, которых вы можете видеть.
-      </p>
-    );
-  const profiles = isEnabled("ff_p1a");
-
+  if (roster.state !== "visible" || !roster.nicknames.length) return null;
+  const profiles = pageIsOn("/players");
   return (
-    <>
-      <h3 className="mb-2 text-base">Сейчас в игре</h3>
-      <ul className="flex flex-wrap gap-2">
-        {roster.nicknames.map((nick) => (
-          <li
-            key={nick}
-            className="border-line bg-paper flex items-center gap-2 rounded-lg border py-1 pr-2 pl-1 text-sm"
-          >
-            <span aria-hidden="true">
-              <MinecraftAvatar nick={nick} size={24} />
-            </span>
+    <ul aria-label="Сейчас в игре" className="flex flex-wrap gap-x-4 gap-y-1">
+      {roster.nicknames.map((nick) => {
+        const face = (
+          <>
+            <MinecraftAvatar nick={nick} size={24} />
+            {nick}
+          </>
+        );
+        return (
+          <li key={nick}>
             {profiles ? (
               <Link
                 href={`/players/${nick}`}
-                className="underline-offset-2 hover:underline"
+                className="inline-flex min-h-9 items-center gap-2 font-medium hover:underline"
               >
-                {nick}
+                {face}
               </Link>
             ) : (
-              nick
+              <span className="inline-flex min-h-9 items-center gap-2 font-medium">
+                {face}
+              </span>
             )}
           </li>
-        ))}
-      </ul>
-    </>
+        );
+      })}
+    </ul>
   );
 }
 
-export function ServerOverview({ info }: { info: ServerOverviewInfo }) {
+/** What the server does now, who plays, and the address for those who may join. */
+export function ServerOverview({
+  info,
+  address,
+}: {
+  info: ServerOverviewInfo;
+  address?: string | null;
+}) {
   const status = STATUS[info.status];
-  const fields = [
-    {
-      label: "Игроки онлайн",
-      value:
-        info.players === null
-          ? "—"
-          : info.maxPlayers === null
-            ? String(info.players)
-            : `${info.players} / ${info.maxPlayers}`,
-    },
-    {
-      label: "Время в мире",
-      value: info.worldTime === null ? "—" : formatWorldTime(info.worldTime),
-    },
-    { label: "Версия", value: info.version ?? "—" },
-  ];
-
   return (
-    <Card aria-labelledby="server-overview" className="min-w-0">
+    <Card
+      aria-labelledby="server-overview"
+      className="flex min-w-0 flex-col gap-4"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="server-overview" className="text-xl">
+        <h2 id="server-overview" className="text-lg">
           Состояние сервера
         </h2>
         <StatusBadge tone={status.tone}>{status.text}</StatusBadge>
       </div>
-      <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-        {fields.map(({ label, value }) => (
-          <div
-            key={label}
-            className="border-line bg-paper min-w-0 rounded-xl border p-2.5 sm:p-3"
-          >
-            <dt className="text-ink-muted text-xs">{label}</dt>
-            <dd className="mt-1 font-semibold break-words tabular-nums">
-              {value}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      {info.status === "online" && (
-        <div className="border-line mt-4 border-t pt-3">
-          <Roster info={info} />
+      {status.note && <p className="text-ink-muted">{status.note}</p>}
+      <StatLine
+        items={[
+          {
+            label: "Сейчас играют",
+            value:
+              info.players === null
+                ? null
+                : info.maxPlayers === null
+                  ? info.players
+                  : `${info.players} из ${info.maxPlayers}`,
+          },
+          {
+            label: "Время в мире",
+            value:
+              info.worldTime === null ? null : formatWorldTime(info.worldTime),
+          },
+          { label: "Версия", value: info.version },
+        ]}
+      />
+      {info.status === "online" && <Roster info={info} />}
+      {address && (
+        <div className="border-line mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t pt-3">
+          <span className="min-w-0 font-mono break-all select-all">
+            {address}
+          </span>
+          <CopyButton text={address} label="Копировать адрес" />
         </div>
       )}
     </Card>

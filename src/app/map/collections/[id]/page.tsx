@@ -26,11 +26,7 @@ export default async function CollectionPage({
   const mine = collection.author_id === viewer.userId;
   return (
     <Page
-      crumbs={[
-        { label: "Карта", href: "/map" },
-        { label: "Подборки мест", href: "/map/collections" },
-        { label: collection.title },
-      ]}
+      up={{ label: "Подборки", href: "/map/collections" }}
       feedback={feedback}
       okTexts={{ saved: "Подборка сохранена." }}
     >

@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { safeReturnTo } from "@/lib/auth/session-policy";
 import {
@@ -116,26 +117,6 @@ export async function reportCommentAction(form: FormData) {
   answer(form, back, { ok: "reported" });
 }
 
-export async function reactPostAction(form: FormData) {
-  const viewer = await actor();
-  const id = str(form, "post_id");
-  const kind = str(form, "kind");
-  if (
-    viewer.cls === "restricted" ||
-    !EVENT_ID.test(id) ||
-    !["like", "fire", "build", "wow"].includes(kind)
-  )
-    notFound();
-  const { error } = await db().rpc("community_react", {
-    p_user: viewer.userId,
-    p_post: id,
-    p_kind: kind,
-  });
-  if (error?.code === "P0001") notFound();
-  if (error) throw new Error(`post reaction: ${error.message}`);
-  redirect(safeReturnTo(str(form, "return_to")));
-}
-
 export async function followAction(form: FormData) {
   const viewer = await actor();
   const id = str(form, "target");
@@ -174,7 +155,7 @@ export async function followAction(form: FormData) {
         target_id: id,
       });
   if (error) throw new Error(`update follow: ${error.message}`);
-  redirect(safeReturnTo(str(form, "return_to")));
+  refresh();
 }
 
 export async function bookmarkAction(form: FormData) {
@@ -212,5 +193,5 @@ export async function bookmarkAction(form: FormData) {
         target_id: id,
       });
   if (error) throw new Error(`update bookmark: ${error.message}`);
-  redirect(safeReturnTo(str(form, "return_to")));
+  refresh();
 }

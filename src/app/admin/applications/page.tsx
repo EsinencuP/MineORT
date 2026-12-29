@@ -30,7 +30,7 @@ export default async function ApplicationsPage({
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold">Заявки на допуск</h1>
+      <h1 className="mb-4">Заявки на допуск</h1>
       <Notice
         error={sp.error}
         ok={sp.ok}
@@ -47,9 +47,9 @@ export default async function ApplicationsPage({
             <li key={r.id}>
               <Card>
                 <p className="font-semibold">
-                  Ник: {nickOf(r) ?? "—"}{" "}
-                  <span className="text-ink-muted text-sm font-normal">
-                    · {new Date(r.created_at).toLocaleString("ru-RU")}
+                  {nickOf(r) ?? "Без ника"}
+                  <span className="text-ink-muted block text-sm font-normal">
+                    {new Date(r.created_at).toLocaleString("ru-RU")}
                   </span>
                 </p>
                 {r.text && <p className="mt-2 whitespace-pre-wrap">{r.text}</p>}
@@ -58,16 +58,13 @@ export default async function ApplicationsPage({
                   className="mt-4 flex flex-col gap-3"
                 >
                   <input type="hidden" name="application_id" value={r.id} />
-                  <label
-                    htmlFor={`reason-${r.id}`}
-                    className="text-sm font-medium"
-                  >
+                  <label htmlFor={`reason-${r.id}`} className="font-medium">
                     Причина (обязательна при отклонении)
                   </label>
                   <input
                     id={`reason-${r.id}`}
                     name="reason"
-                    className="border-line bg-paper text-ink min-h-11 rounded-lg border px-3"
+                    className="field min-h-11"
                   />
                   <div className="flex flex-wrap gap-2">
                     <Button type="submit" name="decision" value="approve">

@@ -111,7 +111,7 @@ export function PlacePicker({
             onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
             placeholder="Найти метку"
             aria-label="Найти метку"
-            className="bg-paper text-ink border-line min-h-11 rounded-xl border px-3 text-base"
+            className="field min-h-11"
           />
           <ul className="grid gap-2 sm:grid-cols-2">
             {found.slice(0, SHOWN).map((place) => (
@@ -119,7 +119,7 @@ export function PlacePicker({
                 <button
                   type="button"
                   onClick={() => setChosen([...chosen, place.id])}
-                  className="border-line hover:border-brand-500 rounded-btn flex min-h-11 w-full items-center gap-2 border px-3 py-1.5"
+                  className="border-line hover:border-brand-600 rounded-btn flex min-h-11 w-full items-center gap-2 border px-3 py-1.5"
                 >
                   <Place place={place} />
                   <span aria-hidden="true">+</span>

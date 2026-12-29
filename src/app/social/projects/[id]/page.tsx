@@ -1,15 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { cancelProjectAction } from "@/app/actions/projects";
-import { ProjectView, projectField } from "@/components/projects/project-view";
-import { PendingButton } from "@/components/social/pending-button";
+import { ProjectView } from "@/components/projects/project-view";
 import { AboutPosts } from "@/components/social/about-posts";
 import { Thread } from "@/components/social/thread";
-import { FollowControl } from "@/components/social/thread-controls";
-import { Breadcrumbs } from "@/components/ui/breadcrumbs";
-import { Card } from "@/components/ui/card";
-import { Notice } from "@/components/ui/notice";
+import { Page } from "@/components/ui/page";
 import { discussionsEnabled, isFollowing } from "@/lib/community/discussions";
 import { requireFlag } from "@/lib/flags";
 import { safeBack, withBack } from "@/lib/nav/back";
@@ -71,79 +66,48 @@ export default async function ProjectPage({
   ]);
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8">
-      <Breadcrumbs
-        items={[
-          { label: "Проекты", href: "/social/projects" },
-          { label: p.title },
-        ]}
-        back={
-          listBack
-            ? {
-                href: listBack,
-                label: listBack.startsWith("/map")
-                  ? "← К карте"
-                  : "← К результатам",
-              }
-            : undefined
-        }
-      />
-      <div className="mt-3 mb-4 empty:hidden">
-        <Notice error={sp.error} ok={sp.ok} okTexts={OK_TEXTS} />
-      </div>
+    <Page
+      up={{ label: "Проекты", href: "/social/projects" }}
+      from={
+        listBack
+          ? {
+              href: listBack,
+              label: listBack.startsWith("/map") ? "К карте" : "К проектам",
+            }
+          : undefined
+      }
+      feedback={sp}
+      okTexts={OK_TEXTS}
+    >
       <ProjectView
         project={p}
         work={work}
         viewer={{ signedIn: !!viewer.userId, canPublish: viewer.canPublish }}
         back={here}
-        extra={
-          canFollow && (
-            <FollowControl
-              type="project"
-              id={id}
-              following={following}
-              back={here}
+        following={canFollow ? following : undefined}
+        canClose={!p.isAuthor && viewer.canModerate && p.status !== "cancelled"}
+        posts={
+          p.status !== "cancelled" && (
+            <AboutPosts
+              viewer={viewer}
+              about={{ type: "project", id }}
+              path={`/social/projects/${id}`}
             />
           )
         }
         comments={
-          p.status !== "cancelled" && (
-            <>
-              <AboutPosts
-                viewer={viewer}
-                about={{ type: "project", id }}
-                path={`/social/projects/${id}`}
-              />
-              <Thread
-                viewer={viewer}
-                type="project"
-                id={id}
-                back={here}
-                focus={typeof sp.focus === "string" ? sp.focus : undefined}
-              />
-            </>
+          p.status !== "cancelled" &&
+          discussionsEnabled() && (
+            <Thread
+              viewer={viewer}
+              type="project"
+              id={id}
+              back={here}
+              focus={typeof sp.focus === "string" ? sp.focus : undefined}
+            />
           )
         }
       />
-      {!p.isAuthor && viewer.canModerate && p.status !== "cancelled" && (
-        <Card className="mt-7">
-          <h2 className="mb-3 text-lg">Модерация</h2>
-          <form
-            action={cancelProjectAction}
-            className="flex flex-wrap items-end gap-3"
-          >
-            <input type="hidden" name="project_id" value={p.id} />
-            <input type="hidden" name="return_to" value="/social/projects" />
-            <label className="flex min-w-48 flex-1 flex-col gap-1.5 text-sm font-medium">
-              Причина закрытия
-              <input name="reason" className={projectField} />
-            </label>
-            <PendingButton variant="danger" pendingText="…">
-              Закрыть проект
-            </PendingButton>
-          </form>
-        </Card>
-      )}
-    </div>
+    </Page>
   );
 }

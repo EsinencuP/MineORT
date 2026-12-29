@@ -29,7 +29,7 @@ export function EventLeaf({ iso }: { iso: string }) {
       suppressHydrationWarning
       className="text-ink-muted grid w-12 shrink-0 content-start justify-items-center text-sm"
     >
-      <b className="font-pixel text-ink text-[28px] leading-tight">{day}</b>
+      <b className="text-ink text-[28px] leading-tight">{day}</b>
       {month.replace(".", "")}
     </time>
   );

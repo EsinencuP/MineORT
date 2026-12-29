@@ -33,7 +33,7 @@ export default async function EditGuidePage({
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold">
+      <h1 className="mb-4">
         {isNew ? "Новая статья" : "Редактирование статьи"}
       </h1>
       {error && (
@@ -67,7 +67,7 @@ export default async function EditGuidePage({
               id="category"
               name="category"
               defaultValue={article?.category ?? "install"}
-              className="border-line bg-paper text-ink min-h-11 rounded-lg border px-3"
+              className="field min-h-11"
             >
               {CATEGORIES.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -95,7 +95,7 @@ export default async function EditGuidePage({
               name="body"
               rows={16}
               defaultValue={article?.body}
-              className="border-line bg-paper text-ink rounded-lg border px-3 py-2"
+              className="field"
             />
           </div>
           <Field
@@ -109,7 +109,6 @@ export default async function EditGuidePage({
               type="checkbox"
               name="published"
               defaultChecked={article?.published ?? false}
-              className="size-5"
             />
             Опубликовать
           </label>

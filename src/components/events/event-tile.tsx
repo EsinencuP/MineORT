@@ -13,11 +13,15 @@ export const crowd = (e: Pick<EventView, "seatsLimit" | "attendees">) =>
 /** An event in a list: the day, the name and what the reader can do about it. */
 export function EventTile({ event: e }: { event: EventView }) {
   const state = eventState(e);
+  // an open sign-up and an ordinary end are what everyone expects: no label for them
+  const usual =
+    (state.tone === "ok" && !e.joined) ||
+    (e.past && !e.hasResults && !e.cancelled);
   return (
     <Link
       href={`/social/calendar/${e.id}`}
       data-event-id={e.id}
-      className="border-line bg-surface hover:border-brand-500 flex h-full gap-4 rounded-(--radius-card) border p-4"
+      className="border-line bg-surface hover:border-brand-600 rounded-card flex h-full gap-4 border p-4"
     >
       <EventLeaf iso={e.startsAt} />
       <span className="min-w-0 flex-1">
@@ -26,10 +30,14 @@ export function EventTile({ event: e }: { event: EventView }) {
         >
           {e.title}
         </b>
-        <span className="text-ink-muted mb-2 block text-sm">
-          <EventHour iso={e.startsAt} /> · {crowd(e)}
+        <span className="text-ink-muted block text-sm">
+          <EventHour iso={e.startsAt} />. {crowd(e)}
         </span>
-        <StatusBadge tone={state.tone}>{state.text}</StatusBadge>
+        {!usual && (
+          <span className="mt-1.5 block">
+            <StatusBadge tone={state.tone}>{state.text}</StatusBadge>
+          </span>
+        )}
       </span>
     </Link>
   );

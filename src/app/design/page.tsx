@@ -10,8 +10,7 @@ export default function DesignIndex() {
   if (!previewAllowed()) notFound();
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-8">
-      <p className="eyebrow">Дизайн</p>
-      <h1 className="mt-2 text-3xl">Состояния экранов</h1>
+      <h1 className="mt-2">Состояния экранов</h1>
       <p className="text-ink-muted mt-3 max-w-2xl">
         Состояния экранов из ТЗ и админки на демонстрационных данных. Рабочие
         страницы показывают только реальные данные; здесь формы отключены. Тему
@@ -30,7 +29,7 @@ export default function DesignIndex() {
               <li key={st.id}>
                 <Link
                   href={`/design/${s.id}/${st.id}`}
-                  className="border-line bg-surface hover:bg-brand-50 lift block rounded-2xl border px-4 py-3"
+                  className="border-line bg-surface hover:bg-brand-50 rounded-card block border px-4 py-3"
                 >
                   <span className="font-semibold">{st.title}</span>
                   <span className="text-ink-muted block text-sm">

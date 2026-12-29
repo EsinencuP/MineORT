@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   ADMIN_SESSION_TTL_MS,
   SESSION_TTL_MS,
+  STAFF_RETURN_MS,
   cookieOptions,
   extendedExpiry,
+  hasOutlivedStaffRights,
   isSessionValid,
   newExpiry,
   safeReturnTo,
@@ -39,6 +41,27 @@ describe("session policy", () => {
   it("rolls normal sessions forward, never admin sessions", () => {
     expect(extendedExpiry(row(), now)?.getTime()).toBe(now + SESSION_TTL_MS);
     expect(extendedExpiry(row({ is_admin_session: true }), now)).toBeNull();
+  });
+
+  it("a staff session that ran out goes on without the rights, for a week", () => {
+    const staff = (ago: number, over = {}) =>
+      row({
+        is_admin_session: true,
+        expires_at: new Date(now - ago).toISOString(),
+        ...over,
+      });
+    expect(hasOutlivedStaffRights(staff(-1000), now)).toBe(false);
+    expect(hasOutlivedStaffRights(staff(1000), now)).toBe(true);
+    expect(hasOutlivedStaffRights(staff(STAFF_RETURN_MS + 1), now)).toBe(false);
+    expect(
+      hasOutlivedStaffRights(
+        staff(1000, { revoked_at: new Date(now).toISOString() }),
+        now,
+      ),
+    ).toBe(false);
+    expect(
+      hasOutlivedStaffRights(staff(1000, { is_admin_session: false }), now),
+    ).toBe(false);
   });
 
   it("cookie is httpOnly, SameSite=Lax and Secure in production", () => {

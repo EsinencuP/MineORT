@@ -3,7 +3,7 @@ import { ErrorState } from "@/components/ui/states";
 import { safely } from "@/lib/safe";
 import { CollectionList } from "@/components/map/collections";
 import { ButtonLink } from "@/components/ui/button";
-import { Page, PageTitle } from "@/components/ui/page";
+import { Page, PageHead } from "@/components/ui/page";
 import { collectionsEnabled, listCollections } from "@/lib/map/collections";
 import { getMarkerViewer } from "@/lib/map/markers";
 import { authorsOf } from "@/lib/social/authors";
@@ -34,17 +34,15 @@ export default async function CollectionsPage({
     null,
   );
   return (
-    <Page
-      crumbs={[{ label: "Карта", href: "/map" }, { label: "Подборки мест" }]}
-      feedback={feedback}
-      okTexts={{ deleted: "Подборка удалена." }}
-    >
-      <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <PageTitle>Подборки мест</PageTitle>
-        {(viewer.member || viewer.staff) && (
-          <ButtonLink href="/map/collections/new">Новая подборка</ButtonLink>
-        )}
-      </header>
+    <Page feedback={feedback} okTexts={{ deleted: "Подборка удалена." }}>
+      <PageHead
+        title="Подборки мест"
+        action={
+          (viewer.member || viewer.staff) && (
+            <ButtonLink href="/map/collections/new">Новая подборка</ButtonLink>
+          )
+        }
+      />
       {items ? (
         <CollectionList items={items} />
       ) : (

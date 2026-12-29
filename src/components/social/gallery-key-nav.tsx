@@ -17,6 +17,9 @@ export function GalleryKeyNav({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
+      // an open menu or window takes the keys itself
+      if (document.querySelector('dialog[open], main [aria-expanded="true"]'))
+        return;
       if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
       if (e.key === "ArrowLeft" && prev) router.push(prev);
       else if (e.key === "ArrowRight" && next) router.push(next);

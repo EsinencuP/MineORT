@@ -109,7 +109,7 @@ test("admin publishes rules, creates an invitation; a player redeems it", async 
   // the rules checkbox is required before the invitation is used
   await bob.getByRole("button", { name: "Использовать приглашение" }).click();
   await expect(bob.getByLabel("Код приглашения")).not.toHaveValue("");
-  await bob.locator("#rules-invite").check();
+  await bob.getByLabel(/Я ознакомился/).check();
   await bob.getByRole("button", { name: "Использовать приглашение" }).click();
   await expect(
     bob.getByRole("heading", { level: 1, name: "Доступ одобрен" }),
@@ -120,7 +120,7 @@ test("admin publishes rules, creates an invitation; a player redeems it", async 
   await carol.goto(path);
   await carol.getByPlaceholder("Ваш Minecraft-ник").fill("Carol_Inv");
   await carol.getByRole("button", { name: "Продолжить" }).click();
-  await carol.locator("#rules-invite").check();
+  await carol.getByLabel(/Я ознакомился/).check();
   await carol.getByRole("button", { name: "Использовать приглашение" }).click();
   await expect(carol.getByText("Приглашение уже использовано.")).toBeVisible();
 
@@ -151,12 +151,15 @@ test("a player applies and a moderator decision gives access", async ({
   await expect(carol.getByText("Carol_E2E")).toBeVisible();
 
   // an application without the rules checkbox is refused, with it it goes through
-  await carol.getByText("Заполнить заявку").click();
+  await carol.getByRole("tab", { name: "Подать заявку" }).click();
   await carol
     .getByLabel("Почему вы хотите присоединиться к MineOrt?")
     .fill("Хочу играть");
   await carol.getByRole("button", { name: "Отправить заявку" }).click();
-  await carol.locator("#rules-app").check();
+  await carol
+    .getByRole("tabpanel")
+    .getByLabel(/Я ознакомился/)
+    .check();
   await carol.getByRole("button", { name: "Отправить заявку" }).click();
   await expect(
     carol.getByRole("heading", { level: 1, name: "Заявка на рассмотрении" }),
@@ -177,7 +180,7 @@ test("a player applies and a moderator decision gives access", async ({
   await expect(carol.getByText(/Мало информации/)).toBeVisible();
 
   // within 7 days a new application is refused
-  await carol.getByText("Заполнить заявку").click();
+  await carol.getByRole("tab", { name: "Подать заявку" }).click();
   await carol
     .getByLabel("Почему вы хотите присоединиться к MineOrt?")
     .fill("Ещё раз");
@@ -199,7 +202,7 @@ test("a player applies and a moderator decision gives access", async ({
     .update({ decided_at: new Date(Date.now() - 8 * 86_400_000).toISOString() })
     .eq("user_id", id);
   await carol.goto("/onboarding/minecraft");
-  await carol.getByText("Заполнить заявку").click();
+  await carol.getByRole("tab", { name: "Подать заявку" }).click();
   await carol
     .getByLabel("Почему вы хотите присоединиться к MineOrt?")
     .fill("Повторная заявка");
@@ -212,5 +215,7 @@ test("a player applies and a moderator decision gives access", async ({
   await expect(admin.getByText("Решение сохранено.")).toBeVisible();
 
   await carol.goto("/dashboard");
-  await expect(carol.getByText("Допуск получен")).toBeVisible();
+  await expect(
+    carol.getByRole("heading", { name: "Доступ одобрен" }),
+  ).toBeVisible();
 });

@@ -8,6 +8,8 @@ import {
 import { MinecraftAvatar } from "@/components/portal/minecraft-avatar";
 import { PendingButton } from "@/components/social/pending-button";
 import { RichText } from "@/components/social/rich-text";
+import { Disclosure } from "@/components/ui/disclosure";
+import { Menu, type MenuEntry } from "@/components/ui/menu";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
   discussionsEnabled,
@@ -18,14 +20,23 @@ import { safely } from "@/lib/safe";
 import { shortDate } from "@/lib/site/dates";
 import type { Viewer } from "@/lib/social/viewer";
 
-const TEXTAREA =
-  "border-line bg-paper w-full rounded-xl border p-3 text-base sm:text-sm";
-const SUMMARY =
-  "text-ink-muted hover:text-ink inline-flex min-h-11 cursor-pointer items-center text-sm";
+/** How many comments are open at once; the older ones are one press away. */
+const SHOWN = 10;
 
 type Comment = NonNullable<
   Awaited<ReturnType<typeof getThread>>
 >["comments"][number];
+
+type ThreadProps = {
+  comments: Comment[];
+  viewer: Pick<Viewer, "userId" | "canPublish"> & { canModerate?: boolean };
+  type: ThreadType;
+  id: string;
+  /** Keeps the reader on the page of the object after an action. */
+  back?: string;
+  focus?: string;
+  canPin?: boolean;
+};
 
 function CommentForm({
   type,
@@ -33,12 +44,8 @@ function CommentForm({
   back,
   parent,
   canPin = false,
-}: {
-  type: ThreadType;
-  id: string;
-  back?: string;
+}: Pick<ThreadProps, "type" | "id" | "back" | "canPin"> & {
   parent?: string;
-  canPin?: boolean;
 }) {
   return (
     <form action={addCommentAction} className="flex flex-col items-start gap-2">
@@ -46,139 +53,177 @@ function CommentForm({
       <input type="hidden" name="target" value={id} />
       {back && <input type="hidden" name="return_to" value={back} />}
       {parent && <input type="hidden" name="parent" value={parent} />}
-      <label className="w-full text-sm">
-        {parent ? "Ваш ответ" : "Ваш комментарий"}
-        <textarea
-          name="body"
-          required
-          maxLength={1500}
-          rows={parent ? 2 : 3}
-          className={TEXTAREA}
-        />
-      </label>
-      {canPin && !parent && (
-        <label className="text-sm">
-          <input type="checkbox" name="pinned" /> Закрепить на доске гильдии
-        </label>
-      )}
-      <PendingButton>{parent ? "Ответить" : "Отправить"}</PendingButton>
+      <textarea
+        name="body"
+        required
+        maxLength={1500}
+        rows={2}
+        aria-label={parent ? "Ваш ответ" : "Ваш комментарий"}
+        placeholder={parent ? "Ваш ответ" : "Написать комментарий"}
+        className="field w-full"
+      />
+      <div className="flex w-full flex-wrap items-center justify-between gap-x-4">
+        {canPin && !parent && (
+          <label className="flex min-h-11 items-center gap-3">
+            <input type="checkbox" name="pinned" /> Закрепить на доске гильдии
+          </label>
+        )}
+        <PendingButton className="ml-auto">
+          {parent ? "Ответить" : "Отправить"}
+        </PendingButton>
+      </div>
     </form>
   );
 }
 
-/** The comments themselves. `back` keeps the reader on the page of the object after an action. */
-export function CommentList({
-  comments,
+function CommentRow({
+  comment,
+  parent,
   viewer,
   type,
   id,
   back,
-}: {
-  comments: Comment[];
-  viewer: Pick<Viewer, "userId" | "canPublish"> & { canModerate?: boolean };
-  type: ThreadType;
-  id: string;
-  back?: string;
-}) {
+}: ThreadProps & { comment: Comment; parent?: Comment }) {
+  const mine = comment.author_id === viewer.userId;
+  const hidden = {
+    comment: comment.id,
+    ...(back ? { return_to: back } : {}),
+  };
+  const fields = Object.entries(hidden).map(([name, value]) => (
+    <input key={name} type="hidden" name={name} value={value} />
+  ));
+  const entries: MenuEntry[] = [];
+  if (mine || viewer.canModerate)
+    entries.push({
+      label: "Удалить",
+      icon: "trash",
+      danger: true,
+      dialog: (
+        <form action={deleteCommentAction} className="flex flex-col gap-4">
+          {fields}
+          <p>Комментарий исчезнет для всех.</p>
+          <PendingButton variant="danger" pendingText="Удаляем…">
+            Удалить комментарий
+          </PendingButton>
+        </form>
+      ),
+    });
+  if (viewer.userId && !mine)
+    entries.push({
+      label: "Пожаловаться",
+      icon: "flag",
+      dialog: (
+        <form action={reportCommentAction} className="flex flex-col gap-3">
+          {fields}
+          <textarea
+            name="reason"
+            aria-label="Причина жалобы"
+            placeholder="Что не так"
+            required
+            minLength={3}
+            maxLength={500}
+            rows={3}
+            className="field w-full"
+          />
+          <PendingButton>Отправить жалобу</PendingButton>
+        </form>
+      ),
+    });
   return (
-    <ul>
-      {comments.map((comment) => {
-        const mine = comment.author_id === viewer.userId;
-        return (
-          <li
-            key={comment.id}
-            id={`comment-${comment.id}`}
-            className={`border-line grid scroll-mt-24 grid-cols-[32px_minmax(0,1fr)] gap-3 border-b py-3.5 ${mine ? "bg-well/60 rounded-btn -mx-3 px-3" : ""}`}
+    <li
+      id={`comment-${comment.id}`}
+      className="target:bg-ok-bg grid scroll-mt-24 grid-cols-[40px_minmax(0,1fr)_auto] gap-x-3 py-3"
+    >
+      <MinecraftAvatar nick={comment.nick} size={40} />
+      <div className="min-w-0">
+        <p className="flex flex-wrap items-baseline gap-x-2">
+          <strong className="font-semibold">
+            {mine ? "Вы" : comment.author}
+          </strong>
+          <time
+            dateTime={comment.created_at}
+            className="text-ink-muted text-sm"
           >
-            <MinecraftAvatar nick={comment.nick} size={32} />
-            <div>
-              <p className="flex flex-wrap items-baseline gap-x-2">
-                <strong>{mine ? "Вы" : comment.author}</strong>
-                <time
-                  dateTime={comment.created_at}
-                  className="text-ink-muted text-sm"
-                >
-                  {shortDate(comment.created_at)}
-                </time>
-                {comment.pinned && (
-                  <StatusBadge tone="warn">Закреплено</StatusBadge>
-                )}
-                {viewer.userId && comment.unread && !mine && (
-                  <StatusBadge tone="info">Новое</StatusBadge>
-                )}
-              </p>
-              {comment.parent_id && (
-                <Link
-                  href={`?focus=${comment.parent_id}#comment-${comment.parent_id}`}
-                  className="text-brand-700 text-sm underline"
-                >
-                  В ответ на сообщение
-                </Link>
-              )}
-              <p className="mt-1 break-words whitespace-pre-wrap">
-                <RichText body={comment.body} />
-              </p>
-              <div className="flex flex-wrap gap-x-5">
-                {viewer.canPublish && (
-                  <details className="open:w-full">
-                    <summary className={SUMMARY}>Ответить</summary>
-                    <CommentForm
-                      type={type}
-                      id={id}
-                      back={back}
-                      parent={comment.id}
-                    />
-                  </details>
-                )}
-                {(mine || viewer.canModerate) && (
-                  <details className="open:w-full">
-                    <summary className={SUMMARY}>Удалить</summary>
-                    <form
-                      action={deleteCommentAction}
-                      className="flex flex-wrap items-center gap-3 pb-2 text-sm"
-                    >
-                      <input type="hidden" name="comment" value={comment.id} />
-                      {back && (
-                        <input type="hidden" name="return_to" value={back} />
-                      )}
-                      Комментарий исчезнет для всех.
-                      <PendingButton variant="danger" pendingText="Удаляем…">
-                        Удалить комментарий
-                      </PendingButton>
-                    </form>
-                  </details>
-                )}
-                {viewer.userId && !mine && (
-                  <details className="open:w-full">
-                    <summary className={SUMMARY}>Пожаловаться</summary>
-                    <form
-                      action={reportCommentAction}
-                      className="flex flex-col items-start gap-2 pb-2"
-                    >
-                      <input type="hidden" name="comment" value={comment.id} />
-                      {back && (
-                        <input type="hidden" name="return_to" value={back} />
-                      )}
-                      <textarea
-                        name="reason"
-                        aria-label="Причина жалобы"
-                        required
-                        minLength={3}
-                        maxLength={500}
-                        className={TEXTAREA}
-                      />
-                      <PendingButton variant="ghost">
-                        Отправить жалобу
-                      </PendingButton>
-                    </form>
-                  </details>
-                )}
-              </div>
-            </div>
-          </li>
-        );
-      })}
+            {shortDate(comment.created_at)}
+          </time>
+          {comment.pinned && <StatusBadge tone="warn">Закреплено</StatusBadge>}
+          {viewer.userId && comment.unread && !mine && (
+            <StatusBadge tone="info">Новое</StatusBadge>
+          )}
+        </p>
+        {comment.parent_id && (
+          <Link
+            href={`?focus=${comment.parent_id}#comment-${comment.parent_id}`}
+            className="text-ink-muted text-sm underline underline-offset-4"
+          >
+            {parent ? `Ответ для ${parent.author}` : "Ответ на комментарий"}
+          </Link>
+        )}
+        <p className="max-w-[68ch] break-words whitespace-pre-wrap">
+          <RichText body={comment.body} />
+        </p>
+        {viewer.canPublish && (
+          <Disclosure label="Ответить">
+            <CommentForm type={type} id={id} back={back} parent={comment.id} />
+          </Disclosure>
+        )}
+      </div>
+      {entries.length > 0 && (
+        <Menu label="Действия с комментарием" entries={entries} />
+      )}
+    </li>
+  );
+}
+
+/** The field to write in, then the comments from the newest one. */
+export function ThreadView(props: ThreadProps) {
+  const { comments, viewer, type, id, back, canPin, focus } = props;
+  const byId = new Map(comments.map((c) => [c.id, c]));
+  const unread = viewer.userId
+    ? comments.filter((c) => c.unread && c.author_id !== viewer.userId).length
+    : 0;
+  const rows = (list: Comment[]) => (
+    <ul className="divide-line divide-y">
+      {list.map((comment) => (
+        <CommentRow
+          key={comment.id}
+          {...props}
+          comment={comment}
+          parent={comment.parent_id ? byId.get(comment.parent_id) : undefined}
+        />
+      ))}
     </ul>
+  );
+  const older = comments.slice(SHOWN);
+  return (
+    <div className="flex max-w-3xl flex-col gap-3">
+      {viewer.canPublish && (
+        <CommentForm type={type} id={id} back={back} canPin={canPin} />
+      )}
+      {unread > 0 && (
+        <form action={readThreadAction}>
+          <input type="hidden" name="type" value={type} />
+          <input type="hidden" name="target" value={id} />
+          {back && <input type="hidden" name="return_to" value={back} />}
+          <PendingButton variant="ghost" className="-ml-4">
+            Отметить прочитанными, {unread}
+          </PendingButton>
+        </form>
+      )}
+      {comments.length ? (
+        rows(comments.slice(0, SHOWN))
+      ) : (
+        <p className="text-ink-muted">Комментариев пока нет.</p>
+      )}
+      {older.length > 0 && (
+        <Disclosure
+          label={`Показать ещё ${older.length}`}
+          open={older.some((c) => c.id === focus)}
+        >
+          {rows(older)}
+        </Disclosure>
+      )}
+    </div>
   );
 }
 
@@ -190,7 +235,7 @@ export async function Thread({
   back,
   focus,
   canPin,
-  title = "Комментарии",
+  title,
 }: {
   viewer: Viewer;
   type: ThreadType;
@@ -198,6 +243,7 @@ export async function Thread({
   back?: string;
   focus?: string;
   canPin?: boolean;
+  /** Absent in a tab: the tab itself is the name. */
   title?: string;
 }) {
   if (!discussionsEnabled()) return null;
@@ -208,35 +254,15 @@ export async function Thread({
   );
   if (!thread) return null;
   const { comments } = thread;
-  const unread = viewer.userId
-    ? comments.filter((c) => c.unread && c.author_id !== viewer.userId).length
-    : 0;
   return (
-    <section aria-labelledby="comments" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-x-4">
-        <h2 id="comments" className="text-lg">
+    <section aria-label={title ?? "Комментарии"}>
+      {title && (
+        <h2 className="mb-3">
           {title}
           {comments.length > 0 && `, ${comments.length}`}
         </h2>
-        {unread > 0 && (
-          <form action={readThreadAction}>
-            <input type="hidden" name="type" value={type} />
-            <input type="hidden" name="target" value={id} />
-            {back && <input type="hidden" name="return_to" value={back} />}
-            <PendingButton variant="ghost" className="px-3 text-sm">
-              Прочитать новые ({unread})
-            </PendingButton>
-          </form>
-        )}
-      </div>
-      {comments.length ? (
-        <CommentList {...{ comments, viewer, type, id, back }} />
-      ) : (
-        <p className="text-ink-muted text-sm">Комментариев пока нет.</p>
       )}
-      {viewer.canPublish && (
-        <CommentForm type={type} id={id} back={back} canPin={canPin} />
-      )}
+      <ThreadView {...{ comments, viewer, type, id, back, focus, canPin }} />
     </section>
   );
 }

@@ -1,9 +1,14 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { AchievementList } from "@/components/community/progress-view";
 import { GuildTag } from "@/components/guilds/guild-tag";
 import { MinecraftAvatar } from "@/components/portal/minecraft-avatar";
-import { Card } from "@/components/ui/card";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { ButtonLink } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
+import { LongText } from "@/components/ui/long-text";
+import { RowLink, RowList } from "@/components/ui/row";
+import { StatLine } from "@/components/ui/stat-line";
+import { Tabs, type Tab } from "@/components/ui/tabs";
 import { ACHIEVEMENTS } from "@/lib/community/achievements";
 import type { Profile } from "@/lib/community/profile";
 import { fullDate, shortDate } from "@/lib/site/dates";
@@ -22,44 +27,13 @@ export type ProfileViewProps = {
   discoveries?: { biomes: string | null; structures: string | null } | null;
   works: Work[];
   shots: Work[];
-  /** Follow button; absent for a guest and on the own profile. */
-  follow?: ReactNode;
+  /** Follow and message; absent for a guest and on the own profile. */
+  actions?: ReactNode;
 };
-
-function Block({
-  id,
-  title,
-  link,
-  children,
-}: {
-  id: string;
-  title: string;
-  link?: { href: string; label: string };
-  children: ReactNode;
-}) {
-  return (
-    <section aria-labelledby={id}>
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
-        <h2 id={id} className="text-lg">
-          {title}
-        </h2>
-        {link && (
-          <Link
-            href={link.href}
-            className="text-brand-700 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
-          >
-            {link.label}
-          </Link>
-        )}
-      </div>
-      {children}
-    </section>
-  );
-}
 
 export function WorkGrid({ works }: { works: Work[] }) {
   return (
-    <ul className="grid grid-cols-2 gap-3.5 sm:grid-cols-3">
+    <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
       {works.map((w) => (
         <li key={w.id}>
           <Link href={w.href} className="group block">
@@ -69,21 +43,14 @@ export function WorkGrid({ works }: { works: Work[] }) {
                 src={w.image}
                 alt=""
                 loading="lazy"
-                className="rounded-btn mb-2 aspect-[4/3] w-full object-cover"
+                className="bg-well rounded-card mb-2 aspect-[4/3] w-full object-cover"
               />
             ) : (
-              <span className="art-bg rounded-btn mb-2 grid aspect-[4/3] place-items-center">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/map/ui/markers/house.png"
-                  alt=""
-                  width={64}
-                  height={64}
-                  className="pixelated"
-                />
+              <span className="bg-well text-ink-muted rounded-card mb-2 grid aspect-[4/3] place-items-center">
+                <Icon name="cube" size={40} />
               </span>
             )}
-            <b className="font-semibold break-words underline-offset-4 group-hover:underline">
+            <b className="line-clamp-2 leading-snug font-semibold break-words underline-offset-4 group-hover:underline">
               {w.title}
             </b>
             {w.note && (
@@ -96,224 +63,157 @@ export function WorkGrid({ works }: { works: Work[] }) {
   );
 }
 
-/** Profile of a player (approved screen A). A closed block is left out without a word. */
+/** A grid of works and the way to the whole list of this player. */
+function Works({ works, all }: { works: Work[]; all: string }) {
+  return (
+    <>
+      <WorkGrid works={works} />
+      <ButtonLink href={all} variant="secondary" className="mt-5">
+        Показать все
+      </ButtonLink>
+    </>
+  );
+}
+
+/** Profile of a player. A closed block is left out without a word. */
 export function ProfileView({
   profile: p,
   discoveries,
   works,
   shots,
-  follow,
+  actions,
 }: ProfileViewProps) {
+  const author = encodeURIComponent(p.nickname);
   const numbers = [
-    ...p.stats.map((s) => ({ label: s.label, text: s.text })),
-    ...(discoveries?.biomes
-      ? [{ label: "Открыто биомов", text: discoveries.biomes }]
-      : []),
-    ...(discoveries?.structures
-      ? [{ label: "Найдено строений", text: discoveries.structures }]
-      : []),
-    ...(p.projects ? [{ label: "Проекты", text: String(p.projects) }] : []),
+    ...p.stats.map((s) => ({ label: s.label, value: s.text })),
+    { label: "Открыто биомов", value: discoveries?.biomes ?? null },
+    { label: "Найдено строений", value: discoveries?.structures ?? null },
+    { label: "Проекты", value: p.projects ? String(p.projects) : null },
   ];
-  const empty = Object.keys(ACHIEVEMENTS).length - p.achievements.length;
-  const quiet =
-    !numbers.length &&
-    !p.achievements.length &&
-    !works.length &&
-    !shots.length &&
-    !p.events.length &&
-    !p.posts.length;
+  const tabs: (Tab | false)[] = [
+    works.length > 0 && {
+      id: "works",
+      label: "Постройки",
+      content: <Works works={works} all={`/social/builds?author=${author}`} />,
+    },
+    shots.length > 0 && {
+      id: "shots",
+      label: "Скриншоты",
+      content: <Works works={shots} all={`/social/gallery?author=${author}`} />,
+    },
+    p.achievements.length > 0 && {
+      id: "achievements",
+      label: "Достижения",
+      count: p.achievements.length,
+      content: (
+        <AchievementList
+          items={p.achievements.map((a) => ({ code: a.code, at: a.earnedAt }))}
+        />
+      ),
+    },
+    p.events.length > 0 && {
+      id: "events",
+      label: "События",
+      count: p.events.length,
+      content: (
+        <RowList className="max-w-3xl">
+          {p.events.map((e) => (
+            <li key={e.id}>
+              <RowLink
+                href={`/social/calendar/${e.id}`}
+                icon="calendar"
+                title={e.title}
+                note={`${shortDate(e.startsAt)}, ${e.past ? "прошло" : "впереди"}`}
+              />
+            </li>
+          ))}
+        </RowList>
+      ),
+    },
+    p.posts.length > 0 && {
+      id: "posts",
+      label: "Записи",
+      content: (
+        <RowList className="max-w-3xl">
+          {p.posts.map((post) => (
+            <li key={post.id}>
+              <RowLink
+                href={`/social/post/${post.id}`}
+                icon="feed"
+                title={
+                  <span className="font-normal">
+                    {post.body || "Запись с картинками"}
+                  </span>
+                }
+                note={fullDate(post.createdAt)}
+              />
+            </li>
+          ))}
+        </RowList>
+      ),
+    },
+  ];
+  const shown = tabs.filter((tab) => !!tab);
   return (
-    <div className="grid items-start gap-7 lg:grid-cols-[290px_minmax(0,1fr)]">
-      <Card className="flex flex-col items-start gap-3 sm:p-5">
-        <MinecraftAvatar nick={p.nickname} size={128} />
-        <h1 className="text-[clamp(1.5rem,5vw,1.9rem)] leading-tight">
-          {p.nickname}
-        </h1>
-        {p.title && (
-          <p className="text-gold bg-warn-bg rounded-chip px-2.5 py-0.5 text-sm font-semibold">
-            {ACHIEVEMENTS[p.title].wear}
-          </p>
-        )}
-        {p.bio && (
-          <p className="break-words whitespace-pre-line">
-            <span className="sr-only">О себе: </span>
-            {p.bio}
-          </p>
-        )}
-        <dl className="grid w-full grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-          {p.since && (
-            <>
-              <dt className="text-ink-muted">В сообществе</dt>
-              <dd className="text-right font-medium">с {fullDate(p.since)}</dd>
-            </>
-          )}
-          {p.guild_slug && (
-            <>
-              <dt className="text-ink-muted">Гильдия</dt>
-              <dd className="flex flex-wrap items-center justify-end gap-2 font-medium">
-                <GuildTag tag={p.guild_tag!} color={p.guild_color!} />
+    <div className="flex flex-col gap-5">
+      <header className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
+        <div className="flex min-w-0 flex-1 basis-80 items-start gap-4 sm:gap-6">
+          <MinecraftAvatar nick={p.nickname} size={96} />
+          <div className="min-w-0">
+            <h1 className="break-words">{p.nickname}</h1>
+            <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+              {p.title && (
+                <span className="text-warn inline-flex items-center gap-1.5 font-semibold">
+                  <Icon name="trophy" />
+                  {ACHIEVEMENTS[p.title].wear}
+                </span>
+              )}
+              {p.guild_slug && (
                 <Link
                   href={`/guilds/${p.guild_slug}`}
-                  className="underline underline-offset-4"
+                  className="inline-flex min-h-8 flex-wrap items-center gap-2 underline-offset-4 hover:underline"
                 >
-                  {p.guild_name}
-                </Link>
-                <span className="text-ink-muted w-full text-right text-sm">
-                  {p.rank_name}
-                </span>
-              </dd>
-            </>
-          )}
-          {p.lastSeenAt && (
-            <>
-              <dt className="text-ink-muted">Последний раз в игре</dt>
-              <dd className="text-right font-medium">
-                {fullDate(p.lastSeenAt)}
-              </dd>
-            </>
-          )}
-        </dl>
-        {p.mine ? (
-          <Link
-            href="/dashboard/privacy"
-            className="border-line hover:bg-well rounded-btn inline-flex min-h-11 w-full items-center justify-center border px-4 font-semibold"
-          >
-            Изменить профиль
-          </Link>
-        ) : (
-          follow
-        )}
-      </Card>
-
-      <div className="flex min-w-0 flex-col gap-8">
-        {numbers.length > 0 && (
-          <Block id="numbers" title="В цифрах">
-            <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-              {numbers.map((n) => (
-                <div
-                  key={n.label}
-                  className="border-line bg-surface rounded-btn flex flex-col border px-4 py-3.5"
-                >
-                  <dt className="text-ink-muted order-1 text-sm">{n.label}</dt>
-                  <dd className="text-xl font-semibold">{n.text}</dd>
-                </div>
-              ))}
-            </dl>
-          </Block>
-        )}
-
-        {p.achievements.length > 0 && (
-          <Block id="achievements" title="Достижения">
-            <ul className="flex flex-wrap gap-1.5">
-              {p.achievements.map((a) => (
-                <li
-                  key={a.code}
-                  title={`${ACHIEVEMENTS[a.code].rule}, ${fullDate(a.earnedAt)}`}
-                  className="slot h-24 w-26 gap-1 px-1.5 py-2 text-center"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={`/map/ui/markers/${ACHIEVEMENTS[a.code].icon}.png`}
-                    alt=""
-                    width={48}
-                    height={48}
-                    className="pixelated"
-                  />
-                  <span className="text-xs leading-tight">
-                    {ACHIEVEMENTS[a.code].title}
+                  <GuildTag tag={p.guild_tag!} color={p.guild_color!} />
+                  <span>
+                    {p.guild_name}
+                    <span className="text-ink-muted">, {p.rank_name}</span>
                   </span>
-                </li>
-              ))}
-              {Array.from({ length: empty }, (_, n) => (
-                <li key={n} className="slot h-24 w-26 opacity-50">
-                  <span className="sr-only">Не получено</span>
-                </li>
-              ))}
-            </ul>
-          </Block>
-        )}
-
-        {works.length > 0 && (
-          <Block
-            id="works"
-            title="Постройки"
-            link={{
-              href: `/social/builds?author=${encodeURIComponent(p.nickname)}`,
-              label: "Все постройки игрока",
-            }}
-          >
-            <WorkGrid works={works} />
-          </Block>
-        )}
-
-        {p.events.length > 0 && (
-          <Block id="events" title="Участие в событиях">
-            <ul>
-              {p.events.map((e) => (
-                <li
-                  key={e.id}
-                  className="border-line flex min-h-13 flex-wrap items-center gap-x-4 gap-y-1 border-b py-2"
-                >
-                  <time dateTime={e.startsAt} className="text-ink-muted w-16">
-                    {shortDate(e.startsAt)}
-                  </time>
-                  <Link
-                    href={`/social/calendar/${e.id}`}
-                    className="min-w-0 flex-1 break-words underline-offset-4 hover:underline"
-                  >
-                    {e.title}
-                  </Link>
-                  <StatusBadge tone={e.past ? "neutral" : "ok"}>
-                    {e.past ? "Прошло" : "Скоро"}
-                  </StatusBadge>
-                </li>
-              ))}
-            </ul>
-          </Block>
-        )}
-
-        {shots.length > 0 && (
-          <Block
-            id="shots"
-            title="Скриншоты"
-            link={{
-              href: `/social/gallery?author=${encodeURIComponent(p.nickname)}`,
-              label: "Все скриншоты игрока",
-            }}
-          >
-            <WorkGrid works={shots} />
-          </Block>
-        )}
-
-        {p.posts.length > 0 && (
-          <Block id="posts" title="Публикации">
-            <ul className="flex flex-col gap-3">
-              {p.posts.map((post) => (
-                <li key={post.id}>
-                  <Card className="sm:p-5">
-                    <p className="text-ink-muted text-sm">
-                      {fullDate(post.createdAt)}
-                    </p>
-                    <p className="mt-1 break-words whitespace-pre-line">
-                      {post.body.length > 280
-                        ? `${post.body.slice(0, 280)}…`
-                        : post.body}
-                    </p>
-                  </Card>
-                </li>
-              ))}
-            </ul>
-          </Block>
-        )}
-
-        {quiet && (
-          <p className="text-ink-muted">
-            {p.mine
-              ? "Здесь появятся ваши постройки, достижения и публикации. Статистику и события видно после разрешения в настройках профиля."
-              : "Игрок пока ничего не опубликовал."}
-          </p>
-        )}
-      </div>
+                </Link>
+              )}
+            </div>
+            <p className="text-ink-muted text-sm">
+              {[
+                p.since && `На сервере с ${fullDate(p.since)}`,
+                p.lastSeenAt &&
+                  `последний раз в игре ${fullDate(p.lastSeenAt)}`,
+              ]
+                .filter(Boolean)
+                .join(", ")}
+            </p>
+            {p.bio && <LongText text={p.bio} className="mt-2" />}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {p.mine ? (
+            <ButtonLink href="/dashboard/privacy" variant="secondary">
+              <Icon name="edit" />
+              Изменить профиль
+            </ButtonLink>
+          ) : (
+            actions
+          )}
+        </div>
+      </header>
+      <StatLine items={numbers} />
+      {shown.length > 0 ? (
+        <Tabs label="Разделы профиля" tabs={shown} />
+      ) : (
+        <p className="text-ink-muted">
+          {p.mine
+            ? "Здесь появятся ваши постройки, достижения и записи."
+            : "Игрок пока ничего не опубликовал."}
+        </p>
+      )}
     </div>
   );
 }

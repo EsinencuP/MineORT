@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth/current-user";
 import { BLOCKED_COOKIE, safeReturnTo } from "@/lib/auth/session-policy";
 import { getSettings } from "@/lib/guides/store";
 import { safely } from "@/lib/safe";
@@ -43,6 +45,10 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         : "invalid"
       : null;
   const target = safeReturnTo(typeof return_to === "string" ? return_to : null);
+
+  // already signed in: nothing to do here
+  if (!code && (await safely("session", getCurrentUser, null)))
+    redirect(target);
 
   let detail: string | null = null;
   if (code === "blocked") {

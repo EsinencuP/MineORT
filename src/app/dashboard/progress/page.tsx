@@ -19,12 +19,7 @@ export default async function ProgressPage() {
     seasonProgress(),
   ]);
   return (
-    <Page
-      crumbs={[
-        { label: "Личный кабинет", href: "/dashboard" },
-        { label: "Достижения" },
-      ]}
-    >
+    <Page>
       <ProgressView progress={progress} seasons={seasons} />
     </Page>
   );

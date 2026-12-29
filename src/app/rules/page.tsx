@@ -6,7 +6,7 @@ import { safely } from "@/lib/safe";
 import { safeReturnTo } from "@/lib/auth/session-policy";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Notice } from "@/components/ui/notice";
+import { Page, PageHead } from "@/components/ui/page";
 import { EmptyState } from "@/components/ui/states";
 import { StatusBadge } from "@/components/ui/status-badge";
 
@@ -27,13 +27,8 @@ export default async function RulesPage({ searchParams }: PageProps<"/rules">) {
   );
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-8">
-      <h1 className="mb-2 text-2xl font-bold">Правила сервера</h1>
-      <Notice
-        error={sp.error}
-        ok={sp.ok}
-        okTexts={{ rules: "Правила приняты." }}
-      />
+    <Page narrow feedback={sp} okTexts={{ rules: "Правила приняты." }}>
+      <PageHead title="Правила сервера" />
       {!rules ? (
         <EmptyState
           title="Правила пока не опубликованы"
@@ -41,12 +36,10 @@ export default async function RulesPage({ searchParams }: PageProps<"/rules">) {
         />
       ) : (
         <>
-          <p className="text-ink-muted mb-4 text-sm">
-            Версия {rules.version_major}.{rules.version_minor} · опубликована{" "}
-            {new Date(rules.published_at).toLocaleDateString("ru-RU")}
-          </p>
-          <Card className="mb-6">
-            <div className="whitespace-pre-wrap">{rules.body}</div>
+          <Card className="mb-5">
+            <div className="max-w-[68ch] text-[17px] leading-7 whitespace-pre-wrap">
+              {rules.body}
+            </div>
           </Card>
           {user ? (
             accepted ? (
@@ -65,6 +58,12 @@ export default async function RulesPage({ searchParams }: PageProps<"/rules">) {
           )}
         </>
       )}
-    </div>
+      {rules && (
+        <p className="text-ink-muted mt-4 text-sm">
+          Версия {rules.version_major}.{rules.version_minor} от{" "}
+          {new Date(rules.published_at).toLocaleDateString("ru-RU")}
+        </p>
+      )}
+    </Page>
   );
 }

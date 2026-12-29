@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getCurrentUser } from "@/lib/auth/current-user";
-import { safely } from "@/lib/safe";
-import { getSettings } from "@/lib/guides/store";
-import { CAN_CONNECT, ctaFor } from "@/lib/onboarding/stage";
-import { getStageForUser } from "@/lib/onboarding/server";
+import type { ReactNode } from "react";
+import { CopyButton } from "@/components/portal/copy-button";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { Page, PageHead } from "@/components/ui/page";
+import { getCurrentUser } from "@/lib/auth/current-user";
+import { getSettings } from "@/lib/guides/store";
+import { getStageForUser } from "@/lib/onboarding/server";
+import { CAN_CONNECT, ctaFor } from "@/lib/onboarding/stage";
+import { safely } from "@/lib/safe";
 
 export const dynamic = "force-dynamic"; // reads the session and live data on every request
 
-export const metadata: Metadata = { title: "Установка и подключение" };
+export const metadata: Metadata = { title: "Подключиться к серверу" };
 
 function Step({
   n,
@@ -20,17 +22,25 @@ function Step({
 }: {
   n: number;
   title: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
-    <Card className="mb-4" aria-label={title}>
-      <h2 className="mb-2 text-lg font-semibold">
-        {n}. {title}
-      </h2>
-      {children}
-    </Card>
+    <li className="flex gap-3 py-3.5">
+      <span
+        aria-hidden="true"
+        className="bg-well rounded-chip flex size-8 shrink-0 items-center justify-center font-semibold"
+      >
+        {n}
+      </span>
+      <div className="min-w-0">
+        <h2 className="text-lg leading-8">{title}</h2>
+        <div>{children}</div>
+      </div>
+    </li>
   );
 }
+
+const LINK = "text-brand-700 font-semibold underline underline-offset-4";
 
 /**
  * Connection wizard. Open to everyone (OD-03), but the server address and "you can connect"
@@ -58,100 +68,101 @@ export default async function StartPage() {
   const cta = ctaFor(stage);
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-8">
-      <h1 className="mb-2 text-2xl font-bold">Установка и подключение</h1>
-      <p className="text-ink-muted mb-6">
-        Версия Minecraft:{" "}
-        <strong>{settings.minecraft_version || "уточняется"}</strong> · моды не
-        нужны
-      </p>
-
-      {!canConnect && (
-        <Card className="mb-6" role="status">
-          <p className="mb-3">
+    <Page narrow>
+      <PageHead title="Подключиться к серверу" />
+      {canConnect ? (
+        <Card
+          aria-label="Адрес сервера"
+          className="border-brand-600 flex flex-wrap items-center justify-between gap-3"
+        >
+          {settings.server_address ? (
+            <>
+              <div className="min-w-0">
+                <p className="text-ink-muted text-sm">Адрес сервера</p>
+                <p className="font-mono text-xl font-semibold break-all">
+                  {settings.server_address}
+                </p>
+              </div>
+              <CopyButton
+                text={settings.server_address}
+                label="Копировать адрес"
+              />
+            </>
+          ) : (
+            <p>Можно подключаться. Адрес сервера скоро появится здесь.</p>
+          )}
+        </Card>
+      ) : (
+        <Card
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3"
+        >
+          <p className="min-w-60 flex-1">
             {stage === "access_preparing"
-              ? "Доступ подготавливается: сервер ещё не подтвердил ваш допуск. Адрес сервера появится здесь, когда всё будет готово."
-              : "Адрес сервера появится после того, как вы получите допуск и сервер его применит."}
+              ? "Доступ подготавливается: сервер ещё не подтвердил ваш ник. Адрес появится здесь, а пока можно пользоваться сайтом."
+              : "Адрес сервера появится здесь, когда вы получите доступ."}
           </p>
           <ButtonLink href={cta.href}>{cta.label}</ButtonLink>
         </Card>
       )}
 
-      <Step n={1} title="Установите игру">
-        <p>
-          Нужен обычный Minecraft Java Edition
-          {settings.minecraft_version
-            ? ` версии ${settings.minecraft_version}`
-            : ""}
-          . Моды и сборки ставить не нужно.
-        </p>
-        {settings.client_build_url && (
-          <p className="mt-2">
-            <a
-              className="text-brand-700 underline"
-              href={settings.client_build_url}
-              rel="noopener noreferrer"
-            >
-              Скачать лаунчер
-            </a>
-          </p>
-        )}
-        <p className="mt-2">
-          Подробная инструкция:{" "}
-          <Link className="text-brand-700 underline" href="/guide">
-            Как играть
-          </Link>
-        </p>
-      </Step>
-
-      <Step n={2} title="Подключитесь к серверу">
-        {canConnect ? (
-          <>
-            <p className="mb-2">
-              <StatusBadge tone="ok">Можно подключаться</StatusBadge>
-            </p>
-            {settings.server_address ? (
-              <p>
-                Адрес сервера:{" "}
-                <code className="bg-surface rounded px-2 py-1 font-mono">
-                  {settings.server_address}
-                </code>
-              </p>
-            ) : (
-              <p className="text-ink-muted">Адрес сервера скоро появится.</p>
+      <ol className="divide-line mt-4 divide-y">
+        <Step n={1} title="Установите игру">
+          <p>
+            Нужен обычный Minecraft Java Edition
+            {settings.minecraft_version && (
+              <>
+                {" "}
+                <b className="font-semibold">
+                  версии {settings.minecraft_version}
+                </b>
+              </>
             )}
-          </>
-        ) : (
-          <p className="text-ink-muted">
-            Этот шаг откроется, когда сервер подтвердит ваш допуск.
+            . Моды не нужны.
+            {settings.client_build_url && (
+              <>
+                {" "}
+                <a
+                  className={LINK}
+                  href={settings.client_build_url}
+                  rel="noopener noreferrer"
+                >
+                  Скачать лаунчер
+                </a>
+              </>
+            )}
           </p>
-        )}
-      </Step>
-
-      <Step n={3} title="Заходите под своим ником">
-        <p className="text-ink-muted">
-          Доступ на сервер открыт только для ника, который вы указали на сайте.
-          В лаунчере должен быть точно такой же, с теми же большими и маленькими
-          буквами.
-        </p>
-      </Step>
-
-      <Step n={4} title="Подтвердите ник">
-        <p className="text-ink-muted">
-          При первом входе в чате игры появится код из 6 цифр. Введите его в
-          личном кабинете в течение 5 минут. Так сервер узнает, что под ником
-          играете именно вы. Нужно один раз.
-        </p>
-        {canConnect && (
-          <p className="mt-2">
-            <Link className="text-brand-700 underline" href="/dashboard">
-              {stage === "active"
-                ? "Ник подтверждён, открыть кабинет"
-                : "Ввести код в личном кабинете"}
-            </Link>
+        </Step>
+        <Step n={2} title="Добавьте сервер">
+          <p>
+            В игре откройте «Сетевая игра», нажмите «Добавить» и вставьте адрес.
           </p>
+        </Step>
+        <Step n={3} title="Войдите под своим ником">
+          <p>
+            Ник в лаунчере должен совпадать с ником на сайте, включая большие и
+            маленькие буквы.
+          </p>
+        </Step>
+        <Step n={4} title="Введите код на сайте">
+          <p>
+            При первом входе в чате игры появится код из 6 цифр. Введите его в{" "}
+            <Link className={LINK} href="/dashboard">
+              кабинете
+            </Link>{" "}
+            в течение 5 минут. Это нужно один раз.
+          </p>
+        </Step>
+      </ol>
+      <p className="mt-2">
+        Не получается?{" "}
+        <Link className={LINK} href="/guide">
+          Подробная инструкция
+        </Link>
+        {settings.support_contact && (
+          <>. Или напишите администрации: {settings.support_contact}</>
         )}
-      </Step>
-    </div>
+      </p>
+    </Page>
   );
 }

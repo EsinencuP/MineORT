@@ -8,6 +8,7 @@ import { requireStaff } from "@/lib/auth/guards";
 import { listOpenReports } from "@/lib/social/store";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Icon } from "@/components/ui/icon";
 import { Notice } from "@/components/ui/notice";
 import { EmptyState } from "@/components/ui/states";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -30,7 +31,7 @@ export default async function ModerationPage({
   const pending = isEnabled("ff_p1c_atlas") ? await listPendingMarkers() : [];
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold">Жалобы</h1>
+      <h1 className="mb-4">Жалобы</h1>
       <Notice
         error={sp.error}
         ok={sp.ok}
@@ -64,7 +65,7 @@ export default async function ModerationPage({
                               : "Жалоба на публикацию"}
                   </StatusBadge>
                   <span className="text-ink-muted">
-                    {new Date(r.createdAt).toLocaleString("ru-RU")} · автор:{" "}
+                    {new Date(r.createdAt).toLocaleString("ru-RU")}, автор{" "}
                     {r.author}
                   </span>
                   {STATE_LABEL[r.postState] && (
@@ -80,11 +81,11 @@ export default async function ModerationPage({
                     <img
                       src={`/api/media/${r.mediaId}`}
                       alt="Изображение, на которое пожаловались"
-                      className="border-line max-h-60 rounded-xl border object-contain"
+                      className="border-line rounded-btn max-h-60 border object-contain"
                     />
                   </a>
                 )}
-                <p className="border-line rounded-xl border p-3 break-words whitespace-pre-line">
+                <p className="border-line rounded-btn border p-3 break-words whitespace-pre-line">
                   {r.postBody || "—"}
                 </p>
                 <p className="text-sm">
@@ -95,13 +96,13 @@ export default async function ModerationPage({
                   className="flex flex-col gap-3"
                 >
                   <input type="hidden" name="report_id" value={r.id} />
-                  <label className="text-sm font-medium" htmlFor={`n-${r.id}`}>
+                  <label className="font-medium" htmlFor={`n-${r.id}`}>
                     Комментарий (обязателен для «Скрыть» и «Удалить»)
                   </label>
                   <input
                     id={`n-${r.id}`}
                     name="note"
-                    className="bg-paper text-ink border-line min-h-11 rounded-xl border px-3"
+                    className="field min-h-11"
                   />
                   <div className="flex flex-wrap gap-2">
                     <Button
@@ -137,7 +138,7 @@ export default async function ModerationPage({
       )}
       {pending.length > 0 && (
         <section className="mt-8" aria-labelledby="pending-markers">
-          <h2 id="pending-markers" className="mb-3 text-xl font-bold">
+          <h2 id="pending-markers" className="mb-3">
             Публичные метки на проверке
           </h2>
           <ul className="flex flex-col gap-3">
@@ -145,27 +146,22 @@ export default async function ModerationPage({
               <li key={m.id}>
                 <Card className="flex flex-col gap-3">
                   <div className="flex flex-wrap items-center gap-2 text-sm">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={`/map/ui/markers/${m.icon}.png`}
-                      alt=""
-                      className="size-8 [image-rendering:pixelated]"
-                    />
+                    <Icon name="pin" />
                     <strong>{m.name}</strong>
                     <span className="text-ink-muted">
-                      {DIM_NAMES[m.dim as Dim]} ·{" "}
-                      {new Date(m.createdAt).toLocaleString("ru-RU")} · автор:{" "}
+                      {DIM_NAMES[m.dim as Dim]},{" "}
+                      {new Date(m.createdAt).toLocaleString("ru-RU")}, автор{" "}
                       {m.author}
                     </span>
                   </div>
                   {m.description && (
-                    <p className="border-line rounded-xl border p-3 break-words whitespace-pre-line">
+                    <p className="border-line rounded-btn border p-3 break-words whitespace-pre-line">
                       {m.description}
                     </p>
                   )}
                   <a
                     href={`/map?m=${m.id}`}
-                    className="text-accent w-fit text-sm underline"
+                    className="text-brand-700 inline-flex min-h-11 w-fit items-center font-semibold underline underline-offset-4"
                   >
                     Открыть на карте
                   </a>
@@ -174,16 +170,13 @@ export default async function ModerationPage({
                     className="flex flex-col gap-3"
                   >
                     <input type="hidden" name="marker_id" value={m.id} />
-                    <label
-                      className="text-sm font-medium"
-                      htmlFor={`m-${m.id}`}
-                    >
+                    <label className="font-medium" htmlFor={`m-${m.id}`}>
                       Комментарий (обязателен для «Скрыть»)
                     </label>
                     <input
                       id={`m-${m.id}`}
                       name="note"
-                      className="bg-paper text-ink border-line min-h-11 rounded-xl border px-3"
+                      className="field min-h-11"
                     />
                     <div className="flex flex-wrap gap-2">
                       <Button type="submit" name="decision" value="approve">

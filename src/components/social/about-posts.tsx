@@ -23,9 +23,7 @@ export function AboutPostsView({
   return (
     <section aria-labelledby="in-feed">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 id="in-feed" className="text-lg">
-          В ленте
-        </h2>
+        <h2 id="in-feed">В ленте</h2>
         {canTell && (
           <ButtonLink
             href={tellHref(path)}

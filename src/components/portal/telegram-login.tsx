@@ -22,7 +22,7 @@ export function TelegramLoginButton({
       onClick={() => setLoading(true)}
       aria-busy={loading}
       aria-disabled={loading}
-      className={`bg-tg inline-flex min-h-14 w-full items-center justify-center gap-3 rounded-full px-6 text-base font-semibold text-white shadow-sm transition hover:brightness-110 ${
+      className={`bg-tg rounded-btn inline-flex min-h-14 w-full items-center justify-center gap-3 px-6 text-lg font-semibold text-white transition hover:brightness-110 ${
         loading ? "pointer-events-none opacity-80" : ""
       }`}
     >

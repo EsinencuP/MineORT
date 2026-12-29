@@ -27,7 +27,7 @@ export function LocalDateTimeInput({
     moment && !Number.isNaN(moment.getTime()) ? moment.toISOString() : "";
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className="font-medium">
         {label}
       </label>
       <input
@@ -36,7 +36,7 @@ export function LocalDateTimeInput({
         required
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        className="bg-paper text-ink border-line min-h-11 rounded-xl border px-3"
+        className="field min-h-11"
       />
       <input type="hidden" name={name} value={iso} />
       {withZone && <input type="hidden" name="tz" value={tz ?? ""} />}

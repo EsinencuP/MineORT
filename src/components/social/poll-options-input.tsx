@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { buttonClass } from "@/components/ui/button-styles";
+import { Icon } from "@/components/ui/icon";
 
 /** 2 to 10 answer options; every row is a separate `option` field. */
 export function PollOptionsInput() {
@@ -8,7 +10,7 @@ export function PollOptionsInput() {
   const [next, setNext] = useState(3);
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="text-sm font-medium">Варианты ответа</legend>
+      <legend className="mb-1.5 font-medium">Варианты ответа</legend>
       {rows.map((id, i) => (
         <div key={id} className="flex items-center gap-2">
           <input
@@ -17,7 +19,7 @@ export function PollOptionsInput() {
             maxLength={100}
             placeholder={`Вариант ${i + 1}`}
             aria-label={`Вариант ${i + 1}`}
-            className="bg-paper text-ink border-line min-h-11 flex-1 rounded-xl border px-3"
+            className="field min-h-11 flex-1"
           />
           {rows.length > 2 && (
             <button
@@ -26,7 +28,7 @@ export function PollOptionsInput() {
               onClick={() => setRows((r) => r.filter((x) => x !== id))}
               className="hover:bg-danger-bg text-danger rounded-btn inline-flex size-11 items-center justify-center"
             >
-              ✕
+              <Icon name="close" />
             </button>
           )}
         </div>
@@ -38,9 +40,10 @@ export function PollOptionsInput() {
             setRows((r) => [...r, next]);
             setNext((n) => n + 1);
           }}
-          className="text-brand-700 min-h-11 self-start text-sm font-semibold underline underline-offset-4"
+          className={buttonClass("secondary", "self-start")}
         >
-          ＋ Добавить вариант
+          <Icon name="plus" />
+          Добавить вариант
         </button>
       )}
     </fieldset>

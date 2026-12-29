@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
+/** The text of a new post. What is not published yet waits in this browser. */
 export function DraftText({
   user,
   published,
@@ -13,28 +14,29 @@ export function DraftText({
   const key = `mineort.post-draft.${user}`;
   useEffect(() => {
     try {
-      if (published) sessionStorage.removeItem(key);
+      if (published) localStorage.removeItem(key);
       else if (ref.current && !ref.current.value)
-        ref.current.value = sessionStorage.getItem(key) ?? "";
+        ref.current.value = localStorage.getItem(key) ?? "";
     } catch {
-      // Storage is optional for browsers running in private mode.
+      // the storage may be closed in a private window
     }
   }, [key, published]);
   return (
     <textarea
       id="post-body"
       name="body"
+      aria-label="Текст записи"
       required
       maxLength={2000}
-      rows={4}
+      rows={3}
       ref={ref}
-      placeholder="Расскажите о постройке, находке или планах"
+      placeholder="Что построили, нашли, задумали? Работают #теги и @ники"
       onChange={(event) => {
         try {
-          sessionStorage.setItem(key, event.target.value);
+          localStorage.setItem(key, event.target.value);
         } catch {}
       }}
-      className="bg-paper text-ink border-line rounded-2xl border px-4 py-3"
+      className="field"
     />
   );
 }

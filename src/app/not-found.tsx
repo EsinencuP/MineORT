@@ -12,7 +12,7 @@ export default function NotFound() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col items-start gap-4 px-4 py-12 sm:px-8 sm:py-20">
       <p className="text-ink-muted text-sm">Ошибка 404</p>
-      <h1 className="text-3xl font-bold">Страница не найдена</h1>
+      <h1>Страница не найдена</h1>
       <p className="text-ink-muted">
         Такой страницы нет, или этот раздел сейчас закрыт для вас. Проверьте
         адрес или вернитесь на главную.

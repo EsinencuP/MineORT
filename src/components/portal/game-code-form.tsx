@@ -18,7 +18,7 @@ export function GameCodeForm({ back = "/dashboard" }: { back?: string }) {
         pattern="[0-9 ]{6,7}"
         maxLength={7}
         placeholder="000000"
-        className="w-36 font-mono text-lg tracking-widest"
+        className="w-40 font-mono text-lg tracking-widest"
         required
       />
       <Button type="submit">Подтвердить</Button>

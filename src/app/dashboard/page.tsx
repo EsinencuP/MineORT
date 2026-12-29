@@ -1,20 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { DashboardGuild } from "@/components/guilds/dashboard-guild";
-import {
-  DashboardView,
-  type DashboardProps,
-} from "@/components/portal/dashboard-view";
-import { formatWhen } from "@/components/portal/cards";
-import { coverOf } from "@/components/projects/project-card";
-import { Notice } from "@/components/ui/notice";
+import { AccountSettings } from "@/components/portal/account-settings";
+import { DashboardView } from "@/components/portal/dashboard-view";
+import { SettingsFrame } from "@/components/portal/settings-frame";
+import { Page } from "@/components/ui/page";
 import { getAccessOverview, getTelegramBinding } from "@/lib/access/store";
 import { requireUser } from "@/lib/auth/guards";
 import { getWhitelistState } from "@/lib/bridge/whitelist";
 import { dashboardStats } from "@/lib/community/activity";
-import { botStatus, botUsername } from "@/lib/community/bot";
-import { notificationsEnabled } from "@/lib/community/notifications";
-import { progressEnabled } from "@/lib/community/progress";
 import {
   applicationLine,
   identityLine,
@@ -24,8 +16,8 @@ import {
 import { isEnabled } from "@/lib/flags";
 import { getMyGuild } from "@/lib/guilds/store";
 import { getSettings } from "@/lib/guides/store";
-import { visibleMenu } from "@/lib/menu";
 import { getStageForUser } from "@/lib/onboarding/server";
+import { CAN_CONNECT } from "@/lib/onboarding/stage";
 import { myActiveProjects } from "@/lib/projects/store";
 import { safely } from "@/lib/safe";
 import {
@@ -33,136 +25,94 @@ import {
   eventPath,
   listJoinedEvents,
 } from "@/lib/social/events";
-import { getViewer } from "@/lib/social/viewer";
 
 export const metadata: Metadata = { title: "Мой кабинет" };
 export const dynamic = "force-dynamic";
 
+const OK_TEXTS = {
+  game_confirmed: "Ник подтверждён. Возвращайтесь в игру!",
+  game_unlinked:
+    "Minecraft отвязан. При следующем входе игра покажет новый код.",
+  joined: "Вы вступили в гильдию.",
+  declined: "Приглашение отклонено.",
+  left: "Вы покинули гильдию.",
+};
+
+async function Account({ userId }: { userId: string }) {
+  const [access, telegram] = await Promise.all([
+    getAccessOverview(userId),
+    getTelegramBinding(userId),
+  ]);
+  return (
+    <AccountSettings
+      nick={access.identity?.nickname ?? null}
+      telegram={
+        telegram?.username
+          ? `@${telegram.username}`
+          : telegram
+            ? "Привязан"
+            : "Не привязан"
+      }
+      rulesAccepted={access.rulesAccepted}
+      canUnlink={access.identity?.binding_status === "confirmed"}
+    />
+  );
+}
+
 export default async function DashboardPage({
   searchParams,
 }: PageProps<"/dashboard">) {
-  const user = await requireUser("/dashboard");
+  const { userId } = await requireUser("/dashboard");
   const sp = await searchParams;
-  const p1a = isEnabled("ff_p1a");
-  const tab =
-    sp.tab === "settings"
-      ? "settings"
-      : sp.tab === "projects" && p1a
-        ? "projects"
-        : "overview";
-  const overview = tab === "overview";
+  if (sp.tab === "settings")
+    return (
+      <SettingsFrame current="account" feedback={sp} okTexts={OK_TEXTS}>
+        <Account userId={userId} />
+      </SettingsFrame>
+    );
+
+  const has = {
+    events: calendarEnabled(),
+    projects: isEnabled("ff_p1a"),
+    guilds: isEnabled("ff_p1b_guilds"),
+  };
   const [
     access,
     whitelist,
-    telegram,
     { stage },
     projects,
     activity,
     guild,
     events,
-    viewer,
-    bot,
+    server,
   ] = await Promise.all([
-    getAccessOverview(user.userId),
-    overview ? getWhitelistState(user.userId) : null,
-    tab === "settings" ? getTelegramBinding(user.userId) : null,
-    getStageForUser(user.userId),
-    p1a && tab !== "settings"
-      ? safely("my projects", () => myActiveProjects(user.userId), null)
-      : null,
-    overview
-      ? safely("dashboard statistics", () => dashboardStats(user.userId), null)
-      : null,
-    overview && isEnabled("ff_p1b_guilds")
-      ? safely("my guild", () => getMyGuild(user.userId), null)
-      : null,
-    overview && calendarEnabled()
-      ? safely("my events", () => listJoinedEvents(user.userId), [])
+    getAccessOverview(userId),
+    getWhitelistState(userId),
+    getStageForUser(userId),
+    has.projects
+      ? safely("my projects", () => myActiveProjects(userId), null)
       : [],
-    tab === "projects" ? getViewer() : null,
-    tab === "settings" && notificationsEnabled() && botUsername()
-      ? safely<"on" | "off" | null>(
-          "bot status",
-          async () =>
-            (await botStatus(user.userId)) === "connected" ? "on" : "off",
-          null,
-        )
-      : null,
+    safely("dashboard statistics", () => dashboardStats(userId), null),
+    has.guilds ? safely("my guild", () => getMyGuild(userId), null) : null,
+    has.events ? safely("my events", () => listJoinedEvents(userId), []) : [],
+    safely("server settings", getSettings, null),
   ]);
-
   const nick = access.identity?.nickname ?? null;
   const confirmed = access.identity?.binding_status === "confirmed";
-  const nextEvent = events.find(
-    (event) => !event.past && !event.cancelled && event.joined,
-  );
-  const settings =
-    stage === "restricted" && overview
-      ? await safely("support contact", getSettings, null)
-      : null;
-  const stats: DashboardProps["stats"] = [
-    { label: "Время в игре", value: activity?.playTime ?? null },
-    { label: "Последняя активность", value: activity?.lastLogin ?? null },
-    { label: "Прошедшие события", value: activity?.events ?? null },
-    {
-      label: "Достижения",
-      value: activity?.achievements ?? null,
-      href: progressEnabled() ? "/dashboard/progress" : undefined,
-    },
-  ];
-  const cabinet =
-    tab === "settings"
-      ? visibleMenu().find(({ href }) => href === "/dashboard")
-      : undefined;
-  const personalLinks = [
-    ...(cabinet?.children?.filter(
-      ({ href }) => href !== "/dashboard" && href !== "/dashboard?tab=settings",
-    ) ?? []),
-    ...(p1a
-      ? [{ label: "Мой профиль: кто что видит", href: "/dashboard/privacy" }]
-      : []),
-    ...(calendarEnabled()
-      ? [{ label: "Мой календарь", href: "/dashboard/calendar" }]
-      : []),
-    ...(user.site_role === "admin"
-      ? [{ label: "Пригласить друга", href: "/admin/invitations" }]
-      : []),
-  ];
-
   return (
-    <>
-      {(sp.error || sp.ok) && (
-        <div className="mx-4 pt-3 sm:mx-8">
-          <Notice
-            error={sp.error}
-            ok={sp.ok}
-            okTexts={{
-              game_confirmed: "Ник подтверждён. Возвращайтесь в игру!",
-              game_unlinked:
-                "Minecraft отвязан. При следующем входе игра покажет новый код.",
-              joined: "Вы вступили в гильдию.",
-              declined: "Приглашение отклонено.",
-              left: "Вы покинули гильдию.",
-              approved: "Игрок принят в гильдию.",
-              rejected: "Заявка отклонена.",
-              rank: "Ранг изменён.",
-              kicked: "Участник исключён.",
-              invited: "Приглашение отправлено.",
-            }}
-          />
-        </div>
-      )}
+    <Page feedback={sp} okTexts={OK_TEXTS}>
       <DashboardView
-        tab={tab}
         nick={nick}
         stage={stage}
-        telegramUsername={telegram?.username ?? null}
-        telegramLinked={!!telegram}
-        minecraftConfirmed={confirmed}
         profileHref={
-          p1a && confirmed && nick && access.membership?.status === "approved"
+          has.projects &&
+          confirmed &&
+          nick &&
+          access.membership?.status === "approved"
             ? `/players/${nick}`
             : undefined
         }
+        address={CAN_CONNECT.has(stage) ? server?.server_address : null}
         statuses={[
           {
             title: "Заявка",
@@ -170,70 +120,41 @@ export default async function DashboardPage({
           },
           { title: "Допуск", line: membershipLine(access.membership?.status) },
           { title: "Доступ на сервере", line: whitelistLine(whitelist) },
-          { title: "Личность в игре", line: identityLine(confirmed) },
+          { title: "Ник в игре", line: identityLine(confirmed) },
         ]}
         rejectedReason={
           access.application?.status === "rejected"
             ? access.application.decision_reason
             : null
         }
-        stats={stats}
-        projectsEnabled={p1a}
+        supportContact={server?.support_contact}
+        stats={[
+          { label: "В игре", value: activity?.playTime ?? null },
+          { label: "Последний вход", value: activity?.lastLogin ?? null },
+          { label: "Событий", value: activity?.events ?? null },
+          { label: "Достижений", value: activity?.achievements ?? null },
+        ]}
+        events={events
+          .filter((e) => !e.past && !e.cancelled && e.joined)
+          .slice(0, 2)
+          .map((e) => ({
+            title: e.title,
+            href: eventPath(e.id),
+            startsAt: e.startsAt,
+          }))}
         projects={
-          projects?.map((project) => ({
+          projects?.slice(0, 3).map((project) => ({
             title: project.title,
-            description:
-              project.description.length > 110
-                ? `${project.description.slice(0, 110)}…`
-                : project.description || project.place || "Без описания",
-            progress: project.progress,
-            progressLabel: `Готовность: ${project.title}`,
+            href: `/social/projects/${project.id}`,
             role: project.role,
             next: project.next,
-            coverSrc: coverOf(project),
-            href: `/social/projects/${project.id}`,
+            progress: project.progress,
           })) ?? null
         }
-        canCreateProject={viewer?.canPublish}
-        personalLinks={personalLinks}
-        nextEvent={
-          nextEvent && {
-            label: nextEvent.title,
-            href: eventPath(nextEvent.id),
-            when: formatWhen(nextEvent.startsAt),
-          }
-        }
-        guildBlock={
-          guild && (
-            <DashboardGuild
-              guild={guild.guild}
-              invitations={guild.invitations}
-            />
-          )
-        }
-        bot={bot}
-        canUnlink={confirmed}
-        supportContact={settings?.support_contact}
-        rulesAccepted={access.rulesAccepted}
-        accountActions={
-          <>
-            <form action="/api/auth/logout" method="post">
-              <button
-                type="submit"
-                className="text-brand-700 min-h-11 underline underline-offset-4"
-              >
-                Выйти
-              </button>
-            </form>
-            <Link
-              href="/dashboard/delete"
-              className="text-danger inline-flex min-h-11 items-center underline underline-offset-4"
-            >
-              Удалить аккаунт
-            </Link>
-          </>
-        }
+        invitations={guild?.invitations}
+        guild={guild?.guild}
+        has={has}
       />
-    </>
+    </Page>
   );
 }

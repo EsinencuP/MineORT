@@ -37,10 +37,7 @@ export function IssueKeyForm({
           <>
             <label className="flex flex-col gap-1.5 font-medium">
               Слот
-              <select
-                name="slot"
-                className="border-line bg-paper text-ink min-h-11 rounded-lg border px-3"
-              >
+              <select name="slot" className="field min-h-11">
                 {freeSlots.map((s) => (
                   <option key={s}>{s}</option>
                 ))}
@@ -62,7 +59,7 @@ export function IssueKeyForm({
         </p>
       )}
       {config && (
-        <div role="status" className="border-line rounded-lg border p-3">
+        <div role="status" className="border-line rounded-btn border p-3">
           <p className="mb-2 text-sm font-medium">
             Секрет показан один раз. Вставьте эти строки в файл
             plugins/MineOrtBridge/config.yml вместо таких же строк и
@@ -73,7 +70,7 @@ export function IssueKeyForm({
             rows={6}
             value={config}
             aria-label="Настройки плагина"
-            className="border-line bg-paper text-ink w-full rounded-lg border p-3 font-mono text-sm"
+            className="field w-full font-mono"
           />
         </div>
       )}

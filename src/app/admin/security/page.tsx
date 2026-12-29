@@ -23,7 +23,7 @@ export default async function SecurityPage({
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold">Безопасность администратора</h1>
+      <h1 className="mb-4">Безопасность администратора</h1>
       <Notice
         error={sp.error}
         ok={sp.ok}
@@ -53,8 +53,8 @@ export default async function SecurityPage({
             и введите первый код.
           </p>
           <div>
-            <p className="text-sm font-medium">Секретный ключ</p>
-            <code className="bg-paper block rounded-lg px-3 py-2 font-mono break-all">
+            <p className="font-medium">Секретный ключ</p>
+            <code className="bg-paper rounded-btn block px-3 py-2 font-mono break-all">
               {secret}
             </code>
             <p className="text-ink-muted mt-2 text-sm break-all">

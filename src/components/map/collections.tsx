@@ -5,9 +5,9 @@ import {
 } from "@/app/actions/collections";
 import { CopyButton } from "@/components/portal/copy-button";
 import { PendingButton } from "@/components/social/pending-button";
-import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { PageTitle } from "@/components/ui/page";
+import { Menu } from "@/components/ui/menu";
+import { PageHead } from "@/components/ui/page";
 import { EmptyState } from "@/components/ui/states";
 import {
   MAX_PLACES,
@@ -20,8 +20,7 @@ import { plural } from "@/lib/site/plural";
 import { mapHref } from "./mini-map";
 import { PlacePicker } from "./place-picker";
 
-const FIELD =
-  "bg-paper text-ink border-line min-h-11 w-full rounded-xl border px-3 text-base font-normal";
+const FIELD = "field min-h-11 w-full font-normal";
 const LABEL = "flex flex-col gap-1 text-sm font-medium";
 
 export type CollectionTile = Pick<
@@ -44,12 +43,12 @@ export function CollectionList({ items }: { items: CollectionTile[] }) {
         <li key={c.id}>
           <Link
             href={`/map/collections/${c.id}`}
-            className="border-line bg-surface hover:border-brand-500 rounded-card flex h-full flex-col gap-1 border p-4"
+            className="border-line bg-surface hover:border-brand-600 rounded-card flex h-full flex-col gap-1 border p-4"
           >
             <b className="font-semibold break-words">{c.title}</b>
             <span className="text-ink-muted text-sm">
-              {plural(c.places, "место", "места", "мест")} · {c.author}
-              {c.visibility === "private" && " · только я"}
+              {plural(c.places, "место", "места", "мест")}, {c.author}
+              {c.visibility === "private" && ", только я"}
             </span>
             {c.description && (
               <span className="mt-1 line-clamp-3 text-sm break-words">
@@ -88,43 +87,66 @@ export function CollectionView({
   const here = `/map/collections/${c.id}`;
   return (
     <>
-      <PageTitle>{c.title}</PageTitle>
-      <p className="text-ink-muted mt-1">
-        {plural(places.length, "место", "места", "мест")} · {author}
-        {c.visibility === "private" && " · видите только вы"}
-      </p>
+      <PageHead
+        title={c.title}
+        action={
+          <>
+            {c.visibility === "public" && (
+              <CopyButton text={url} label="Скопировать ссылку" />
+            )}
+            <Menu
+              label="Действия с подборкой"
+              entries={[
+                ...(mine
+                  ? [
+                      {
+                        label: "Изменить",
+                        icon: "edit" as const,
+                        href: `${here}/edit`,
+                      },
+                    ]
+                  : []),
+                ...(canDelete
+                  ? [
+                      {
+                        label: "Удалить",
+                        icon: "trash" as const,
+                        danger: true,
+                        dialog: (
+                          <form
+                            action={deleteCollectionAction}
+                            className="flex flex-col items-start gap-4"
+                          >
+                            <input
+                              type="hidden"
+                              name="collection_id"
+                              value={c.id}
+                            />
+                            <p>Подборка исчезнет, метки останутся на карте.</p>
+                            <PendingButton
+                              variant="danger"
+                              pendingText="Удаляем…"
+                            >
+                              Удалить подборку
+                            </PendingButton>
+                          </form>
+                        ),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          </>
+        }
+      >
+        {plural(places.length, "место", "места", "мест")}, {author}
+        {c.visibility === "private" && ", видите только вы"}
+      </PageHead>
       {c.description && (
-        <p className="mt-3 max-w-[62ch] break-words whitespace-pre-line">
+        <p className="max-w-[68ch] break-words whitespace-pre-line">
           {c.description}
         </p>
       )}
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        {c.visibility === "public" && (
-          <CopyButton text={url} label="Скопировать ссылку" />
-        )}
-        {mine && (
-          <ButtonLink href={`${here}/edit`} variant="secondary">
-            Изменить
-          </ButtonLink>
-        )}
-        {canDelete && (
-          <details className="open:w-full">
-            <summary className="text-danger hover:bg-danger-bg rounded-btn inline-flex min-h-11 cursor-pointer list-none items-center px-3 text-sm">
-              Удалить
-            </summary>
-            <form
-              action={deleteCollectionAction}
-              className="flex flex-wrap items-center gap-3 py-2 text-sm"
-            >
-              <input type="hidden" name="collection_id" value={c.id} />
-              Подборка исчезнет, метки останутся на карте.
-              <PendingButton variant="danger" pendingText="Удаляем…">
-                Удалить подборку
-              </PendingButton>
-            </form>
-          </details>
-        )}
-      </div>
       {!places.length && (
         <p className="text-ink-muted mt-5">
           В этой подборке нет мест, которые вы можете видеть.
@@ -135,19 +157,14 @@ export function CollectionView({
           <li key={m.id}>
             <Link
               href={mapHref(m.id, here)}
-              className="border-line bg-surface hover:border-brand-500 rounded-card flex h-full items-start gap-3 border p-4"
+              className="border-line bg-surface hover:border-brand-600 rounded-card flex h-full items-start gap-3 border p-4"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={`/map/ui/markers/${m.icon}.png`}
-                alt=""
-                width={32}
-                height={32}
-                className="pixelated shrink-0"
-              />
+              <span className="text-brand-700 w-6 shrink-0 text-lg font-semibold tabular-nums">
+                {i + 1}
+              </span>
               <span className="min-w-0">
                 <b className="block font-semibold break-words">
-                  {i + 1}. {m.name || "Без названия"}
+                  {m.name || "Без названия"}
                 </b>
                 {m.dim !== "overworld" && (
                   <span className="text-ink-muted block text-sm">

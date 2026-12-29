@@ -11,11 +11,11 @@ import {
   updateProjectAction,
 } from "@/app/actions/projects";
 import { ProjectFields } from "@/components/projects/project-fields";
-import { projectField as field } from "@/components/projects/project-view";
 import { PendingButton } from "@/components/social/pending-button";
-import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Card } from "@/components/ui/card";
-import { Notice } from "@/components/ui/notice";
+import { Disclosure } from "@/components/ui/disclosure";
+import { Page, PageHead } from "@/components/ui/page";
+import { Tabs } from "@/components/ui/tabs";
 import { requireFlag } from "@/lib/flags";
 import { getProject, MAX_NEEDS, STATUS_LABEL } from "@/lib/projects/store";
 import {
@@ -32,7 +32,8 @@ import { getViewer } from "@/lib/social/viewer";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Настроить проект" };
 
-const label = "flex flex-col gap-1.5 text-sm font-medium";
+const label = "flex flex-col gap-1.5 font-medium";
+const field = "field min-h-11 w-full font-normal";
 const OK_TEXTS = {
   saved: "Проект сохранён.",
   status: "Статус изменён.",
@@ -187,21 +188,14 @@ export default async function EditProjectPage({
     </>
   );
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6 sm:px-8">
-      <Breadcrumbs
-        items={[
-          { label: "Проекты", href: "/social/projects" },
-          { label: p.title, href: `/social/projects/${id}` },
-          { label: "Настроить" },
-        ]}
-      />
-      <h1 className="text-[clamp(1.5rem,4vw,2.1rem)] leading-tight">
-        Настроить проект
-      </h1>
-      <Notice error={sp.error} ok={sp.ok} okTexts={OK_TEXTS} />
-
-      <Card>
-        <h2 className="mb-3 text-lg">Статус</h2>
+    <Page
+      narrow
+      up={{ label: p.title, href: `/social/projects/${id}` }}
+      feedback={sp}
+      okTexts={OK_TEXTS}
+    >
+      <PageHead title="Настроить проект" />
+      <div className="mb-4">
         <form action={setProjectStatusAction} className="flex flex-wrap gap-2">
           {hidden}
           {(["recruiting", "in_progress", "done"] as const).map((s) => (
@@ -217,208 +211,267 @@ export default async function EditProjectPage({
             </PendingButton>
           ))}
         </form>
-      </Card>
-
-      <Card>
-        <h2 className="mb-1 text-lg">Что нужно</h2>
-        <p className="text-ink-muted mb-3 text-sm">
-          Подтверждённый вклад участников прибавляется сам. Здесь число можно
-          поправить.
-        </p>
-        <ul>
-          {p.needs.map((n) => (
-            <li
-              key={n.id}
-              data-need-edit={n.id}
-              className="border-line flex flex-wrap items-end gap-2 border-b py-3"
-            >
-              <span className="min-w-40 flex-1 self-center font-medium break-words">
-                {n.title}
-                {n.done && (
-                  <span className="text-ok text-sm font-normal"> закрыто</span>
-                )}
-              </span>
-              <form action={updateNeedAction} className="flex items-end gap-2">
-                {hidden}
-                <input type="hidden" name="need_id" value={n.id} />
-                {n.quantityNeeded ? (
-                  <>
-                    <label className={label}>
-                      Собрано из {n.quantityNeeded}
+      </div>
+      <Tabs
+        label="Что настроить"
+        tabs={[
+          {
+            id: "needs",
+            label: "Что нужно",
+            count: p.needs.length,
+            content: (
+              <Card aria-label="Что нужно">
+                <p className="text-ink-muted">
+                  Подтверждённый вклад участников прибавляется сам. Здесь число
+                  можно поправить.
+                </p>
+                <ul>
+                  {p.needs.map((n) => (
+                    <li
+                      key={n.id}
+                      data-need-edit={n.id}
+                      className="border-line flex flex-wrap items-end gap-2 border-b py-3"
+                    >
+                      <span className="min-w-40 flex-1 self-center font-medium break-words">
+                        {n.title}
+                        {n.done && (
+                          <span className="text-ok text-sm font-normal">
+                            {" "}
+                            закрыто
+                          </span>
+                        )}
+                      </span>
+                      <form
+                        action={updateNeedAction}
+                        className="flex items-end gap-2"
+                      >
+                        {hidden}
+                        <input type="hidden" name="need_id" value={n.id} />
+                        {n.quantityNeeded ? (
+                          <>
+                            <label className={label}>
+                              Собрано из {n.quantityNeeded}
+                              <input
+                                name="quantity_done"
+                                type="number"
+                                min={0}
+                                max={100000}
+                                defaultValue={n.quantityDone}
+                                className={`${field} w-28!`}
+                              />
+                            </label>
+                            <PendingButton variant="secondary" pendingText="…">
+                              Сохранить
+                            </PendingButton>
+                          </>
+                        ) : (
+                          <PendingButton
+                            variant="secondary"
+                            name="mark"
+                            value={n.done ? "undone" : "done"}
+                            pendingText="…"
+                          >
+                            {n.done ? "Вернуть в работу" : "Отметить сделанным"}
+                          </PendingButton>
+                        )}
+                      </form>
+                      <form action={removeNeedAction}>
+                        {hidden}
+                        <input type="hidden" name="need_id" value={n.id} />
+                        <PendingButton
+                          variant="ghost"
+                          className="text-danger px-3"
+                          pendingText="…"
+                        >
+                          Удалить
+                        </PendingButton>
+                      </form>
+                    </li>
+                  ))}
+                </ul>
+                {p.needs.length < MAX_NEEDS && (
+                  <form
+                    action={addNeedAction}
+                    className="mt-4 flex flex-wrap items-end gap-2"
+                  >
+                    {hidden}
+                    <label className={`${label} min-w-40 flex-1`}>
+                      Новая потребность
                       <input
-                        name="quantity_done"
-                        type="number"
-                        min={0}
-                        max={100000}
-                        defaultValue={n.quantityDone}
-                        className={`${field} w-28!`}
+                        name="title"
+                        required
+                        maxLength={80}
+                        className={field}
                       />
                     </label>
-                    <PendingButton variant="secondary" pendingText="…">
-                      Сохранить
-                    </PendingButton>
-                  </>
-                ) : (
-                  <PendingButton
-                    variant="secondary"
-                    name="mark"
-                    value={n.done ? "undone" : "done"}
-                    pendingText="…"
-                  >
-                    {n.done ? "Вернуть в работу" : "Отметить сделанным"}
-                  </PendingButton>
+                    <label className={label}>
+                      Сколько
+                      <input
+                        name="quantity"
+                        type="number"
+                        min={1}
+                        max={100000}
+                        className={`${field} w-24!`}
+                      />
+                    </label>
+                    <label className={label}>
+                      Ед.
+                      <input
+                        name="unit"
+                        maxLength={20}
+                        className={`${field} w-20!`}
+                      />
+                    </label>
+                    <PendingButton pendingText="…">Добавить</PendingButton>
+                  </form>
                 )}
-              </form>
-              <form action={removeNeedAction}>
-                {hidden}
-                <input type="hidden" name="need_id" value={n.id} />
-                <PendingButton
-                  variant="ghost"
-                  className="text-danger px-3"
-                  pendingText="…"
+              </Card>
+            ),
+          },
+          {
+            id: "stages",
+            label: "Этапы",
+            count: work.stages.length,
+            content: (
+              <Card aria-label="Этапы" className="py-2 sm:py-2">
+                <ul className="divide-line divide-y">
+                  {work.stages.map((s, n) => (
+                    <li key={s.id}>
+                      <Disclosure
+                        label={`${n + 1}. ${s.title}, ${STAGE_STATUS[s.status].toLowerCase()}`}
+                      >
+                        <StageForm
+                          stage={s}
+                          first={n === 0}
+                          markers={points}
+                          hidden={hidden}
+                        />
+                      </Disclosure>
+                    </li>
+                  ))}
+                  {work.stages.length < MAX_STAGES && (
+                    <li>
+                      <Disclosure
+                        label="Добавить этап"
+                        open={work.stages.length === 0}
+                      >
+                        <StageForm markers={points} hidden={hidden} />
+                      </Disclosure>
+                    </li>
+                  )}
+                </ul>
+              </Card>
+            ),
+          },
+          {
+            id: "about",
+            label: "Описание",
+            content: (
+              <Card aria-label="Описание и место">
+                <form
+                  action={updateProjectAction}
+                  className="flex flex-col gap-4"
                 >
-                  Удалить
-                </PendingButton>
-              </form>
-            </li>
-          ))}
-        </ul>
-        {p.needs.length < MAX_NEEDS && (
-          <form
-            action={addNeedAction}
-            className="mt-4 flex flex-wrap items-end gap-2"
-          >
-            {hidden}
-            <label className={`${label} min-w-40 flex-1`}>
-              Новая потребность
-              <input name="title" required maxLength={80} className={field} />
-            </label>
-            <label className={label}>
-              Сколько
-              <input
-                name="quantity"
-                type="number"
-                min={1}
-                max={100000}
-                className={`${field} w-24!`}
-              />
-            </label>
-            <label className={label}>
-              Ед.
-              <input name="unit" maxLength={20} className={`${field} w-20!`} />
-            </label>
-            <PendingButton pendingText="…">Добавить</PendingButton>
-          </form>
-        )}
-      </Card>
-
-      <Card>
-        <h2 className="mb-3 text-lg">Этапы</h2>
-        <ul className="flex flex-col gap-5">
-          {work.stages.map((s, n) => (
-            <li key={s.id} className="border-line border-b pb-5">
-              <StageForm
-                stage={s}
-                first={n === 0}
-                markers={points}
-                hidden={hidden}
-              />
-            </li>
-          ))}
-          {work.stages.length < MAX_STAGES && (
-            <li>
-              <StageForm markers={points} hidden={hidden} />
-            </li>
-          )}
-        </ul>
-      </Card>
-
-      {(routes.length > 0 || p.routeMarkerId) && (
-        <Card>
-          <h2 className="mb-1 text-lg">Трасса на карте</h2>
-          <p className="text-ink-muted mb-3 text-sm">
-            Подойдёт ваш путь или маршрут из Atlas. Готовый участок считается от
-            начала трассы и рисуется красным.
-          </p>
-          <form
-            action={setRouteAction}
-            className="grid items-end gap-3 sm:grid-cols-[2fr_1fr_auto]"
-          >
-            {hidden}
-            <label className={label}>
-              Трасса
-              <select
-                name="marker_id"
-                defaultValue={p.routeMarkerId ?? ""}
-                className={field}
-              >
-                <option value="">Без трассы</option>
-                {routes.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className={label}>
-              Готово, %
-              <input
-                name="done"
-                type="number"
-                min={0}
-                max={100}
-                defaultValue={p.routeDone}
-                className={field}
-              />
-            </label>
-            <PendingButton variant="secondary" pendingText="…">
-              Сохранить
-            </PendingButton>
-          </form>
-        </Card>
-      )}
-
-      <Card>
-        <h2 className="mb-3 text-lg">Описание и место</h2>
-        <form action={updateProjectAction} className="flex flex-col gap-4">
-          {hidden}
-          <ProjectFields
-            value={p}
-            covers={gallery
-              .filter((g) => g.visibility === "public" && !g.hidden)
-              .map((g) => ({ id: g.id, caption: g.caption }))}
-            idPrefix="e"
-          />
-          <PendingButton className="self-start" pendingText="Сохраняем…">
-            Сохранить проект
-          </PendingButton>
-        </form>
-      </Card>
-
-      <Card>
-        <details>
-          <summary className="text-danger min-h-11 cursor-pointer py-2 font-semibold">
-            Закрыть проект
-          </summary>
-          <form
-            action={cancelProjectAction}
-            className="mt-2 flex flex-col items-start gap-3"
-          >
-            <input type="hidden" name="project_id" value={id} />
-            <input type="hidden" name="return_to" value="/social/projects" />
-            <label className={`${label} w-full`}>
-              Причина, по желанию
-              <input name="reason" maxLength={300} className={field} />
-            </label>
-            <p className="text-ink-muted text-sm">
-              Проект исчезнет из списка, участники перестанут его видеть.
-            </p>
-            <PendingButton variant="danger" pendingText="Закрываем…">
-              Закрыть проект
-            </PendingButton>
-          </form>
-        </details>
-      </Card>
-    </div>
+                  {hidden}
+                  <ProjectFields
+                    value={p}
+                    covers={gallery
+                      .filter((g) => g.visibility === "public" && !g.hidden)
+                      .map((g) => ({ id: g.id, caption: g.caption }))}
+                    idPrefix="e"
+                  />
+                  <PendingButton
+                    className="self-start"
+                    pendingText="Сохраняем…"
+                  >
+                    Сохранить проект
+                  </PendingButton>
+                </form>
+              </Card>
+            ),
+          },
+          ...(routes.length > 0 || p.routeMarkerId
+            ? [
+                {
+                  id: "route",
+                  label: "Трасса",
+                  content: (
+                    <Card aria-label="Трасса на карте">
+                      <p className="text-ink-muted mb-3 text-sm">
+                        Подойдёт ваш путь или маршрут из Atlas. Готовый участок
+                        считается от начала трассы и рисуется красным.
+                      </p>
+                      <form
+                        action={setRouteAction}
+                        className="grid items-end gap-3 sm:grid-cols-[2fr_1fr_auto]"
+                      >
+                        {hidden}
+                        <label className={label}>
+                          Трасса
+                          <select
+                            name="marker_id"
+                            defaultValue={p.routeMarkerId ?? ""}
+                            className={field}
+                          >
+                            <option value="">Без трассы</option>
+                            {routes.map((m) => (
+                              <option key={m.id} value={m.id}>
+                                {m.name}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className={label}>
+                          Готово, %
+                          <input
+                            name="done"
+                            type="number"
+                            min={0}
+                            max={100}
+                            defaultValue={p.routeDone}
+                            className={field}
+                          />
+                        </label>
+                        <PendingButton variant="secondary" pendingText="…">
+                          Сохранить
+                        </PendingButton>
+                      </form>
+                    </Card>
+                  ),
+                },
+              ]
+            : []),
+          {
+            id: "close",
+            label: "Закрыть",
+            content: (
+              <Card aria-label="Закрыть проект">
+                <form
+                  action={cancelProjectAction}
+                  className="flex flex-col items-start gap-3"
+                >
+                  <input type="hidden" name="project_id" value={id} />
+                  <input
+                    type="hidden"
+                    name="return_to"
+                    value="/social/projects"
+                  />
+                  <p>
+                    Проект исчезнет из списка, участники перестанут его видеть.
+                  </p>
+                  <label className={`${label} w-full`}>
+                    Причина, по желанию
+                    <input name="reason" maxLength={300} className={field} />
+                  </label>
+                  <PendingButton variant="danger" pendingText="Закрываем…">
+                    Закрыть проект
+                  </PendingButton>
+                </form>
+              </Card>
+            ),
+          },
+        ]}
+      />
+    </Page>
   );
 }

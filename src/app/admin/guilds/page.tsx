@@ -7,13 +7,17 @@ import {
   transferOwnerAction,
 } from "@/app/actions/guilds";
 import { PendingButton } from "@/components/social/pending-button";
+import { buttonClass } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/card";
+import { DialogButton } from "@/components/ui/menu";
 import { Notice } from "@/components/ui/notice";
+import { PageHead } from "@/components/ui/page";
 import { EmptyState } from "@/components/ui/states";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { requireStaff } from "@/lib/auth/guards";
 import { requireFlag } from "@/lib/flags";
 import { listGuildsAdmin } from "@/lib/guilds/store";
+import { plural } from "@/lib/site/plural";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Гильдии" };
@@ -32,110 +36,111 @@ export default async function AdminGuildsPage({
   await requireStaff(["admin"]);
   const sp = await searchParams;
   const guilds = await listGuildsAdmin();
-  const input =
-    "bg-paper text-ink border-line min-h-11 rounded-xl border px-3 w-full";
+  const input = "field min-h-11 w-full";
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold">Гильдии</h1>
       <Notice error={sp.error} ok={sp.ok} okTexts={OK_TEXTS} />
-
-      <Card className="mb-6">
-        <details>
-          <summary className="text-brand-700 min-h-11 cursor-pointer py-2 font-semibold">
-            ＋ Создать гильдию
-          </summary>
-          <form
-            action={createGuildAction}
-            className="mt-3 grid gap-3 sm:grid-cols-2"
+      <PageHead
+        title="Гильдии"
+        action={
+          <DialogButton
+            label="Создать гильдию"
+            icon="plus"
+            className={buttonClass("primary")}
           >
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="g-name" className="text-sm font-medium">
-                Название
-              </label>
-              <input
-                id="g-name"
-                name="name"
-                required
-                minLength={3}
-                maxLength={40}
-                className={input}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="g-slug" className="text-sm font-medium">
-                Адрес (латиница, цифры, дефис)
-              </label>
-              <input
-                id="g-slug"
-                name="slug"
-                required
-                maxLength={40}
-                pattern="[a-z0-9]+(-[a-z0-9]+)*"
-                className={input}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="g-tag" className="text-sm font-medium">
-                Тег (2–5 символов A–Z, 0–9)
-              </label>
-              <input
-                id="g-tag"
-                name="tag"
-                required
-                minLength={2}
-                maxLength={5}
-                pattern="[A-Za-z0-9]{2,5}"
-                className={input}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor="g-color" className="text-sm font-medium">
-                Цвет
-              </label>
-              <input
-                id="g-color"
-                name="color"
-                type="color"
-                defaultValue="#2fbf71"
-                className="border-line bg-paper min-h-11 w-24 rounded-xl border p-1"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5 sm:col-span-2">
-              <label htmlFor="g-desc" className="text-sm font-medium">
-                Описание
-              </label>
-              <textarea
-                id="g-desc"
-                name="description"
-                rows={3}
-                maxLength={1000}
-                className="bg-paper text-ink border-line rounded-xl border px-3 py-2"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5 sm:col-span-2">
-              <label htmlFor="g-owner" className="text-sm font-medium">
-                Ник главы (подтверждённый игрок без гильдии)
-              </label>
-              <input
-                id="g-owner"
-                name="owner"
-                required
-                maxLength={16}
-                className={input}
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <PendingButton pendingText="Создаём…">
-                Создать гильдию
-              </PendingButton>
-              <p className="text-ink-muted mt-2 text-xs">
-                Потребуется свежее подтверждение кодом из приложения.
-              </p>
-            </div>
-          </form>
-        </details>
-      </Card>
+            <form
+              action={createGuildAction}
+              className="grid gap-3 sm:grid-cols-2"
+            >
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="g-name" className="font-medium">
+                  Название
+                </label>
+                <input
+                  id="g-name"
+                  name="name"
+                  required
+                  minLength={3}
+                  maxLength={40}
+                  className={input}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="g-slug" className="font-medium">
+                  Адрес (латиница, цифры, дефис)
+                </label>
+                <input
+                  id="g-slug"
+                  name="slug"
+                  required
+                  maxLength={40}
+                  pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                  className={input}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="g-tag" className="font-medium">
+                  Тег (2–5 символов A–Z, 0–9)
+                </label>
+                <input
+                  id="g-tag"
+                  name="tag"
+                  required
+                  minLength={2}
+                  maxLength={5}
+                  pattern="[A-Za-z0-9]{2,5}"
+                  className={input}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="g-color" className="font-medium">
+                  Цвет
+                </label>
+                <input
+                  id="g-color"
+                  name="color"
+                  type="color"
+                  defaultValue="#2fbf71"
+                  className="field min-h-11 w-24"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
+                <label htmlFor="g-desc" className="font-medium">
+                  Описание
+                </label>
+                <textarea
+                  id="g-desc"
+                  name="description"
+                  rows={3}
+                  maxLength={1000}
+                  className="field"
+                />
+              </div>
+              <div className="flex flex-col gap-1.5 sm:col-span-2">
+                <label htmlFor="g-owner" className="font-medium">
+                  Ник главы (подтверждённый игрок без гильдии)
+                </label>
+                <input
+                  id="g-owner"
+                  name="owner"
+                  required
+                  maxLength={16}
+                  className={input}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <PendingButton pendingText="Создаём…">
+                  Создать гильдию
+                </PendingButton>
+                <p className="text-ink-muted mt-2 text-sm">
+                  Потребуется свежее подтверждение кодом из приложения.
+                </p>
+              </div>
+            </form>
+          </DialogButton>
+        }
+      />
 
       {guilds.length === 0 ? (
         <EmptyState title="Гильдий пока нет" />
@@ -147,7 +152,7 @@ export default async function AdminGuildsPage({
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     href={`/guilds/${g.slug}`}
-                    className="font-pixel text-lg underline underline-offset-4"
+                    className="text-lg underline underline-offset-4"
                   >
                     [{g.tag}] {g.name}
                   </Link>
@@ -159,24 +164,23 @@ export default async function AdminGuildsPage({
                     <StatusBadge tone="ok">Активна</StatusBadge>
                   )}
                   <span className="text-ink-muted text-sm">
-                    Глава: {g.owner ?? "нет"} · участников: {g.members}
+                    {g.owner ? `Глава ${g.owner}, ` : ""}
+                    {plural(g.members, "участник", "участника", "участников")}
                   </span>
                 </div>
                 {g.status === "active" && (
-                  <div className="flex flex-wrap gap-4">
-                    <details>
-                      <summary className="text-brand-700 min-h-11 cursor-pointer py-2 text-sm font-semibold">
-                        Изменить
-                      </summary>
+                  <div className="flex flex-wrap gap-2">
+                    <DialogButton
+                      label="Изменить"
+                      title={`Изменить: ${g.name}`}
+                      className={buttonClass("ghost")}
+                    >
                       <form
                         action={adminEditGuildAction}
-                        className="mt-2 flex flex-col gap-2"
+                        className="flex flex-col gap-2"
                       >
                         <input type="hidden" name="guild_id" value={g.id} />
-                        <label
-                          className="text-sm font-medium"
-                          htmlFor={`en-${g.id}`}
-                        >
+                        <label className="font-medium" htmlFor={`en-${g.id}`}>
                           Название
                         </label>
                         <input
@@ -188,10 +192,7 @@ export default async function AdminGuildsPage({
                           defaultValue={g.name}
                           className={input}
                         />
-                        <label
-                          className="text-sm font-medium"
-                          htmlFor={`ec-${g.id}`}
-                        >
+                        <label className="font-medium" htmlFor={`ec-${g.id}`}>
                           Цвет
                         </label>
                         <input
@@ -199,12 +200,9 @@ export default async function AdminGuildsPage({
                           name="color"
                           type="color"
                           defaultValue={g.color}
-                          className="border-line bg-paper min-h-11 w-24 rounded-xl border p-1"
+                          className="field min-h-11 w-24"
                         />
-                        <label
-                          className="text-sm font-medium"
-                          htmlFor={`em-${g.id}`}
-                        >
+                        <label className="font-medium" htmlFor={`em-${g.id}`}>
                           Мест в гильдии
                         </label>
                         <input
@@ -216,10 +214,7 @@ export default async function AdminGuildsPage({
                           defaultValue={g.maxMembers}
                           className={input}
                         />
-                        <label
-                          className="text-sm font-medium"
-                          htmlFor={`ed-${g.id}`}
-                        >
+                        <label className="font-medium" htmlFor={`ed-${g.id}`}>
                           Описание
                         </label>
                         <textarea
@@ -228,7 +223,7 @@ export default async function AdminGuildsPage({
                           rows={3}
                           maxLength={1000}
                           defaultValue={g.description}
-                          className="bg-paper text-ink border-line rounded-xl border px-3 py-2"
+                          className="field"
                         />
                         <PendingButton
                           className="self-start"
@@ -237,20 +232,18 @@ export default async function AdminGuildsPage({
                           Сохранить
                         </PendingButton>
                       </form>
-                    </details>
-                    <details>
-                      <summary className="text-brand-700 min-h-11 cursor-pointer py-2 text-sm font-semibold">
-                        Передать главенство
-                      </summary>
+                    </DialogButton>
+                    <DialogButton
+                      label="Передать главенство"
+                      title={`Передать главенство: ${g.name}`}
+                      className={buttonClass("ghost")}
+                    >
                       <form
                         action={transferOwnerAction}
-                        className="mt-2 flex flex-col gap-2"
+                        className="flex flex-col gap-2"
                       >
                         <input type="hidden" name="guild_id" value={g.id} />
-                        <label
-                          className="text-sm font-medium"
-                          htmlFor={`t-${g.id}`}
-                        >
+                        <label className="font-medium" htmlFor={`t-${g.id}`}>
                           Ник нового главы (участник гильдии)
                         </label>
                         <input
@@ -261,11 +254,7 @@ export default async function AdminGuildsPage({
                           className={input}
                         />
                         <label className="flex min-h-11 items-center gap-2 text-sm">
-                          <input
-                            type="checkbox"
-                            name="keep_vice"
-                            className="size-5 accent-[color:var(--brand-600)]"
-                          />
+                          <input type="checkbox" name="keep_vice" />
                           Оставить прежнего главу заместителем
                         </label>
                         <PendingButton
@@ -275,20 +264,18 @@ export default async function AdminGuildsPage({
                           Передать
                         </PendingButton>
                       </form>
-                    </details>
-                    <details>
-                      <summary className="text-danger min-h-11 cursor-pointer py-2 text-sm font-semibold">
-                        Распустить гильдию
-                      </summary>
+                    </DialogButton>
+                    <DialogButton
+                      label="Распустить гильдию"
+                      title={`Распустить гильдию: ${g.name}`}
+                      className={buttonClass("ghost", "text-danger")}
+                    >
                       <form
                         action={archiveGuildAction}
-                        className="mt-2 flex flex-col gap-2"
+                        className="flex flex-col gap-2"
                       >
                         <input type="hidden" name="guild_id" value={g.id} />
-                        <label
-                          className="text-sm font-medium"
-                          htmlFor={`a-${g.id}`}
-                        >
+                        <label className="font-medium" htmlFor={`a-${g.id}`}>
                           Введите название «{g.name}» для подтверждения
                         </label>
                         <input
@@ -297,10 +284,7 @@ export default async function AdminGuildsPage({
                           required
                           className={input}
                         />
-                        <label
-                          className="text-sm font-medium"
-                          htmlFor={`ar-${g.id}`}
-                        >
+                        <label className="font-medium" htmlFor={`ar-${g.id}`}>
                           Причина
                         </label>
                         <input
@@ -318,7 +302,7 @@ export default async function AdminGuildsPage({
                           Распустить
                         </PendingButton>
                       </form>
-                    </details>
+                    </DialogButton>
                   </div>
                 )}
               </Card>

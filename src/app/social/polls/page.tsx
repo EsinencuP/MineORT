@@ -11,9 +11,14 @@ import { PendingButton } from "@/components/social/pending-button";
 import { PollOptionsInput } from "@/components/social/poll-options-input";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Notice } from "@/components/ui/notice";
+import { buttonClass } from "@/components/ui/button-styles";
+import { Disclosure } from "@/components/ui/disclosure";
+import { Icon } from "@/components/ui/icon";
+import { DialogButton, Menu } from "@/components/ui/menu";
+import { Page, PageHead } from "@/components/ui/page";
 import { EmptyState, ErrorState } from "@/components/ui/states";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { Tabs } from "@/components/ui/tabs";
+import { plural } from "@/lib/site/plural";
 import { requireFlag } from "@/lib/flags";
 import { safely } from "@/lib/safe";
 import { listPolls, type PollView } from "@/lib/social/polls";
@@ -30,29 +35,29 @@ const OK_TEXTS = {
 };
 
 function Results({ poll }: { poll: PollView }) {
-  const max = Math.max(1, ...poll.options.map((o) => o.votes));
   const total = poll.options.reduce((s, o) => s + o.votes, 0) || 1;
   return (
     <ul className="flex flex-col gap-2" aria-label="Результаты">
       {poll.options.map((o) => (
         <li key={o.id}>
-          <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
+          <div className="mb-1 flex items-baseline justify-between gap-3">
             <span className="min-w-0 break-words">
               {o.label}
               {poll.myOptionIds.includes(o.id) && (
-                <span className="text-brand-700 ml-2 text-xs font-semibold">
+                <span className="text-brand-700 ml-2 inline-flex items-center gap-1 text-sm font-semibold">
+                  <Icon name="check" size={16} />
                   ваш голос
                 </span>
               )}
             </span>
-            <span className="text-ink-muted shrink-0">
-              {o.votes} · {Math.round((o.votes / total) * 100)}%
+            <span className="shrink-0 font-semibold tabular-nums">
+              {Math.round((o.votes / total) * 100)}%
             </span>
           </div>
-          <div className="bg-line h-2.5 overflow-hidden rounded-full">
+          <div className="bg-line rounded-chip h-2 overflow-hidden">
             <div
-              className="bg-brand-500 h-full rounded-full"
-              style={{ width: `${(o.votes / max) * 100}%` }}
+              className="bg-brand-600 h-full"
+              style={{ width: `${(o.votes / total) * 100}%` }}
             />
           </div>
         </li>
@@ -67,7 +72,7 @@ function VoteForm({ poll, change }: { poll: PollView; change: boolean }) {
     <form action={castVoteAction} className="flex flex-col gap-3">
       <input type="hidden" name="poll_id" value={poll.id} />
       {change && <input type="hidden" name="change" value="1" />}
-      <fieldset className="flex flex-col gap-1">
+      <fieldset className="flex flex-col gap-2">
         <legend className="sr-only">
           {poll.multiChoice
             ? `Выберите до ${poll.maxChoices ?? poll.options.length} вариантов`
@@ -76,7 +81,7 @@ function VoteForm({ poll, change }: { poll: PollView; change: boolean }) {
         {poll.options.map((o) => (
           <label
             key={o.id}
-            className="border-line hover:bg-brand-50 has-[:checked]:border-brand-600 flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2"
+            className="border-line hover:bg-well has-[:checked]:border-brand-600 has-[:checked]:bg-ok-bg rounded-btn flex min-h-11 cursor-pointer items-center gap-3 border px-3 py-2"
           >
             <input
               type={type}
@@ -84,14 +89,14 @@ function VoteForm({ poll, change }: { poll: PollView; change: boolean }) {
               value={o.id}
               required={!poll.multiChoice}
               defaultChecked={change && poll.myOptionIds.includes(o.id)}
-              className="size-5 shrink-0 accent-[color:var(--brand-600)]"
+              className="shrink-0"
             />
             <span className="break-words">{o.label}</span>
           </label>
         ))}
       </fieldset>
       {poll.multiChoice && (
-        <p className="text-ink-muted text-xs">
+        <p className="text-ink-muted text-sm">
           Можно выбрать до {poll.maxChoices ?? poll.options.length} вариантов.
         </p>
       )}
@@ -105,32 +110,41 @@ function VoteForm({ poll, change }: { poll: PollView; change: boolean }) {
 function PollCard({ poll, viewer }: { poll: PollView; viewer: Viewer }) {
   const voted = poll.myOptionIds.length > 0;
   return (
-    <Card className="flex flex-col gap-4" data-poll-id={poll.id}>
-      <header className="flex flex-wrap items-start justify-between gap-2">
-        <h2 className="font-pixel min-w-0 flex-1 text-xl leading-snug break-words">
-          {poll.question}
-        </h2>
-        {poll.closed ? (
-          <StatusBadge>
-            {poll.closedEarly ? "Закрыто досрочно" : "Завершено"}
-          </StatusBadge>
-        ) : (
-          <StatusBadge tone="ok">Идёт</StatusBadge>
+    <Card className="flex h-full flex-col gap-4" data-poll-id={poll.id}>
+      <header className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h2 className="break-words">{poll.question}</h2>
+          <p className="text-ink-muted mt-0.5 text-sm">
+            {poll.closed ? (
+              poll.closedEarly ? (
+                "Закрыто досрочно"
+              ) : (
+                "Завершено"
+              )
+            ) : (
+              <>
+                До конца <Countdown target={poll.closesAt} />
+              </>
+            )}
+            {poll.showResults &&
+              `, ${plural(poll.totalVoters, "голос", "голоса", "голосов")}`}
+          </p>
+        </div>
+        {viewer.canModerate && !poll.closed && (
+          <Menu
+            label="Действия с голосованием"
+            entries={[
+              {
+                label: "Закрыть досрочно",
+                icon: "lock",
+                danger: true,
+                action: closePollAction,
+                fields: { poll_id: poll.id },
+              },
+            ]}
+          />
         )}
       </header>
-      <p className="text-ink-muted text-sm">
-        {poll.closed ? (
-          <>
-            Итоги опубликованы
-            {poll.showResults && ` · проголосовали: ${poll.totalVoters}`}
-          </>
-        ) : (
-          <>
-            До конца: <Countdown target={poll.closesAt} />
-            {poll.showResults && ` · проголосовали: ${poll.totalVoters}`}
-          </>
-        )}
-      </p>
 
       {poll.showResults ? (
         <Results poll={poll} />
@@ -138,61 +152,114 @@ function PollCard({ poll, viewer }: { poll: PollView; viewer: Viewer }) {
         viewer.canPublish ? (
           <VoteForm poll={poll} change={false} />
         ) : viewer.cls === "restricted" ? (
-          <p className="text-ink-muted text-sm">
-            Допуск приостановлен: голосовать нельзя.
+          <p className="text-ink-muted">
+            Доступ приостановлен: голосовать нельзя.
           </p>
         ) : (
-          <p className="border-line bg-surface rounded-xl border p-3 text-sm">
+          <p>
             Голосовать могут участники сервера.{" "}
             <Link
               href="/onboarding/minecraft"
               className="text-brand-700 font-semibold underline underline-offset-4"
             >
-              Получить допуск
+              Получить доступ
             </Link>
           </p>
         )
       ) : null}
 
       {!poll.closed && voted && (
-        <div className="flex flex-col gap-3">
-          <StatusBadge tone="ok">Ваш голос учтён</StatusBadge>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p className="text-ok inline-flex items-center gap-2 font-semibold">
+            <Icon name="check" />
+            Ваш голос учтён
+          </p>
           {poll.resultsAfterClose && (
             <p className="text-ink-muted text-sm">
-              Результаты появятся после завершения голосования.
+              Результаты появятся после завершения.
             </p>
           )}
           {poll.allowChange && (
-            <details>
-              <summary className="text-brand-700 min-h-11 cursor-pointer py-2 text-sm font-semibold underline underline-offset-4">
-                Изменить голос
-              </summary>
-              <div className="mt-2">
-                <VoteForm poll={poll} change />
-              </div>
-            </details>
+            <DialogButton
+              label="Изменить голос"
+              title={poll.question}
+              className={buttonClass("secondary")}
+            >
+              <VoteForm poll={poll} change />
+            </DialogButton>
           )}
         </div>
       )}
-
-      <footer className="border-line flex flex-wrap items-center gap-3 border-t pt-3">
-        <p className="text-ink-muted flex-1 text-xs">
-          Результат носит рекомендательный характер · автор: {poll.authorName}
-        </p>
-        {viewer.canModerate && !poll.closed && (
-          <form action={closePollAction}>
-            <input type="hidden" name="poll_id" value={poll.id} />
-            <PendingButton
-              variant="ghost"
-              className="min-h-11 px-4 text-sm"
-              pendingText="Закрываем…"
-            >
-              Закрыть досрочно
-            </PendingButton>
-          </form>
-        )}
-      </footer>
     </Card>
+  );
+}
+
+function NewPoll() {
+  return (
+    <DialogButton label="Новое голосование" className={buttonClass("primary")}>
+      <form action={createPollAction} className="flex flex-col gap-4">
+        <label className="flex flex-col gap-1.5 font-medium">
+          Вопрос
+          <input
+            name="question"
+            required
+            minLength={3}
+            maxLength={300}
+            className="field min-h-11 font-normal"
+          />
+        </label>
+        <PollOptionsInput />
+        <LocalDateTimeInput
+          label="Когда закончится"
+          name="closes_at"
+          withZone={false}
+        />
+        <Disclosure label="Правила голосования">
+          <div className="flex flex-col gap-1">
+            <label className="flex min-h-11 items-center gap-3">
+              <input type="checkbox" name="multi" />
+              Можно выбрать несколько вариантов
+            </label>
+            <label className="flex min-h-11 items-center gap-3">
+              Не больше вариантов
+              <input
+                type="number"
+                name="max_choices"
+                min={1}
+                max={10}
+                className="field min-h-11 w-20"
+              />
+            </label>
+            <label className="flex min-h-11 items-center gap-3">
+              <input type="checkbox" name="allow_change" />
+              Разрешить менять голос
+            </label>
+            <label className="flex flex-col gap-1.5 font-medium">
+              Когда видны итоги
+              <select name="results" className="field min-h-11 font-normal">
+                <option value="after_vote">Сразу после своего голоса</option>
+                <option value="after_close">Только после завершения</option>
+              </select>
+            </label>
+          </div>
+        </Disclosure>
+        <PendingButton pendingText="Создаём…">
+          Создать голосование
+        </PendingButton>
+      </form>
+    </DialogButton>
+  );
+}
+
+function PollList({ polls, viewer }: { polls: PollView[]; viewer: Viewer }) {
+  return (
+    <ol className="grid items-stretch gap-4 lg:grid-cols-2">
+      {polls.map((p) => (
+        <li key={p.id}>
+          <PollCard poll={p} viewer={viewer} />
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -206,132 +273,57 @@ export default async function PollsPage({
     viewer.cls === "guest"
       ? []
       : await safely("polls", () => listPolls(viewer), null);
+  const now = polls?.filter((p) => !p.closed) ?? [];
+  const over = polls?.filter((p) => p.closed) ?? [];
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-8 sm:py-10">
-      <p className="eyebrow">Сообщество</p>
-      <h1 className="mt-2 text-[clamp(1.9rem,5vw,2.8rem)] leading-tight">
-        Голосования
-      </h1>
-      <p className="text-ink-muted mt-2">
-        Решаем вместе: один голос на игрока, итоги честные.
-      </p>
-
-      <div className="mt-5 flex flex-col gap-4">
-        <Notice error={sp.error} ok={sp.ok} okTexts={OK_TEXTS} />
-
-        {viewer.canModerate && (
-          <Card>
-            <details>
-              <summary className="text-brand-700 min-h-11 cursor-pointer py-2 font-semibold">
-                ＋ Новое голосование
-              </summary>
-              <form
-                action={createPollAction}
-                className="mt-3 flex flex-col gap-4"
-              >
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="q" className="text-sm font-medium">
-                    Вопрос
-                  </label>
-                  <input
-                    id="q"
-                    name="question"
-                    required
-                    minLength={3}
-                    maxLength={300}
-                    className="bg-paper text-ink border-line min-h-11 rounded-xl border px-3"
-                  />
-                </div>
-                <PollOptionsInput />
-                <LocalDateTimeInput
-                  label="Когда закончится"
-                  name="closes_at"
-                  withZone={false}
-                />
-                <fieldset className="flex flex-col gap-1">
-                  <legend className="sr-only">Правила</legend>
-                  <label className="flex min-h-11 items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      name="multi"
-                      className="size-5 accent-[color:var(--brand-600)]"
-                    />
-                    Можно выбрать несколько вариантов
-                  </label>
-                  <label className="flex items-center gap-2 text-sm">
-                    <span className="min-w-0">Не больше вариантов:</span>
-                    <input
-                      type="number"
-                      name="max_choices"
-                      min={1}
-                      max={10}
-                      className="bg-paper text-ink border-line min-h-11 w-20 rounded-xl border px-3"
-                    />
-                  </label>
-                  <label className="flex min-h-11 items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      name="allow_change"
-                      className="size-5 accent-[color:var(--brand-600)]"
-                    />
-                    Разрешить менять голос
-                  </label>
-                  <label className="flex min-h-11 items-center gap-2 text-sm">
-                    <input
-                      type="radio"
-                      name="results"
-                      value="after_vote"
-                      defaultChecked
-                      className="size-5 accent-[color:var(--brand-600)]"
-                    />
-                    Показывать итоги после голоса
-                  </label>
-                  <label className="flex min-h-11 items-center gap-2 text-sm">
-                    <input
-                      type="radio"
-                      name="results"
-                      value="after_close"
-                      className="size-5 accent-[color:var(--brand-600)]"
-                    />
-                    Показать итоги только после завершения
-                  </label>
-                </fieldset>
-                <PendingButton className="self-start" pendingText="Создаём…">
-                  Создать голосование
-                </PendingButton>
-              </form>
-            </details>
-          </Card>
-        )}
-
-        {viewer.cls === "guest" ? (
-          <div className="border-line bg-surface flex flex-col items-start gap-3 rounded-2xl border p-4 text-sm">
-            <p>Голосования видны вошедшим игрокам.</p>
-            <ButtonLink href="/login" className="min-h-11 px-5 text-sm">
-              Войти через Telegram
-            </ButtonLink>
-          </div>
-        ) : polls === null ? (
-          <ErrorState
-            title="Не удалось загрузить голосования"
-            description="Обновите страницу через минуту."
-          />
-        ) : polls.length === 0 ? (
-          <EmptyState
-            title="Голосований пока нет"
-            description="Когда модерация запустит первое, оно появится здесь."
-          />
-        ) : (
-          <ol className="flex flex-col gap-4">
-            {polls.map((p) => (
-              <li key={p.id}>
-                <PollCard poll={p} viewer={viewer} />
-              </li>
-            ))}
-          </ol>
-        )}
-      </div>
-    </div>
+    <Page feedback={sp} okTexts={OK_TEXTS}>
+      <PageHead
+        title="Голосования"
+        action={viewer.canModerate && <NewPoll />}
+      />
+      {viewer.cls === "guest" ? (
+        <EmptyState
+          title="Голосования видят вошедшие игроки"
+          action={<ButtonLink href="/login">Войти через Telegram</ButtonLink>}
+        />
+      ) : polls === null ? (
+        <ErrorState
+          title="Не удалось загрузить голосования"
+          description="Обновите страницу через минуту."
+        />
+      ) : polls.length === 0 ? (
+        <EmptyState
+          title="Голосований пока нет"
+          description="Когда модерация запустит первое, оно появится здесь."
+        />
+      ) : (
+        <Tabs
+          label="Какие голосования"
+          tabs={[
+            {
+              id: "now",
+              label: "Идут",
+              count: now.length,
+              content: now.length ? (
+                <PollList polls={now} viewer={viewer} />
+              ) : (
+                <p className="text-ink-muted">Сейчас ничего не решаем.</p>
+              ),
+            },
+            ...(over.length
+              ? [
+                  {
+                    id: "over",
+                    label: "Завершённые",
+                    count: over.length,
+                    content: <PollList polls={over} viewer={viewer} />,
+                  },
+                ]
+              : []),
+          ]}
+        />
+      )}
+    </Page>
   );
 }

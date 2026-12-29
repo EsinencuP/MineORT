@@ -32,7 +32,7 @@ import {
 } from "@/lib/social/events";
 import { linkedFrom } from "@/lib/social/linked";
 import { castVote, closePoll, createPoll } from "@/lib/social/polls";
-import { run, str, strs } from "./run";
+import { run, runInPlace, str, strs } from "./run";
 
 const visibilityOf = (v: string): "public" | "private" =>
   v === "private" ? "private" : "public";
@@ -80,8 +80,9 @@ export async function pinPostAction(formData: FormData) {
   );
 }
 
+/** The page stays where it is: only its numbers are read again. */
 export async function likePostAction(formData: FormData) {
-  return run(formData, "/social", "liked", (viewer) =>
+  await runInPlace(formData, "/social", (viewer) =>
     toggleLike(viewer, str(formData.get("post_id"))),
   );
 }
@@ -115,14 +116,6 @@ export async function updateGalleryItemAction(formData: FormData) {
       caption: str(formData.get("caption")),
       category: str(formData.get("category")),
       visibility: str(formData.get("visibility")) || undefined,
-    }),
-  );
-}
-
-export async function galleryVisibilityAction(formData: FormData) {
-  return run(formData, "/social/gallery?mine=1", "visibility", (viewer) =>
-    updateGalleryItem(viewer, str(formData.get("media_id")), {
-      visibility: visibilityOf(str(formData.get("visibility"))),
     }),
   );
 }

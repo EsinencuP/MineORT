@@ -5,18 +5,10 @@ const tones: Record<BadgeTone, string> = {
   warn: "bg-warn-bg text-warn",
   danger: "bg-danger-bg text-danger",
   info: "bg-info-bg text-info",
-  neutral: "bg-surface text-ink-muted border border-line",
+  neutral: "bg-well text-ink-muted",
 };
 
-const marks: Record<BadgeTone, string> = {
-  ok: "✓",
-  warn: "!",
-  danger: "✕",
-  info: "i",
-  neutral: "•",
-};
-
-/** Status is never colour-only: every tone carries a text mark. */
+/** One or two words of a state. The words say it, the colour only helps to find it. */
 export function StatusBadge({
   tone = "neutral",
   children,
@@ -26,9 +18,8 @@ export function StatusBadge({
 }) {
   return (
     <span
-      className={`rounded-chip inline-flex items-center gap-1.5 px-3 py-1 text-sm font-medium ${tones[tone]}`}
+      className={`rounded-chip inline-flex min-h-6 items-center px-2 text-sm font-semibold ${tones[tone]}`}
     >
-      <span aria-hidden="true">{marks[tone]}</span>
       {children}
     </span>
   );

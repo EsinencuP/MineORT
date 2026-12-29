@@ -22,7 +22,7 @@ export default function PageError({
       role="alert"
       className="mx-auto flex w-full max-w-2xl flex-col items-start gap-4 px-4 py-12 sm:px-8 sm:py-20"
     >
-      <h1 className="text-3xl font-bold">Не получилось открыть страницу</h1>
+      <h1>Не получилось открыть страницу</h1>
       <p className="text-ink-muted">
         Это сбой на нашей стороне. Попробуйте ещё раз. Если не поможет, сообщите
         администрации{digest ? " и назовите код ошибки" : ""}.

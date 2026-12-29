@@ -1,6 +1,18 @@
 // Catalogue of preview states (titles for the index; the props live in [screen]/[state]/page.tsx).
 export const SCREENS = [
   {
+    id: "home",
+    title: "Главная",
+    route: "/",
+    states: [
+      { id: "guest", title: "Гость", note: "Что это и как начать" },
+      { id: "step", title: "Новый игрок", note: "Следующий шаг" },
+      { id: "code", title: "Игра ждёт код", note: "Поле прямо на главной" },
+      { id: "player", title: "Игрок вернулся", note: "Всё новое по блокам" },
+      { id: "empty", title: "Пока пусто", note: "Нет ни записей, ни событий" },
+    ],
+  },
+  {
     id: "login",
     title: "Экран 1 · Вход через Telegram",
     route: "/login",
@@ -107,11 +119,7 @@ export const SCREENS = [
         title: "Активный игрок",
         note: "Личная статистика, проекты и допуск",
       },
-      {
-        id: "offline",
-        title: "Кабинет активного игрока",
-        note: "Общий статус сервера вынесен на главную",
-      },
+      { id: "invited", title: "Зовут в гильдию", note: "Приглашение, дел нет" },
     ],
   },
   {
@@ -140,7 +148,6 @@ export const SCREENS = [
         note: "Вклад ждёт подтверждения",
       },
       { id: "events", title: "События", note: "Месяц и ближайшие события" },
-      { id: "events-week", title: "События", note: "Неделя" },
       { id: "event", title: "Событие", note: "Регистрация открыта" },
       {
         id: "event-joined",

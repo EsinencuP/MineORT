@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { bookmarkAction } from "@/app/actions/discussions";
+import { Icon } from "@/components/ui/icon";
 import { PageTitle } from "@/components/ui/page";
 import { EmptyState } from "@/components/ui/states";
 
 const KINDS = {
-  post: { note: "Публикация", icon: "campfire" },
-  media: { note: "Скриншот", icon: "sun" },
-  build: { note: "Постройка", icon: "house" },
+  post: { note: "Запись", icon: "feed" },
+  media: { note: "Снимок", icon: "image" },
+  build: { note: "Постройка", icon: "cube" },
   marker: { note: "Место на карте", icon: "pin" },
 } as const;
 
@@ -31,13 +32,10 @@ export function BookmarksView({ items }: { items: Bookmark[] }) {
                 key={`${b.type}:${b.id}`}
                 className="flex items-center gap-3 px-4 py-2.5"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={`/map/ui/markers/${KINDS[b.type].icon}.png`}
-                  alt=""
-                  width={28}
-                  height={28}
-                  className="pixelated shrink-0"
+                <Icon
+                  name={KINDS[b.type].icon}
+                  size={24}
+                  className="text-ink-muted"
                 />
                 <span className="min-w-0 flex-1">
                   {b.title ? (
@@ -65,9 +63,10 @@ export function BookmarksView({ items }: { items: Bookmark[] }) {
                   <input type="hidden" name="remove" value="1" />
                   <button
                     aria-label={`Убрать из закладок: ${b.title ?? KINDS[b.type].note}`}
-                    className="text-ink-muted hover:bg-well rounded-btn min-h-11 px-3 text-sm"
+                    title="Убрать из закладок"
+                    className="text-brand-700 hover:bg-well rounded-btn inline-flex size-11 items-center justify-center"
                   >
-                    Убрать
+                    <Icon name="bookmark" size={24} filled />
                   </button>
                 </form>
               </li>
@@ -76,7 +75,7 @@ export function BookmarksView({ items }: { items: Bookmark[] }) {
         ) : (
           <EmptyState
             title="Закладок пока нет"
-            description="Кнопка «В закладки» есть у публикаций, построек, снимков и меток на карте."
+            description="Флажок есть у записей, построек, снимков и мест на карте."
           />
         )}
       </div>

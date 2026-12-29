@@ -9,7 +9,7 @@ import {
   reportBuild,
   saveBuild,
 } from "@/lib/social/builds";
-import { run, str, strs } from "./run";
+import { run, runInPlace, str, strs } from "./run";
 
 const FLAG = "ff_community_builds" as const;
 const idOf = (formData: FormData) => str(formData.get("build_id"));
@@ -71,13 +71,7 @@ export async function answerBuildInviteAction(formData: FormData) {
 
 export async function likeBuildAction(formData: FormData) {
   const id = idOf(formData);
-  return run(
-    formData,
-    page(id),
-    "liked",
-    (viewer) => likeBuild(viewer, id),
-    FLAG,
-  );
+  await runInPlace(formData, page(id), (viewer) => likeBuild(viewer, id), FLAG);
 }
 
 export async function reportBuildAction(formData: FormData) {

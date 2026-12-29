@@ -8,13 +8,13 @@ export function PlayerCard({ p, back }: { p: Member; back?: string }) {
   return (
     <Link
       href={withBack(`/players/${p.nickname}`, back)}
-      className="border-line bg-surface hover:bg-brand-50 lift flex items-center gap-3 rounded-2xl border p-3"
+      className="border-line bg-surface hover:border-brand-600 rounded-card flex items-center gap-3 border p-3"
     >
       <MinecraftAvatar nick={p.nickname} size={48} />
       <span className="min-w-0">
         <span className="block truncate font-semibold">{p.nickname}</span>
         {p.guild_tag && p.guild_color && (
-          <span className="mt-0.5 flex items-center gap-2 text-xs">
+          <span className="mt-0.5 flex items-center gap-2 text-sm">
             <GuildTag tag={p.guild_tag} color={p.guild_color} />
             <span className="text-ink-muted truncate">{p.rank_name}</span>
           </span>

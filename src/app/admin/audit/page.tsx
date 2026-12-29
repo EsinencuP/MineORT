@@ -25,7 +25,7 @@ export default async function AuditPage() {
   const rows = (await listAudit(100)) as unknown as Row[];
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold">Журнал аудита</h1>
+      <h1 className="mb-4">Журнал аудита</h1>
       {rows.length === 0 ? (
         <EmptyState title="Записей пока нет" />
       ) : (

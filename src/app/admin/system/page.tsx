@@ -28,9 +28,9 @@ export default async function SystemPage() {
   const byName = new Map(state.jobs.map((j) => [j.job, j]));
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold">Состояние</h1>
+      <h1 className="mb-4">Состояние</h1>
       <section aria-labelledby="problems" className="mb-8">
-        <h2 id="problems" className="mb-3 text-xl font-semibold">
+        <h2 id="problems" className="mb-3">
           Требует внимания
         </h2>
         {problems.length === 0 ? (
@@ -49,7 +49,7 @@ export default async function SystemPage() {
       </section>
 
       <section aria-labelledby="jobs" className="mb-8">
-        <h2 id="jobs" className="mb-3 text-xl font-semibold">
+        <h2 id="jobs" className="mb-3">
           Фоновые задачи
         </h2>
         <ul className="flex flex-col gap-3">
@@ -87,14 +87,14 @@ export default async function SystemPage() {
       </section>
 
       <section aria-labelledby="deliveries" className="mb-8">
-        <h2 id="deliveries" className="mb-3 text-xl font-semibold">
+        <h2 id="deliveries" className="mb-3">
           Уведомления за 7 дней
         </h2>
         <DeliveryReport rows={deliveries} />
       </section>
 
       <section aria-labelledby="errors">
-        <h2 id="errors" className="mb-3 text-xl font-semibold">
+        <h2 id="errors" className="mb-3">
           Ошибки сайта за 30 дней
         </h2>
         {errors.length === 0 ? (
@@ -106,9 +106,9 @@ export default async function SystemPage() {
                 <Card className="flex flex-col gap-1">
                   <p className="font-mono text-sm break-words">{e.message}</p>
                   <p className="text-ink-muted text-sm break-words">
-                    {e.route} · повторов: {e.count} · последний раз:{" "}
+                    {e.route}, повторов {e.count}, последний{" "}
                     {when(e.last_seen_at)}
-                    {e.digest ? ` · код ${e.digest}` : ""}
+                    {e.digest ? `, код ${e.digest}` : ""}
                   </p>
                 </Card>
               </li>

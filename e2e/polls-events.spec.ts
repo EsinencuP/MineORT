@@ -110,7 +110,7 @@ test("an admin creates a poll, a member votes once, a player without admission c
 }) => {
   const alice = await asUser(browser, "alice");
   await alice.goto("/social/polls");
-  await alice.getByText("＋ Новое голосование").click();
+  await alice.getByRole("button", { name: "Новое голосование" }).click();
   await alice.getByLabel("Вопрос").fill(`Что строим ${TAG}?`);
   await alice.getByLabel("Вариант 1").fill("Порт");
   await alice.getByLabel("Вариант 2").fill("Библиотеку");
@@ -124,7 +124,7 @@ test("an admin creates a poll, a member votes once, a player without admission c
   await card.getByLabel("Порт").check();
   await card.getByRole("button", { name: "Проголосовать" }).click();
   await expect(bob.getByText("Ваш голос учтён.").first()).toBeVisible();
-  await expect(pollCard(bob, TAG).getByText("1 · 100%")).toBeVisible();
+  await expect(pollCard(bob, TAG).getByText("100%")).toBeVisible();
 
   const carol = await asUser(browser, "carol");
   await carol.goto("/social/polls");
@@ -136,7 +136,7 @@ test("an admin creates a poll, a member votes once, a player without admission c
     pollCard(carol, TAG).getByText("Голосовать могут участники сервера."),
   ).toBeVisible();
   // and the 1 vote is not visible to somebody who has not voted
-  await expect(pollCard(carol, TAG).getByText("1 · 100%")).toHaveCount(0);
+  await expect(pollCard(carol, TAG).getByText("100%")).toHaveCount(0);
 });
 
 test("one vote per user even under a race; an option of another poll is refused", async () => {
@@ -282,13 +282,6 @@ test("results stay hidden until the end when asked; a vote can be changed atomic
     pollCard(bob, `Скрытые итоги ${TAG}`).getByText("100%"),
   ).toHaveCount(0);
 
-  // the dashboard card must not leak the hidden count either
-  await bob.goto("/dashboard");
-  const dash = bob.getByLabel("Активное голосование");
-  await expect(dash).toContainText(`Скрытые итоги ${TAG}`);
-  await expect(dash).not.toContainText("Проголосовали");
-  await bob.goto("/social/polls");
-
   await pollCard(bob, `Скрытые итоги ${TAG}`)
     .getByText("Изменить голос", { exact: true })
     .first()
@@ -308,17 +301,24 @@ test("results stay hidden until the end when asked; a vote can be changed atomic
   // a moderator closes it early; afterwards nobody can vote and everybody sees the result
   const alice = await asUser(browser, "alice");
   await alice.goto("/social/polls");
-  await pollCard(alice, `Скрытые итоги ${TAG}`)
-    .getByRole("button", { name: "Закрыть досрочно" })
+  const closing = pollCard(alice, `Скрытые итоги ${TAG}`);
+  await closing
+    .getByRole("button", { name: "Действия с голосованием" })
+    .click();
+  await closing
+    .getByRole("button", { name: "Закрыть досрочно", exact: true })
+    .click();
+  await alice
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Закрыть/ })
+    .last()
     .click();
   await expect(
     alice.getByText("Голосование закрыто, итоги опубликованы."),
   ).toBeVisible();
+  await alice.getByRole("tab", { name: /^Завершённые/ }).click();
   await expect(
-    pollCard(alice, `Скрытые итоги ${TAG}`).getByText("Закрыто досрочно"),
-  ).toBeVisible();
-  await expect(
-    pollCard(alice, `Скрытые итоги ${TAG}`).getByText("1 · 100%"),
+    pollCard(alice, `Скрытые итоги ${TAG}`).getByText("100%"),
   ).toBeVisible();
   const late = await db.rpc("cast_vote", {
     p_user: ids.alice,
@@ -349,7 +349,7 @@ test("poll validation: one option and a deadline in the past are refused", async
 }) => {
   const alice = await asUser(browser, "alice");
   await alice.goto("/social/polls");
-  await alice.getByText("＋ Новое голосование").click();
+  await alice.getByRole("button", { name: "Новое голосование" }).click();
   await alice.getByLabel("Вопрос").fill(`Плохой ${TAG}`);
   await alice.getByLabel("Вариант 1").fill("Один");
   await alice.getByLabel("Вариант 2").fill("Один");
@@ -357,7 +357,7 @@ test("poll validation: one option and a deadline in the past are refused", async
   await alice.getByRole("button", { name: "Создать голосование" }).click();
   await expect(alice.getByText(/Проверьте голосование/)).toBeVisible();
 
-  await alice.getByText("＋ Новое голосование").click();
+  await alice.getByRole("button", { name: "Новое голосование" }).click();
   await alice.getByLabel("Вопрос").fill(`Плохой срок ${TAG}`);
   await alice.getByLabel("Вариант 1").fill("Да");
   await alice.getByLabel("Вариант 2").fill("Нет");
@@ -381,12 +381,13 @@ test("a member creates an event; an outsider cannot join; the last seat goes to 
 }) => {
   const bob = await asUser(browser, "bob");
   await bob.goto("/social/calendar");
-  await bob.getByRole("link", { name: "Создать событие", exact: true }).click();
+  await bob.getByRole("link", { name: "Новое событие" }).click();
   await bob.getByLabel("Название").fill(`Стройка ${TAG}`);
   await bob.getByLabel("Начало").fill(localInput(3));
-  await bob.getByLabel("Сколько мест, по желанию").fill("2");
-  await bob.getByLabel("Место словами").fill("Спавн");
-  await bob.getByLabel("Правила, по желанию").fill("Без лавы\nС кирками");
+  await bob.locator('[name="place"]').fill("Спавн");
+  await bob.getByRole("button", { name: /^Ещё: карта/ }).click();
+  await bob.locator('[name="seats"]').fill("2");
+  await bob.locator('[name="rules"]').fill("Без лавы\nС кирками");
   await bob.getByRole("button", { name: "Создать событие" }).click();
   await expect(bob.getByText(/Событие создано/)).toBeVisible();
   await expect(signUp(bob).getByText("Вы записаны.")).toBeVisible();
@@ -405,9 +406,7 @@ test("a member creates an event; an outsider cannot join; the last seat goes to 
   await expect(carol.getByRole("button", { name: "Записаться" })).toHaveCount(
     0,
   );
-  await expect(
-    carol.getByRole("link", { name: "Настроить событие" }),
-  ).toHaveCount(0);
+  await expect(carol.getByRole("link", { name: "Настроить" })).toHaveCount(0);
   const id = await eventId("Стройка");
   expect((await carol.goto(`/social/calendar/${id}/edit`))?.status()).toBe(404);
 
@@ -437,14 +436,16 @@ test("the organizer reschedules and cancels; a cancelled event takes no sign-ups
 }) => {
   const bob = await asUser(browser, "bob");
   await openEvent(bob, "Стройка");
-  await bob.getByRole("link", { name: "Настроить событие" }).click();
+  await bob.getByRole("link", { name: "Настроить" }).click();
+  await bob.getByRole("tab", { name: "Время" }).click();
   await bob.getByLabel("Новое время").fill(localInput(5));
   await bob.getByRole("button", { name: "Перенести" }).click();
   await expect(bob.getByText(/Событие перенесено/)).toBeVisible();
   await openEvent(bob, "Стройка");
   await expect(bob.getByText(/Перенесено, раньше/)).toBeVisible();
 
-  await bob.getByRole("link", { name: "Настроить событие" }).click();
+  await bob.getByRole("link", { name: "Настроить" }).click();
+  await bob.getByRole("tab", { name: "Отменить" }).click();
   await bob.getByLabel("Причина").fill("Сервер на обновлении");
   await bob.getByRole("button", { name: "Отменить событие" }).click();
   await expect(signUp(bob).getByText("Событие отменено")).toBeVisible();
@@ -521,7 +522,7 @@ test("time and the day in the calendar are those of the viewer's own zone", asyn
       .click();
     await expect(
       page
-        .getByRole("region", { name: new RegExp(day) })
+        .getByRole("dialog", { name: new RegExp(day) })
         .getByRole("link", { name: new RegExp(`Зоны ${TAG}`) }),
     ).toBeVisible();
   }

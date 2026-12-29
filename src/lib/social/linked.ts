@@ -1,4 +1,5 @@
 import "server-only";
+import type { IconName } from "@/components/ui/icon";
 import { isEnabled } from "@/lib/flags";
 import { getCollection } from "@/lib/map/collections";
 import { DIM_NAMES } from "@/lib/map/dims";
@@ -17,8 +18,7 @@ export type LinkedRef = {
 
 export type LinkCard = {
   href: string;
-  /** An icon of the Atlas. */
-  icon: string;
+  icon: IconName;
   kind: string;
   title: string;
   note?: string;
@@ -75,7 +75,7 @@ async function found({ type, id }: LinkedRef, viewer: Viewer) {
       return (
         row && {
           href: eventPath(id),
-          icon: "bell",
+          icon: "calendar",
           kind: row.cancelled_at ? "Событие отменено" : "Событие",
           title: row.title!,
           startsAt: row.starts_at!,
@@ -95,7 +95,7 @@ async function found({ type, id }: LinkedRef, viewer: Viewer) {
       return (
         row && {
           href: `/social/projects/${id}`,
-          icon: "crafting",
+          icon: "hammer",
           kind: "Проект",
           title: row.title!,
           note: STATUS_LABEL[row.status as ProjectStatus],
@@ -117,7 +117,7 @@ async function found({ type, id }: LinkedRef, viewer: Viewer) {
       return (
         row && {
           href: `/social/builds/${id}`,
-          icon: "house",
+          icon: "cube",
           kind: "Постройка",
           title: row.title!,
           marker: row.marker_id,
@@ -130,7 +130,7 @@ async function found({ type, id }: LinkedRef, viewer: Viewer) {
       return (
         row && {
           href: `/map?m=${id}`,
-          icon: row.icon,
+          icon: "pin",
           kind: "Место на карте",
           title: row.name,
           note: DIM_NAMES[row.dim],
@@ -142,7 +142,7 @@ async function found({ type, id }: LinkedRef, viewer: Viewer) {
       return (
         row && {
           href: `/map/collections/${id}`,
-          icon: "star",
+          icon: "layers",
           kind: "Подборка мест",
           title: row.title,
         }
@@ -161,7 +161,7 @@ async function found({ type, id }: LinkedRef, viewer: Viewer) {
       return (
         row && {
           href: `/guilds/${row.slug}`,
-          icon: "castle",
+          icon: "shield",
           kind: "Гильдия",
           title: row.name!,
         }

@@ -81,7 +81,7 @@ export function ctaFor(stage: OnboardingStage): Cta {
       return {
         label: "Начать играть",
         href: "/login?return_to=/onboarding/minecraft",
-        secondary: { label: "О проекте", href: "/#about" },
+        secondary: { label: "Как играть", href: "/guide" },
       };
     case "restricted":
       return { label: "Доступ ограничен", href: "/dashboard" };
@@ -116,9 +116,9 @@ export function ctaFor(stage: OnboardingStage): Cta {
       };
     case "access_preparing":
       return {
-        label: "Доступ подготавливается",
-        href: "/start",
-        secondary: { label: "Статус в кабинете", href: "/dashboard" },
+        label: "Доступ готовится",
+        href: "/dashboard",
+        secondary: { label: "Как играть", href: "/guide" },
       };
     case "ready_to_install":
       return { label: "Подключиться к серверу", href: "/start" };
@@ -132,7 +132,7 @@ export function ctaFor(stage: OnboardingStage): Cta {
       return {
         label: "Как подключиться",
         href: "/guide",
-        secondary: { label: "Личный кабинет", href: "/dashboard" },
+        secondary: { label: "Кабинет", href: "/dashboard" },
       };
   }
 }

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { Breadcrumbs } from "@/components/ui/breadcrumbs";
-import { categoryTitle, getPublishedBySlug } from "@/lib/guides/store";
+import { Page } from "@/components/ui/page";
+import { getPublishedBySlug } from "@/lib/guides/store";
 import { safeBack } from "@/lib/nav/back";
 
 // The metadata and the page need the same article: read it once per request.
@@ -27,27 +27,25 @@ export default async function GuideArticlePage({
   const searchBack = safeBack(sp.back, ["/guide"]);
 
   return (
-    <article className="mx-auto w-full max-w-3xl px-4 py-8">
-      <Breadcrumbs
-        items={[
-          { label: "Как играть", href: "/guide" },
-          { label: categoryTitle(article.category) },
-          { label: article.title },
-        ]}
-        back={
-          searchBack
-            ? { href: searchBack, label: "← К результатам поиска" }
-            : undefined
-        }
-      />
-      <h1 className="mt-2 mb-2 text-2xl font-bold">{article.title}</h1>
+    <Page
+      narrow
+      up={{ label: "Как играть", href: "/guide" }}
+      from={
+        searchBack
+          ? { href: searchBack, label: "К результатам поиска" }
+          : undefined
+      }
+    >
+      <h1 className="mb-1">{article.title}</h1>
       {article.verified_at && (
-        <p className="text-ink-muted mb-6 text-sm">
+        <p className="text-ink-muted mb-5 text-sm">
           Проверено: {new Date(article.verified_at).toLocaleDateString("ru-RU")}
         </p>
       )}
       {/* Plain text on purpose: no HTML from the database is ever rendered. */}
-      <div className="whitespace-pre-wrap">{article.body}</div>
-    </article>
+      <article className="max-w-[68ch] text-[17px] leading-7 whitespace-pre-wrap">
+        {article.body}
+      </article>
+    </Page>
   );
 }

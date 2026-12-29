@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
+import { buttonClass } from "@/components/ui/button-styles";
+import { Icon } from "@/components/ui/icon";
 
 type Tile = {
   key: string;
@@ -25,12 +27,15 @@ export function ImagePicker({
   name = "upload",
   withCaptions = false,
   uploadUrl = "/api/social/upload-url",
+  hint = true,
 }: {
   max?: number;
   name?: string;
   /** Adds a caption field under every finished file (`caption`, same order as the files). */
   withCaptions?: boolean;
   uploadUrl?: string;
+  /** Says which files fit; a wrong file is explained anyway. */
+  hint?: boolean;
 }) {
   const [tiles, setTiles] = useState<Tile[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -142,11 +147,15 @@ export function ImagePicker({
     <div ref={rootRef} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <label
-          className={`border-brand-500 text-brand-700 hover:bg-brand-50 rounded-btn inline-flex min-h-11 cursor-pointer items-center gap-2 border-2 px-4 text-sm font-semibold ${
-            tiles.length >= max ? "pointer-events-none opacity-50" : ""
-          }`}
+          className={buttonClass(
+            "secondary",
+            `has-[:focus-visible]:outline-brand-600 cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 ${
+              tiles.length >= max ? "pointer-events-none opacity-50" : ""
+            }`,
+          )}
         >
-          <span aria-hidden="true">＋</span> Добавить изображения
+          <Icon name="image" />
+          {max === 1 ? "Добавить снимок" : "Добавить снимки"}
           <input
             ref={inputRef}
             type="file"
@@ -157,9 +166,11 @@ export function ImagePicker({
             onChange={(e) => onPick(e.target.files)}
           />
         </label>
-        <span className="text-ink-muted text-xs">
-          JPEG, PNG, WebP · до 10 МБ · до {max} шт.
-        </span>
+        {hint && !tiles.length && (
+          <span className="text-ink-muted text-sm">
+            JPEG, PNG или WebP до 10 МБ{max > 1 && `, не больше ${max}`}
+          </span>
+        )}
       </div>
       {tiles.length > 0 && (
         <ul
@@ -168,7 +179,7 @@ export function ImagePicker({
           {tiles.map((t) => (
             <li
               key={t.key}
-              className="border-line bg-paper relative overflow-hidden rounded-xl border"
+              className="border-line bg-surface rounded-btn relative overflow-hidden border"
             >
               <div className="relative">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -179,7 +190,7 @@ export function ImagePicker({
                 />
                 <span
                   role={t.state === "error" ? "alert" : "status"}
-                  className={`absolute inset-x-0 bottom-0 px-2 py-1 text-[11px] font-semibold ${
+                  className={`absolute inset-x-0 bottom-0 px-2 py-1 text-[13px] font-semibold ${
                     t.state === "error"
                       ? "bg-danger text-on-danger"
                       : t.state === "done"
@@ -197,9 +208,11 @@ export function ImagePicker({
                   type="button"
                   onClick={() => remove(t.key)}
                   aria-label={`Убрать ${t.name}`}
-                  className="bg-paper/90 text-ink absolute top-1 right-1 inline-flex size-7 items-center justify-center rounded-full text-sm"
+                  className="absolute top-0 right-0 inline-flex size-11 items-center justify-center"
                 >
-                  ✕
+                  <span className="bg-surface text-ink rounded-chip border-line border p-1">
+                    <Icon name="close" size={16} />
+                  </span>
                 </button>
               </div>
               {t.state === "done" && t.path && (
@@ -212,7 +225,7 @@ export function ImagePicker({
                   maxLength={200}
                   placeholder="Подпись (необязательно)"
                   aria-label={`Подпись к ${t.name}`}
-                  className="bg-paper text-ink border-line m-2 min-h-10 w-[calc(100%-1rem)] rounded-lg border px-2 text-xs"
+                  className="field m-2 min-h-11 w-[calc(100%-1rem)]"
                 />
               )}
             </li>

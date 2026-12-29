@@ -20,7 +20,7 @@ export function Stage({
         <img
           src={now.src}
           alt={`${title}, кадр ${at + 1} из ${images.length}`}
-          className="bg-well aspect-video w-full rounded-(--radius-card) object-cover"
+          className="bg-well rounded-card aspect-video w-full object-cover"
         />
       </a>
       {images.length > 1 && (
@@ -32,7 +32,7 @@ export function Stage({
               aria-pressed={n === at}
               aria-label={`Кадр ${n + 1}`}
               onClick={() => setAt(n)}
-              className="rounded-btn aria-pressed:border-brand-500 shrink-0 overflow-hidden border-2 border-transparent"
+              className="rounded-btn aria-pressed:border-brand-600 shrink-0 overflow-hidden border-2 border-transparent"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img

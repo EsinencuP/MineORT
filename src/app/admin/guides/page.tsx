@@ -27,7 +27,7 @@ export default async function AdminGuidesPage({
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold">Гайдбук и подключение</h1>
+      <h1 className="mb-4">Гайдбук и подключение</h1>
       <Notice
         error={sp.error}
         ok={sp.ok}
@@ -38,7 +38,7 @@ export default async function AdminGuidesPage({
       />
 
       <section aria-labelledby="settings" className="mb-8">
-        <h2 id="settings" className="mb-3 text-xl font-semibold">
+        <h2 id="settings" className="mb-3">
           Версия игры и адрес сервера
         </h2>
         <Card>
@@ -78,16 +78,14 @@ export default async function AdminGuidesPage({
 
       <section aria-labelledby="articles">
         <div className="mb-3 flex items-center justify-between gap-3">
-          <h2 id="articles" className="text-xl font-semibold">
-            Статьи
-          </h2>
+          <h2 id="articles">Статьи</h2>
           <ButtonLink href="/admin/guides/new">Новая статья</ButtonLink>
         </div>
         <ul className="flex flex-col gap-2">
           {articles.map((a) => (
             <li
               key={a.id}
-              className="border-line flex flex-wrap items-center gap-3 rounded-lg border p-3"
+              className="border-line rounded-btn flex flex-wrap items-center gap-3 border p-3"
             >
               <StatusBadge tone={a.published ? "ok" : "neutral"}>
                 {a.published ? "Опубликовано" : "Черновик"}
@@ -99,7 +97,7 @@ export default async function AdminGuidesPage({
                 {a.title}
               </Link>
               <span className="text-ink-muted text-sm">
-                {categoryTitle(a.category)} · /{a.slug} ·{" "}
+                {categoryTitle(a.category)}, /{a.slug},{" "}
                 {a.verified_at
                   ? `проверено ${new Date(a.verified_at).toLocaleDateString("ru-RU")}`
                   : "не проверено"}

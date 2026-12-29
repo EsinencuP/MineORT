@@ -31,6 +31,13 @@
     -webkit-user-drag: none;
     user-select: none;
   }
+  :where(.atlas) :where(h1, h2, h3, h4) {
+    font-size: inherit;
+    font-family: var(--font-modula), system-ui, sans-serif;
+    font-weight: 400;
+    line-height: inherit;
+    letter-spacing: 0.02em;
+  }
   .atlas button {
     font: inherit;
     color: inherit;

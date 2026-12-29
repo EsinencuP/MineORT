@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getAccessOverview, getProfile } from "@/lib/access/store";
+import { getAccessOverview } from "@/lib/access/store";
 import { requireUser } from "@/lib/auth/guards";
 import { getWhitelistState } from "@/lib/bridge/whitelist";
 import { getSettings } from "@/lib/guides/store";
@@ -27,10 +27,9 @@ export default async function OnboardingPage({
 }: PageProps<"/onboarding/minecraft">) {
   const user = await requireUser("/onboarding/minecraft");
   const sp = await searchParams;
-  const [o, wl, profile, settings] = await Promise.all([
+  const [o, wl, settings] = await Promise.all([
     getAccessOverview(user.userId),
     getWhitelistState(user.userId),
-    getProfile(user.userId),
     safely("settings", getSettings, null),
   ]);
 
@@ -48,7 +47,6 @@ export default async function OnboardingPage({
 
   return (
     <OnboardingView
-      profile={profile}
       nick={o.identity?.nickname ?? null}
       nickLocked={
         o.membership?.status === "approved" ||

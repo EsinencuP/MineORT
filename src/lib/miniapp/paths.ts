@@ -1,26 +1,27 @@
 import { safeReturnTo } from "@/lib/auth/session-policy";
+import type { IconName } from "@/components/ui/icon";
 import { activeIndex, type NavTarget } from "@/lib/nav/active";
 
 /** The Mini App: five tabs of its own, everything else is the ordinary pages of the platform. */
-export const TABS: (NavTarget & { label: string; icon: string })[] = [
-  { label: "Главная", href: "/tg", icon: "house" },
+export const TABS: (NavTarget & { label: string; icon: IconName })[] = [
+  { label: "Главная", href: "/tg", icon: "home" },
   {
     label: "События",
     href: "/tg/events",
-    icon: "bell",
+    icon: "calendar",
     also: ["/social/calendar"],
   },
   {
     label: "Входящие",
     href: "/tg/inbox",
-    icon: "book",
+    icon: "bell",
     also: ["/dashboard/notifications"],
   },
-  { label: "Профиль", href: "/tg/me", icon: "shield", also: ["/dashboard"] },
+  { label: "Профиль", href: "/tg/me", icon: "user", also: ["/dashboard"] },
   {
     label: "Ещё",
     href: "/tg/more",
-    icon: "compass",
+    icon: "menu",
     also: ["/social", "/players", "/guilds", "/wiki", "/map", "/guide"],
   },
 ];

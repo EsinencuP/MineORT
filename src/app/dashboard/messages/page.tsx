@@ -1,19 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { notFound, redirect } from "next/navigation";
 import { MessagesView } from "@/components/community/messages-view";
-import { Page, PageTitle } from "@/components/ui/page";
+import { ButtonLink } from "@/components/ui/button";
+import { Page, PageHead } from "@/components/ui/page";
+import { EmptyState } from "@/components/ui/states";
 import { isConfirmedPlayer } from "@/lib/community/player";
 import { listSms, smsEnabled } from "@/lib/community/sms";
 import { authorsOf } from "@/lib/social/authors";
 import { getViewer } from "@/lib/social/viewer";
 import { db } from "@/lib/supabase-admin";
 
-export const metadata = { title: "Личные сообщения" };
-
-const CRUMBS = [
-  { label: "Личный кабинет", href: "/dashboard" },
-  { label: "Сообщения" },
-];
+export const metadata = { title: "Сообщения" };
 
 export default async function MessagesPage({
   searchParams,
@@ -21,15 +18,19 @@ export default async function MessagesPage({
   if (!smsEnabled()) notFound();
   const viewer = await getViewer();
   if (!viewer.userId) redirect("/login?return_to=%2Fdashboard%2Fmessages");
-  if (!viewer.canPublish) notFound();
-  if (!(await isConfirmedPlayer(viewer.userId)))
+  if (!viewer.canPublish || !(await isConfirmedPlayer(viewer.userId)))
     return (
-      <Page narrow crumbs={CRUMBS}>
-        <PageTitle>Личные сообщения</PageTitle>
-        <p className="mt-2">
-          Они открываются после первого входа в игру: зайдите на сервер под
-          своим ником и введите в кабинете код из чата.
-        </p>
+      <Page narrow>
+        <PageHead title="Сообщения" />
+        <EmptyState
+          title="Сообщения откроются после первого входа в игру"
+          description={
+            viewer.canPublish
+              ? "Зайдите на сервер под своим ником и введите в кабинете код из игры."
+              : "Сначала нужен доступ на сервер. Следующий шаг показан в кабинете."
+          }
+          action={<ButtonLink href="/dashboard">Открыть кабинет</ButtonLink>}
+        />
       </Page>
     );
   const feedback = await searchParams;
@@ -55,7 +56,11 @@ export default async function MessagesPage({
   const names = await authorsOf(contacts.data.map((row) => row.contact_id));
   return (
     <Page
-      crumbs={CRUMBS}
+      up={
+        nick
+          ? { label: "Все сообщения", href: "/dashboard/messages" }
+          : undefined
+      }
       feedback={feedback}
       okTexts={{
         sent: "Сообщение отправлено.",

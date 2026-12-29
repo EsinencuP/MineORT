@@ -65,14 +65,7 @@ export default async function BookmarksPage({
     }),
   );
   return (
-    <Page
-      narrow
-      crumbs={[
-        { label: "Личный кабинет", href: "/dashboard" },
-        { label: "Закладки" },
-      ]}
-      feedback={await searchParams}
-    >
+    <Page narrow feedback={await searchParams}>
       <BookmarksView items={items} />
     </Page>
   );

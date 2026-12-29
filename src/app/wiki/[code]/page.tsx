@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Breadcrumbs } from "@/components/ui/breadcrumbs";
+import { Page } from "@/components/ui/page";
 import { WikiArticle } from "@/components/wiki/wiki-view";
 import { isEnabled, requireFlag } from "@/lib/flags";
 import { safeBack, withBack } from "@/lib/nav/back";
@@ -37,14 +37,10 @@ export default async function WikiArticlePage({
   ]);
   const nearby = await safely("wiki nearby", () => nearbyOf(places), []);
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8">
-      <Breadcrumbs
-        items={[
-          { label: "Энциклопедия", href: "/wiki" },
-          { label: entry.name },
-        ]}
-        back={back ? { href: back, label: "← К карте" } : undefined}
-      />
+    <Page
+      up={{ label: "Энциклопедия", href: `/wiki?tab=${entry.group}` }}
+      from={back ? { href: back, label: "К карте" } : undefined}
+    >
       <WikiArticle
         entry={entry}
         facts={facts}
@@ -53,6 +49,6 @@ export default async function WikiArticlePage({
         here={withBack(`/wiki/${entry.code}`, back)}
         hasMap={isEnabled("ff_p1c_atlas")}
       />
-    </div>
+    </Page>
   );
 }

@@ -145,7 +145,8 @@ describe("main CTA per stage", () => {
     expect(ctaFor("needs_rules").href).toBe("/onboarding/minecraft");
     expect(ctaFor("needs_access").href).toBe("/onboarding/minecraft");
     expect(ctaFor("application_pending").href).toBe("/dashboard");
-    expect(ctaFor("access_preparing").href).toBe("/start");
+    // nothing to install yet: the cabinet shows how the access goes
+    expect(ctaFor("access_preparing").href).toBe("/dashboard");
     expect(ctaFor("ready_to_install").href).toBe("/start");
     expect(ctaFor("active").label).toBe("Как подключиться");
   });

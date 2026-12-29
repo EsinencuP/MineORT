@@ -1,7 +1,10 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { Card } from "@/components/ui/card";
+import { Icon } from "@/components/ui/icon";
 
+/** One line over the feed that opens into the form of a new post. */
 export function FeedComposerPanel({
   children,
   initiallyExpanded = false,
@@ -10,28 +13,27 @@ export function FeedComposerPanel({
   initiallyExpanded?: boolean;
 }) {
   const [expanded, setExpanded] = useState(initiallyExpanded);
-  const formId = useId();
-
+  const form = useRef<HTMLDivElement>(null);
   return (
-    <aside aria-label="Создание публикации" className="min-w-0">
-      <button
-        type="button"
-        aria-expanded={expanded}
-        aria-controls={formId}
-        onClick={() => setExpanded(!expanded)}
-        className="border-line bg-surface text-brand-700 hover:bg-brand-50 inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 font-[family-name:var(--app-text)]! text-sm font-semibold tracking-normal! @min-[46rem]/feed:hidden"
-      >
-        <span className="text-base leading-none" aria-hidden="true">
-          {expanded ? "−" : "+"}
-        </span>
-        Новая публикация
-      </button>
-      <div
-        id={formId}
-        className={`${expanded ? "mt-3" : "hidden"} @min-[46rem]/feed:mt-0 @min-[46rem]/feed:block`}
-      >
+    <Card aria-label="Новая запись" className="p-3 sm:p-3">
+      {!expanded && (
+        <button
+          type="button"
+          onClick={() => {
+            setExpanded(true);
+            requestAnimationFrame(() =>
+              form.current?.querySelector("textarea")?.focus(),
+            );
+          }}
+          className="field text-ink-muted hover:text-ink flex min-h-12 w-full items-center gap-3 text-left"
+        >
+          <Icon name="edit" className="text-brand-700" />
+          Что нового?
+        </button>
+      )}
+      <div ref={form} className={expanded ? "p-1" : "hidden"}>
         {children}
       </div>
-    </aside>
+    </Card>
   );
 }

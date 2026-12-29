@@ -6,7 +6,7 @@ import {
   lastWeeks,
   listChronicle,
 } from "@/lib/community/chronicle";
-import { PageTitle } from "@/components/ui/page";
+import { Page, PageHead } from "@/components/ui/page";
 import { requireFlag } from "@/lib/flags";
 import { safely } from "@/lib/safe";
 import { getViewer } from "@/lib/social/viewer";
@@ -37,17 +37,18 @@ export default async function ChroniclePage({
     safely("weeks", lastWeeks, []),
   ]);
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8">
+    <Page>
       {page ? (
         <ChronicleView {...page} kinds={kinds} kind={kind} weeks={weeks} />
       ) : (
         <>
-          <PageTitle>Хроника мира</PageTitle>
-          <div className="mt-5">
-            <ErrorState description="Не удалось прочитать хронику. Попробуйте позже." />
-          </div>
+          <PageHead title="Хроника мира" />
+          <ErrorState
+            title="Не удалось прочитать хронику"
+            description="Обновите страницу через минуту."
+          />
         </>
       )}
-    </div>
+    </Page>
   );
 }

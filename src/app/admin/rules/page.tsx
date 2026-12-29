@@ -21,7 +21,7 @@ export default async function AdminRulesPage({
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold">Правила сервера</h1>
+      <h1 className="mb-4">Правила сервера</h1>
       <Notice
         error={sp.error}
         ok={sp.ok}
@@ -65,7 +65,7 @@ export default async function AdminRulesPage({
               rows={14}
               required
               defaultValue={current?.body}
-              className="border-line bg-paper text-ink rounded-lg border px-3 py-2"
+              className="field"
             />
           </div>
           <Button type="submit" className="self-start">

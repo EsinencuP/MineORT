@@ -11,7 +11,7 @@ export function MinecraftAvatar({
   className?: string;
 }) {
   const skin = skinFor(nick);
-  const frame = `border-line shrink-0 rounded-xl border bg-[color:var(--surface)] ${className}`;
+  const frame = `shrink-0 ${className}`;
   if (!skin) {
     // no nickname yet: a neutral blank head
     return (

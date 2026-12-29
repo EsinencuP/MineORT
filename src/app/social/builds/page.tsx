@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { WorkGrid } from "@/components/players/profile-view";
 import { ButtonLink } from "@/components/ui/button";
-import { Notice } from "@/components/ui/notice";
+import { AuthorFilter, GalleryTabs } from "@/components/social/gallery-tabs";
+import { Page, PageHead } from "@/components/ui/page";
+import { Pager } from "@/components/ui/pager";
+import { SearchForm } from "@/components/ui/search-form";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { requireFlag } from "@/lib/flags";
 import { withBack } from "@/lib/nav/back";
@@ -41,64 +43,47 @@ export default async function BuildsPage({
     ).toString();
     return `/social/builds${u ? `?${u}` : ""}`;
   };
-  const field =
-    "bg-paper text-ink border-line min-h-11 w-full rounded-xl border px-3 text-base font-normal";
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[clamp(1.5rem,4vw,2.1rem)] leading-tight">
-          Постройки
-        </h1>
-        {viewer.canPublish && (
-          <ButtonLink href="/social/builds/new">Показать постройку</ButtonLink>
-        )}
-      </header>
-      <form
-        role="search"
-        className="my-5 grid items-end gap-3 sm:grid-cols-[2fr_1fr_1fr_auto]"
-      >
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Название
-          <input name="q" defaultValue={f.q} maxLength={60} className={field} />
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Категория
-          <select name="category" defaultValue={f.category} className={field}>
-            <option value="">Все</option>
+    <Page
+      feedback={sp}
+      okTexts={{ deleted: "Постройка удалена.", hidden: "Постройка скрыта." }}
+    >
+      <PageHead
+        title="Галерея"
+        action={
+          viewer.canPublish && (
+            <ButtonLink href="/social/builds/new">
+              Показать постройку
+            </ButtonLink>
+          )
+        }
+      />
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <GalleryTabs current="builds" canPublish={viewer.canPublish} />
+        <SearchForm
+          action="/social/builds"
+          label="Название постройки"
+          value={f.q}
+          keep={{ author: f.author }}
+          className="w-full lg:w-auto"
+        >
+          <select
+            name="category"
+            defaultValue={f.category}
+            aria-label="Категория"
+            className="field min-h-11"
+          >
+            <option value="">Все категории</option>
             {Object.entries(BUILD_CATEGORIES).map(([id, name]) => (
               <option key={id} value={id}>
                 {name}
               </option>
             ))}
           </select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Ник автора
-          <input
-            name="author"
-            defaultValue={f.author}
-            maxLength={16}
-            className={field}
-          />
-        </label>
-        <button
-          type="submit"
-          className="hover:bg-well rounded-btn min-h-11 border border-(--btn-line) px-5 font-semibold text-(--btn-ink)"
-        >
-          Найти
-        </button>
-      </form>
-      <div className="mb-4 empty:hidden">
-        <Notice
-          error={sp.error}
-          ok={sp.ok}
-          okTexts={{
-            deleted: "Постройка удалена.",
-            hidden: "Постройка скрыта.",
-          }}
-        />
+        </SearchForm>
       </div>
+      <AuthorFilter author={f.author} clear={href({ author: "", p: "" })} />
       {!result ? (
         <ErrorState
           title="Не удалось загрузить постройки"
@@ -115,37 +100,16 @@ export default async function BuildsPage({
         <EmptyState
           title={
             f.q || f.category || f.author
-              ? "По этим условиям построек нет"
+              ? "Ничего не нашли"
               : "Построек пока нет"
           }
-          description="Участники показывают здесь то, что построили в мире MineOrt."
+          description="Здесь появится то, что игроки построили в мире."
         />
       )}
-      {result && (f.page > 0 || result.hasMore) && (
-        <nav
-          aria-label="Страницы"
-          className="mt-6 flex justify-between font-semibold"
-        >
-          {f.page > 0 ? (
-            <Link
-              href={href({ p: f.page > 1 ? String(f.page - 1) : "" })}
-              className="underline underline-offset-4"
-            >
-              ← Новее
-            </Link>
-          ) : (
-            <span />
-          )}
-          {result.hasMore && (
-            <Link
-              href={href({ p: String(f.page + 1) })}
-              className="underline underline-offset-4"
-            >
-              Раньше →
-            </Link>
-          )}
-        </nav>
-      )}
-    </div>
+      <Pager
+        newer={f.page > 0 && href({ p: f.page > 1 ? String(f.page - 1) : "" })}
+        older={result?.hasMore && href({ p: String(f.page + 1) })}
+      />
+    </Page>
   );
 }

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { followAction } from "@/app/actions/discussions";
 import {
   addProjectUpdateAction,
+  cancelProjectAction,
   contributeAction,
   decideContributionAction,
   joinSupportAction,
@@ -15,8 +17,14 @@ import { MinecraftAvatar } from "@/components/portal/minecraft-avatar";
 import { LocalTime } from "@/components/social/local-time";
 import { PendingButton } from "@/components/social/pending-button";
 import { ButtonLink } from "@/components/ui/button";
+import { buttonClass } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/card";
+import { Icon } from "@/components/ui/icon";
+import { LongText } from "@/components/ui/long-text";
+import { DialogButton, Menu, type MenuEntry } from "@/components/ui/menu";
+import { ProgressBar } from "@/components/ui/progress-bar";
 import { StatusBadge, type BadgeTone } from "@/components/ui/status-badge";
+import { Tabs, type Tab } from "@/components/ui/tabs";
 import { DIM_NAMES } from "@/lib/map/dims";
 import type {
   Need,
@@ -35,19 +43,20 @@ export const PROJECT_TONE: Record<ProjectStatus, BadgeTone> = {
   done: "ok",
   cancelled: "neutral",
 };
-export const projectField =
-  "bg-paper text-ink border-line min-h-11 w-full rounded-xl border px-3 py-2 text-base font-normal sm:text-sm";
-const label = "flex flex-col gap-1.5 text-sm font-medium";
-const summary =
-  "rounded-btn hover:bg-well inline-flex min-h-11 cursor-pointer list-none items-center border border-(--btn-line) px-4 font-semibold text-(--btn-ink)";
+const field = "field min-h-11 w-full font-normal";
+const label = "flex flex-col gap-1.5 font-medium";
 
 export type ProjectViewProps = {
   project: ProjectDetail;
   work: ProjectWork;
   viewer: { signedIn: boolean; canPublish: boolean };
   back: string;
-  /** Follow and moderation controls of the page. */
-  extra?: ReactNode;
+  /** Is the news of the project followed; undefined where it cannot be. */
+  following?: boolean;
+  /** A moderator may close a project of somebody else. */
+  canClose?: boolean;
+  /** Posts of the feed about the project. */
+  posts?: ReactNode;
   comments?: ReactNode;
 };
 
@@ -58,66 +67,57 @@ const collected = (n: Need) =>
       ? "Сделано"
       : "Нужно";
 
-function Meter({ need: n }: { need: Need }) {
-  const share = n.done
+const share = (n: Need) =>
+  n.done
     ? 100
     : n.quantityNeeded
       ? Math.min(100, Math.round((n.quantityDone / n.quantityNeeded) * 100))
       : 0;
-  return (
-    <div
-      role="progressbar"
-      aria-label={`Собрано: ${n.title}`}
-      aria-valuenow={share}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      className="bg-well h-2.5"
-    >
-      <div className="bg-brand-500 h-full" style={{ width: `${share}%` }} />
-    </div>
-  );
-}
 
 function Stages({ stages, back }: { stages: Stage[]; back: string }) {
   return (
-    <ol>
+    <ol className="max-w-3xl">
       {stages.map((s, n) => (
         <li key={s.id} className="flex gap-3">
           <span aria-hidden="true" className="flex flex-col items-center">
             <span
-              className={`mt-1.5 size-3.5 shrink-0 border-2 ${
+              className={`rounded-chip inline-flex size-7 shrink-0 items-center justify-center border-2 ${
                 s.status === "done"
-                  ? "border-brand-500 bg-brand-500"
+                  ? "border-brand-600 bg-brand-600 text-on-brand"
                   : s.status === "now"
-                    ? "border-brand-500"
-                    : "border-line"
+                    ? "border-brand-600 bg-surface text-brand-700"
+                    : "border-line bg-surface text-ink-muted"
               }`}
-            />
+            >
+              {s.status === "done" ? (
+                <Icon name="check" size={16} />
+              ) : (
+                <span className="text-sm font-semibold">{n + 1}</span>
+              )}
+            </span>
             {n < stages.length - 1 && (
               <span
-                className={`mt-1.5 w-0.5 flex-1 ${s.status === "done" ? "bg-brand-500" : "bg-line"}`}
+                className={`w-0.5 flex-1 ${s.status === "done" ? "bg-brand-600" : "bg-line"}`}
               />
             )}
           </span>
-          <div className="min-w-0 pb-4">
-            <p className="font-medium break-words">
+          <div className="min-w-0 pb-5">
+            <p className="font-semibold break-words">
               {s.place ? (
                 <a
                   href={mapHref(s.place.id, back)}
-                  className="underline underline-offset-4"
+                  className="text-brand-700 underline underline-offset-4"
                 >
                   {s.title}
                 </a>
               ) : (
                 s.title
-              )}{" "}
-              <span className="text-ink-muted text-sm font-normal">
-                {STAGE_STATUS[s.status].toLowerCase()}
-              </span>
+              )}
             </p>
-            {s.note && (
-              <p className="text-ink-muted text-sm break-words">{s.note}</p>
-            )}
+            <p className="text-ink-muted text-sm break-words">
+              {STAGE_STATUS[s.status]}
+              {s.note && `. ${s.note}`}
+            </p>
           </div>
         </li>
       ))}
@@ -136,10 +136,10 @@ function Person({
   children?: ReactNode;
 }) {
   return (
-    <li className="flex items-center gap-2.5">
-      <MinecraftAvatar nick={s.nick} size={32} />
+    <li className="border-line bg-surface rounded-btn flex items-center gap-3 border p-3">
+      <MinecraftAvatar nick={s.nick} size={40} />
       <div className="min-w-0 flex-1">
-        <p className="font-medium break-words">
+        <p className="font-semibold break-words">
           {s.nick ? (
             <Link
               href={`/players/${s.nick}`}
@@ -150,9 +150,7 @@ function Person({
           ) : (
             s.name
           )}
-          {s.mine && (
-            <span className="text-ink-muted font-normal"> это вы</span>
-          )}
+          {s.mine && <span className="text-ink-muted font-normal"> (вы)</span>}
         </p>
         {brought && (
           <p className="text-ink-muted text-sm break-words">{brought}</p>
@@ -164,20 +162,19 @@ function Person({
 }
 
 const promise = (s: Supporter) =>
-  [
-    s.needTitle && `${s.needTitle}${s.quantity ? ` · ${s.quantity}` : ""}`,
-    s.note,
-  ]
+  [s.needTitle && `${s.needTitle}${s.quantity ? ` ${s.quantity}` : ""}`, s.note]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
 
-/** Page of a project (approved screen A). Its route and stages are also in the cards of the Atlas map. */
+/** Page of a project. Its route and stages are also in the cards of the Atlas map. */
 export function ProjectView({
   project: p,
   work,
   viewer,
   back,
-  extra,
+  following,
+  canClose,
+  posts,
   comments,
 }: ProjectViewProps) {
   const open = p.status === "recruiting" || p.status === "in_progress";
@@ -188,127 +185,456 @@ export function ProjectView({
     </>
   );
   const canAct = viewer.canPublish && open;
+  const needed = p.needs.filter((n) => !n.done);
   const pledged = p.needs.filter((n) => n.pledged > 0);
+  const inside = !!p.mySupport || p.isAuthor;
   const coords =
     p.x !== null && p.z !== null
       ? `${p.x} ${p.y ?? ""} ${p.z}`.replace(/\s+/g, " ")
       : null;
+
+  const contribute = canAct && inside && needed.length > 0 && (
+    <DialogButton
+      label="Отметить вклад"
+      className={buttonClass(p.canManage ? "secondary" : "primary")}
+    >
+      <form action={contributeAction} className="flex flex-col gap-3">
+        {ids}
+        <label className={label}>
+          Что вы принесли или сделали
+          <select name="need_id" required className={field}>
+            {needed.map((n) => (
+              <option key={n.id} value={n.id}>
+                {n.title}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={label}>
+          Сколько
+          <input
+            name="quantity"
+            type="number"
+            min={1}
+            max={100000}
+            className={field}
+          />
+        </label>
+        <label className={label}>
+          Заметка, по желанию
+          <input
+            name="note"
+            maxLength={200}
+            placeholder="Например: в сундуке у станции"
+            className={field}
+          />
+        </label>
+        <PendingButton pendingText="Отправляем…">
+          {p.isAuthor ? "Записать" : "Отправить организатору"}
+        </PendingButton>
+      </form>
+    </DialogButton>
+  );
+
+  const menu: (MenuEntry | false | undefined | null)[] = [
+    following !== undefined && {
+      label: following ? "Не следить за новостями" : "Следить за новостями",
+      icon: following ? "bell-off" : "bell",
+      action: followAction,
+      fields: {
+        type: "project",
+        target: p.id,
+        return_to: back,
+        remove: following ? "1" : "0",
+      },
+    },
+    p.mySupport &&
+      canAct && {
+        label: "Чем я помогу",
+        icon: "edit",
+        dialog: (
+          <form action={joinSupportAction} className="flex flex-col gap-3">
+            {ids}
+            <label className={label}>
+              Чем помогу
+              <select
+                name="need_id"
+                defaultValue={p.mySupport.needId ?? ""}
+                className={field}
+              >
+                <option value="">Где скажут</option>
+                {needed.map((n) => (
+                  <option key={n.id} value={n.id}>
+                    {n.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className={label}>
+              Сколько принесу
+              <input
+                name="quantity"
+                type="number"
+                min={1}
+                max={100000}
+                defaultValue={p.mySupport.quantity ?? undefined}
+                className={field}
+              />
+            </label>
+            <label className={label}>
+              Заметка организатору
+              <input
+                name="note"
+                maxLength={200}
+                defaultValue={p.mySupport.note}
+                className={field}
+              />
+            </label>
+            <PendingButton pendingText="Сохраняем…">Сохранить</PendingButton>
+          </form>
+        ),
+      },
+    p.mySupport &&
+      canAct && {
+        label: "Выйти из проекта",
+        icon: "logout",
+        danger: true,
+        action: leaveSupportAction,
+        fields: { project_id: p.id, return_to: back },
+      },
+    canClose && {
+      label: "Закрыть проект",
+      icon: "trash",
+      danger: true,
+      dialog: (
+        <form action={cancelProjectAction} className="flex flex-col gap-3">
+          <input type="hidden" name="project_id" value={p.id} />
+          <input type="hidden" name="return_to" value="/social/projects" />
+          <label className={label}>
+            Причина закрытия
+            <input name="reason" className={field} />
+          </label>
+          <PendingButton variant="danger" pendingText="Закрываем…">
+            Закрыть проект
+          </PendingButton>
+        </form>
+      ),
+    },
+  ];
+
+  const needs = (
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
+      <Card
+        id="needs"
+        aria-label="Что нужно"
+        className="flex flex-col gap-3 py-2 sm:py-2"
+      >
+        {p.needs.length === 0 ? (
+          <p className="py-2">Организатор ещё не указал, что нужно.</p>
+        ) : (
+          <ul className="divide-line divide-y">
+            {p.needs.map((n) => (
+              <li
+                key={n.id}
+                data-need-id={n.id}
+                className="grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[minmax(0,1fr)_16rem]"
+              >
+                <span className="flex flex-wrap items-baseline justify-between gap-x-4">
+                  <b className="font-semibold break-words">{n.title}</b>
+                  <span className="text-ink-muted tabular-nums">
+                    {collected(n)}
+                  </span>
+                </span>
+                <ProgressBar value={share(n)} label={`Собрано: ${n.title}`} />
+              </li>
+            ))}
+          </ul>
+        )}
+        {pledged.length > 0 && (
+          <p className="text-ink-muted pb-2 text-sm">
+            Обещали принести:{" "}
+            {pledged
+              .map((n) => `${n.title} ${amountText(n.pledged, n.unit)}`)
+              .join(", ")}
+          </p>
+        )}
+      </Card>
+      <div className="flex min-w-0 flex-col gap-4">
+        <Card aria-label="Место" className="flex flex-col gap-3">
+          {work.route ? (
+            <PlaceCard
+              place={work.route.place}
+              route={work.route}
+              back={back}
+            />
+          ) : (
+            coords && (
+              <MiniMap
+                dim={p.dimension}
+                x={p.x!}
+                z={p.z!}
+                icon="flag"
+                label={`Место проекта: ${coords}`}
+              />
+            )
+          )}
+          {(p.place || !work.route) && (
+            <p className="break-words">
+              {p.place || "Место не указано"}
+              <span className="text-ink-muted block text-sm">
+                {DIM_NAMES[p.dimension]}
+              </span>
+            </p>
+          )}
+          {coords && (
+            <p className="flex flex-wrap items-center justify-between gap-2 font-mono">
+              {coords}
+              <CopyButton text={coords} label="Копировать" />
+            </p>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+
+  const news = (
+    <div className="flex max-w-3xl flex-col gap-5">
+      {p.canManage && (
+        <DialogButton
+          label="Рассказать новость"
+          icon="edit"
+          className={buttonClass("secondary", "self-start")}
+        >
+          <form action={addProjectUpdateAction} className="flex flex-col gap-3">
+            {ids}
+            <label className={label}>
+              Что сделали
+              <textarea
+                name="body"
+                required
+                minLength={3}
+                maxLength={1000}
+                rows={4}
+                className={field}
+              />
+            </label>
+            <PendingButton pendingText="Публикуем…">Опубликовать</PendingButton>
+          </form>
+        </DialogButton>
+      )}
+      {work.updates.length > 0 ? (
+        <ol className="flex flex-col gap-4">
+          {work.updates.map((u) => (
+            <li key={u.id} className="flex items-start gap-2">
+              <div className="min-w-0 flex-1">
+                <time
+                  dateTime={u.createdAt}
+                  className="text-ink-muted block text-sm"
+                >
+                  {fullDate(u.createdAt)}
+                </time>
+                <p className="max-w-[68ch] break-words whitespace-pre-line">
+                  {u.body}
+                </p>
+              </div>
+              {p.canManage && (
+                <Menu
+                  label="Действия с новостью"
+                  entries={[
+                    {
+                      label: "Удалить новость",
+                      icon: "trash",
+                      danger: true,
+                      action: removeProjectUpdateAction,
+                      fields: {
+                        project_id: p.id,
+                        return_to: back,
+                        update_id: u.id,
+                      },
+                    },
+                  ]}
+                />
+              )}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="text-ink-muted">Организатор ещё ничего не рассказывал.</p>
+      )}
+      {posts}
+    </div>
+  );
+
+  const people = (
+    <>
+      <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        <Person
+          s={{ name: p.authorName, nick: p.authorNick, mine: p.isAuthor }}
+          brought={["Организатор", work.brought[p.authorId]]
+            .filter(Boolean)
+            .join(", ")}
+        />
+        {p.supporterList?.map((s) => (
+          <Person
+            key={s.userId}
+            s={s}
+            brought={work.brought[s.userId] || promise(s)}
+          >
+            {p.canManage && (
+              <Menu
+                label={`Действия с участником ${s.name}`}
+                entries={[
+                  {
+                    label: "Убрать из проекта",
+                    icon: "close",
+                    danger: true,
+                    action: removeSupporterAction,
+                    fields: {
+                      project_id: p.id,
+                      return_to: back,
+                      user_id: s.userId,
+                    },
+                  },
+                ]}
+              />
+            )}
+          </Person>
+        ))}
+      </ul>
+      {p.supporterList === null && p.supporters > 0 && (
+        <p className="text-ink-muted mt-3">
+          Остальных участников видят вошедшие игроки.
+        </p>
+      )}
+      {p.maxSupporters && (
+        <p className="text-ink-muted mt-3">
+          Нужно не больше {p.maxSupporters + 1} человек.
+        </p>
+      )}
+    </>
+  );
+
+  const tabs: (Tab | false | null | undefined | "" | 0)[] = [
+    { id: "needs", label: "Что нужно", count: needed.length, content: needs },
+    work.stages.length > 0 && {
+      id: "stages",
+      label: "Этапы",
+      count: work.stages.length,
+      content: <Stages stages={work.stages} back={back} />,
+    },
+    {
+      id: "news",
+      label: "Новости",
+      count: work.updates.length,
+      content: news,
+    },
+    {
+      id: "people",
+      label: "Участники",
+      count: p.supporters + 1,
+      content: people,
+    },
+    !!comments && { id: "talk", label: "Обсуждение", content: comments },
+  ];
+
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+    <div className="flex flex-col gap-4">
+      <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0 flex-1 basis-80">
-          <StatusBadge tone={PROJECT_TONE[p.status]}>
-            {STATUS_LABEL[p.status]}
-          </StatusBadge>
-          <h1 className="mt-2 text-[clamp(1.5rem,4vw,2.1rem)] leading-tight break-words">
-            {p.title}
-          </h1>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1>{p.title}</h1>
+            <StatusBadge tone={PROJECT_TONE[p.status]}>
+              {STATUS_LABEL[p.status]}
+            </StatusBadge>
+          </div>
           {p.status === "cancelled" && (
-            <p className="text-danger mt-2">
+            <p className="text-danger mt-1">
               Проект закрыт{p.cancelReason ? `: ${p.cancelReason}` : ""}.
             </p>
           )}
-          {p.description && (
-            <p className="mt-2 max-w-[62ch] break-words whitespace-pre-line">
-              {p.description}
-            </p>
-          )}
+          {p.description && <LongText text={p.description} className="mt-1" />}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {extra}
-          {p.canManage ? (
-            <ButtonLink href={`/social/projects/${p.id}/edit`}>
-              Настроить проект
+          {!viewer.signedIn && open && (
+            <ButtonLink href={`/login?return_to=${encodeURIComponent(back)}`}>
+              Войти и помочь
             </ButtonLink>
-          ) : !viewer.signedIn ? (
-            <ButtonLink href="/login">Войти и присоединиться</ButtonLink>
-          ) : p.mySupport ? (
-            <StatusBadge tone="ok">Вы участвуете</StatusBadge>
-          ) : (
-            canAct && (
-              <form action={joinSupportAction}>
-                {ids}
-                <PendingButton pendingText="…">Присоединиться</PendingButton>
-              </form>
-            )
           )}
+          {canAct && !inside && (
+            <form action={joinSupportAction}>
+              {ids}
+              <PendingButton pendingText="…">Присоединиться</PendingButton>
+            </form>
+          )}
+          {contribute}
+          {p.canManage && (
+            <ButtonLink href={`/social/projects/${p.id}/edit`}>
+              Настроить
+            </ButtonLink>
+          )}
+          <Menu
+            label="Действия с проектом"
+            entries={menu.filter((entry) => !!entry)}
+          />
         </div>
       </header>
       {viewer.signedIn && !viewer.canPublish && open && (
-        <p className="text-ink-muted">
-          Присоединиться могут участники сервера.{" "}
+        <p>
+          Помогать могут участники сервера.{" "}
           <Link
             href="/onboarding/minecraft"
-            className="underline underline-offset-4"
+            className="text-brand-700 font-semibold underline underline-offset-4"
           >
-            Получить допуск
+            Получить доступ
           </Link>
         </p>
       )}
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
+        <ProgressBar
+          value={p.progress}
+          label="Готовность проекта"
+          className="w-full max-w-md"
+        />
+        {work.meeting ? (
+          <Link
+            href={`/social/calendar/${work.meeting.id}`}
+            className="text-brand-700 inline-flex min-h-11 items-center gap-2 font-semibold"
+          >
+            <Icon name="calendar" />
+            <span>
+              Сбор <LocalTime iso={work.meeting.startsAt} short />
+            </span>
+          </Link>
+        ) : (
+          work.canMeet &&
+          p.canManage && (
+            <Link
+              href={`/social/calendar/new?project=${p.id}`}
+              className="text-brand-700 inline-flex min-h-11 items-center gap-2 font-semibold"
+            >
+              <Icon name="calendar" />
+              Назначить сбор
+            </Link>
+          )
+        )}
+      </div>
 
-      <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="flex min-w-0 flex-col gap-7">
-          <Card className="flex flex-col gap-3 sm:p-5" id="needs">
-            <h2 className="text-lg">Что нужно</h2>
-            {p.needs.length === 0 ? (
-              <p className="text-ink-muted">
-                Организатор ещё не указал, что нужно.
-              </p>
-            ) : (
-              <>
-                <table className="w-full border-collapse text-left">
-                  <thead className="text-ink-muted text-sm">
-                    <tr className="border-line border-b">
-                      <th scope="col" className="py-2 pr-3 font-medium">
-                        Название
-                      </th>
-                      <th scope="col" className="py-2 pr-3 font-medium">
-                        Собрано
-                      </th>
-                      <th scope="col" className="w-1/4 sm:w-1/3">
-                        <span className="sr-only">Ход</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {p.needs.map((n) => (
-                      <tr
-                        key={n.id}
-                        data-need-id={n.id}
-                        className="border-line border-b"
-                      >
-                        <td className="py-2.5 pr-3 break-words">{n.title}</td>
-                        <td className="py-2.5 pr-3 whitespace-nowrap">
-                          {collected(n)}
-                        </td>
-                        <td className="py-2.5">
-                          <Meter need={n} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {pledged.length > 0 && (
-                  <p className="text-ink-muted text-sm">
-                    Обещано помощниками:{" "}
-                    {pledged
-                      .map((n) => `${n.title} ${amountText(n.pledged, n.unit)}`)
-                      .join(", ")}
-                    .
-                  </p>
-                )}
-                <p className="text-ink-muted text-sm">
-                  Количество указывают сами участники, организатор подтверждает.
-                </p>
-              </>
-            )}
+      {work.waiting.length > 0 && (
+        <Card
+          aria-labelledby="waiting"
+          className="border-brand-600 py-3 sm:py-3"
+        >
+          <h2 id="waiting" className="text-lg">
+            {p.isAuthor ? "Ждут вашего ответа" : "Ждёт организатора"}
+          </h2>
+          <ul className="divide-line divide-y">
             {work.waiting.map((c) => (
-              <div
+              <li
                 key={c.id}
-                className="bg-well/60 rounded-btn flex flex-wrap items-end gap-3 px-4 py-3"
+                className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2"
               >
                 <p className="min-w-48 flex-1 break-words">
-                  {c.mine ? "Ваш вклад ждёт подтверждения" : c.name}:{" "}
+                  {c.mine ? "Ваш вклад" : c.name}:{" "}
                   <strong>
                     {c.need} {amountText(c.quantity, c.unit)}
                   </strong>
@@ -321,7 +647,7 @@ export function ProjectView({
                 {p.isAuthor && p.canManage && (
                   <form
                     action={decideContributionAction}
-                    className="flex flex-wrap items-end gap-2"
+                    className="flex flex-wrap items-center gap-2"
                   >
                     {ids}
                     <input type="hidden" name="contribution_id" value={c.id} />
@@ -333,7 +659,7 @@ export function ProjectView({
                         max={100000}
                         defaultValue={c.quantity}
                         aria-label={`Сколько принято: ${c.need}, ${c.name}`}
-                        className={`${projectField} w-24!`}
+                        className="field min-h-11 w-24"
                       />
                     )}
                     <PendingButton name="answer" value="yes" pendingText="…">
@@ -349,318 +675,13 @@ export function ProjectView({
                     </PendingButton>
                   </form>
                 )}
-              </div>
+              </li>
             ))}
-            {canAct && p.needs.some((n) => !n.done) && (
-              <details>
-                <summary className={summary}>Отметить свой вклад</summary>
-                <form
-                  action={contributeAction}
-                  className="mt-3 grid gap-3 sm:grid-cols-[2fr_1fr]"
-                >
-                  {ids}
-                  <label className={label}>
-                    Что вы принесли или сделали
-                    <select name="need_id" required className={projectField}>
-                      {p.needs
-                        .filter((n) => !n.done)
-                        .map((n) => (
-                          <option key={n.id} value={n.id}>
-                            {n.title}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                  <label className={label}>
-                    Сколько
-                    <input
-                      name="quantity"
-                      type="number"
-                      min={1}
-                      max={100000}
-                      className={projectField}
-                    />
-                  </label>
-                  <label className={`${label} sm:col-span-2`}>
-                    Заметка, по желанию
-                    <input
-                      name="note"
-                      maxLength={200}
-                      placeholder="Например: в сундуке у станции"
-                      className={projectField}
-                    />
-                  </label>
-                  <PendingButton
-                    className="justify-self-start"
-                    pendingText="Отправляем…"
-                  >
-                    {p.isAuthor ? "Записать" : "Отправить организатору"}
-                  </PendingButton>
-                </form>
-              </details>
-            )}
-          </Card>
+          </ul>
+        </Card>
+      )}
 
-          {work.stages.length > 0 && (
-            <section aria-labelledby="stages">
-              <h2 id="stages" className="mb-3 text-lg">
-                Этапы
-              </h2>
-              <Stages stages={work.stages} back={back} />
-            </section>
-          )}
-
-          {(work.updates.length > 0 || p.canManage) && (
-            <section aria-labelledby="news" className="flex flex-col gap-4">
-              <h2 id="news" className="text-lg">
-                Ход работ
-              </h2>
-              {p.canManage && (
-                <details>
-                  <summary className={summary}>Рассказать новость</summary>
-                  <form
-                    action={addProjectUpdateAction}
-                    className="mt-3 flex flex-col items-start gap-3"
-                  >
-                    {ids}
-                    <label className={`${label} w-full`}>
-                      Что сделали
-                      <textarea
-                        name="body"
-                        required
-                        minLength={3}
-                        maxLength={1000}
-                        rows={3}
-                        className={projectField}
-                      />
-                    </label>
-                    <PendingButton pendingText="Публикуем…">
-                      Опубликовать
-                    </PendingButton>
-                  </form>
-                </details>
-              )}
-              <ol className="flex flex-col gap-4">
-                {work.updates.map((u) => (
-                  <li
-                    key={u.id}
-                    className="grid gap-x-4 gap-y-0.5 sm:grid-cols-[170px_minmax(0,1fr)]"
-                  >
-                    <time dateTime={u.createdAt} className="font-medium">
-                      {fullDate(u.createdAt)}
-                    </time>
-                    <div>
-                      <p className="break-words whitespace-pre-line">
-                        {u.body}
-                      </p>
-                      {p.canManage && (
-                        <form action={removeProjectUpdateAction}>
-                          {ids}
-                          <input type="hidden" name="update_id" value={u.id} />
-                          <PendingButton
-                            variant="ghost"
-                            className="text-danger px-0! text-sm"
-                            pendingText="…"
-                          >
-                            Удалить новость
-                          </PendingButton>
-                        </form>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
-          {comments}
-        </div>
-
-        <aside className="flex min-w-0 flex-col gap-4">
-          <Card className="flex flex-col gap-3 sm:p-5">
-            <h2 className="text-lg">
-              Участники, {p.supporters + 1}
-              {p.maxSupporters ? ` из ${p.maxSupporters + 1}` : ""}
-            </h2>
-            <ul className="flex flex-col gap-2.5">
-              <Person
-                s={{ name: p.authorName, nick: p.authorNick, mine: p.isAuthor }}
-                brought={["организатор", work.brought[p.authorId]]
-                  .filter(Boolean)
-                  .join(" · ")}
-              />
-              {p.supporterList?.map((s) => (
-                <Person
-                  key={s.userId}
-                  s={s}
-                  brought={work.brought[s.userId] || promise(s)}
-                >
-                  {p.canManage && (
-                    <form action={removeSupporterAction}>
-                      {ids}
-                      <input type="hidden" name="user_id" value={s.userId} />
-                      <PendingButton
-                        variant="ghost"
-                        className="text-danger px-3 text-sm"
-                        pendingText="…"
-                        aria-label={`Убрать ${s.name}`}
-                      >
-                        Убрать
-                      </PendingButton>
-                    </form>
-                  )}
-                </Person>
-              ))}
-            </ul>
-            {p.supporterList === null && p.supporters > 0 && (
-              <p className="text-ink-muted text-sm">
-                Остальных участников видят вошедшие игроки.
-              </p>
-            )}
-            {p.mySupport && canAct && (
-              <details>
-                <summary className="text-ink-muted inline-flex min-h-11 cursor-pointer items-center text-sm">
-                  Моё участие
-                </summary>
-                <form
-                  action={joinSupportAction}
-                  className="flex flex-col gap-3"
-                >
-                  {ids}
-                  <label className={label}>
-                    Чем помогу
-                    <select
-                      name="need_id"
-                      defaultValue={p.mySupport.needId ?? ""}
-                      className={projectField}
-                    >
-                      <option value="">Готов помочь везде</option>
-                      {p.needs
-                        .filter((n) => !n.done)
-                        .map((n) => (
-                          <option key={n.id} value={n.id}>
-                            {n.title}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                  <label className={label}>
-                    Сколько принесу
-                    <input
-                      name="quantity"
-                      type="number"
-                      min={1}
-                      max={100000}
-                      defaultValue={p.mySupport.quantity ?? undefined}
-                      className={projectField}
-                    />
-                  </label>
-                  <label className={label}>
-                    Заметка организатору
-                    <input
-                      name="note"
-                      maxLength={200}
-                      defaultValue={p.mySupport.note}
-                      className={projectField}
-                    />
-                  </label>
-                  <PendingButton variant="secondary" pendingText="Сохраняем…">
-                    Сохранить
-                  </PendingButton>
-                </form>
-                <form action={leaveSupportAction} className="mt-2">
-                  {ids}
-                  <PendingButton
-                    variant="ghost"
-                    className="text-danger w-full text-sm"
-                    pendingText="…"
-                  >
-                    Выйти из проекта
-                  </PendingButton>
-                </form>
-              </details>
-            )}
-          </Card>
-
-          <Card className="flex flex-col gap-3 sm:p-5">
-            <h2 className="text-lg">{work.route ? "Трасса" : "Место"}</h2>
-            {work.route ? (
-              <>
-                <PlaceCard
-                  place={work.route.place}
-                  route={work.route}
-                  back={back}
-                />
-                {work.route.done > 0 && (
-                  <p className="text-ink-muted text-sm">
-                    Красным показан готовый участок: {work.route.done}%.
-                  </p>
-                )}
-              </>
-            ) : (
-              coords && (
-                <MiniMap
-                  dim={p.dimension}
-                  x={p.x!}
-                  z={p.z!}
-                  icon="flag"
-                  label={`Место проекта: ${coords}`}
-                />
-              )
-            )}
-            {(p.place || !work.route) && (
-              <p className="break-words">
-                {p.place || "Место не указано"}
-                <span className="text-ink-muted">
-                  {" "}
-                  · {DIM_NAMES[p.dimension]}
-                </span>
-              </p>
-            )}
-            {coords && (
-              <p className="flex flex-wrap items-center gap-2 font-mono text-sm">
-                {coords}
-                <CopyButton
-                  text={coords}
-                  label="Скопировать"
-                  className="min-h-9 px-3 text-xs"
-                />
-              </p>
-            )}
-          </Card>
-
-          {(work.meeting || (work.canMeet && p.canManage)) && (
-            <Card className="flex flex-col gap-3 sm:p-5">
-              <h2 className="text-lg">Ближайший сбор</h2>
-              {work.meeting ? (
-                <>
-                  <p>
-                    <LocalTime iso={work.meeting.startsAt} />
-                    <span className="text-ink-muted block text-sm">
-                      {work.meeting.title}
-                    </span>
-                  </p>
-                  <ButtonLink
-                    href={`/social/calendar/${work.meeting.id}`}
-                    variant="secondary"
-                  >
-                    К событию
-                  </ButtonLink>
-                </>
-              ) : (
-                <>
-                  <p className="text-ink-muted">Сбор пока не назначен.</p>
-                  <ButtonLink
-                    href={`/social/calendar/new?project=${p.id}`}
-                    variant="secondary"
-                  >
-                    Назначить сбор
-                  </ButtonLink>
-                </>
-              )}
-            </Card>
-          )}
-        </aside>
-      </div>
+      <Tabs label="Разделы проекта" tabs={tabs.filter((tab) => !!tab)} />
     </div>
   );
 }

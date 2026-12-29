@@ -59,23 +59,35 @@ export default async function MiniAppMe({ searchParams }: PageProps<"/tg/me">) {
                 {
                   href: `/players/${nick}`,
                   label: "Как меня видят другие",
-                  icon: "shield",
+                  icon: "user" as const,
                 },
                 {
                   href: "/dashboard/privacy",
                   label: "Кто что видит",
-                  icon: "key",
+                  icon: "eye" as const,
                 },
               ]
             : []),
           {
             href: "/dashboard/notifications/settings",
             label: "Что присылать",
-            icon: "bell",
+            icon: "bell" as const,
           },
-          { href: "/dashboard/messages", label: "Сообщения", icon: "note" },
-          { href: "/dashboard/bookmarks", label: "Сохранённое", icon: "star" },
-          { href: "/dashboard", label: "Личный кабинет", icon: "house" },
+          {
+            href: "/dashboard/messages",
+            label: "Сообщения",
+            icon: "mail" as const,
+          },
+          {
+            href: "/dashboard/bookmarks",
+            label: "Сохранённое",
+            icon: "bookmark" as const,
+          },
+          {
+            href: "/dashboard",
+            label: "Личный кабинет",
+            icon: "settings" as const,
+          },
         ].filter(
           (link) =>
             !link.href.startsWith("/dashboard/") ||

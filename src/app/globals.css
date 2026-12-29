@@ -1,38 +1,31 @@
 @import "tailwindcss";
 
-/* Design tokens, two themes. Dark (graphite + emerald) is the default per the product brief; the
-   light sky-and-grass theme keeps the reference palette: grass #6BAF5D, dirt #B57A4E, cream #F5E6D3,
-   sky #A7D8FF. The theme is chosen by data-theme on <html> (see ThemeToggle).
-   The ORT Hertli emblem is not used until rights are confirmed (OD-39). */
+/* Design tokens, two themes, the same on every page of the site. Dark (graphite and emerald) is the
+   default; the light one is grass and white tiles. The theme is chosen by data-theme on <html> (see
+   ThemeToggle). The map has its own look in atlas.css. */
 :root {
   color-scheme: light;
 
-  --sky: #a7d8ff;
-  --sky-soft: #dff0ff;
-  --cream: #f5e6d3;
   --bark: #b57a4e;
-  --sand: #b89a5a;
   --gold: #7f611b;
   --tg: #1877ab; /* Telegram blue, darkened so white text passes AA */
 
-  --paper: #fbf8f3; /* the page card */
-  --surface: #f6ecdd; /* soft panels on the card */
-  --well: #eef6ea; /* hovered rows, empty slots */
-  --ink: #2e2a24;
-  --ink-muted: #6a6254;
-  --line: #e6d9c4;
+  --paper: #eef4ea; /* the ground of the page */
+  --surface: #ffffff; /* a tile on it */
+  --well: #e3ebdd; /* hovered rows, empty slots, fields */
+  --ink: #22291f;
+  --ink-muted: #505c4a;
+  --line: #d5dfcf;
+  --edge: #7f8f77; /* the frame of a field or a checkbox: 3:1 on a tile */
 
-  --brand-50: #eef6ea;
-  --brand-100: #dcebd5;
-  --brand-500: #6baf5d; /* fills and borders (palette green) */
-  --accent: #5a9b4c; /* large accent text: 3:1 on the page card */
-  --brand-600: #478035; /* buttons */
-  --brand-700: #3c6e2d; /* links */
-  --brand-900: #2a4e20;
+  --brand-50: #e0efd9;
+  --brand-100: #cfe5c5;
+  --brand-500: #6baf5d; /* fills and borders */
+  --accent: #46803a; /* the letter of the logo */
+  --brand-600: #3c6e2d; /* buttons */
+  --brand-700: #356227; /* links */
   --on-brand: #ffffff; /* label on a brand-600 button */
   --on-danger: #ffffff;
-  --btn-line: var(--brand-500); /* outlined button */
-  --btn-ink: var(--brand-700);
 
   --ok: #2f6b2a;
   --ok-bg: #e3f2dc;
@@ -50,42 +43,27 @@
     #9ed3ff,
     #d9eeff
   ); /* behind the voxel illustrations */
-  --page-bg:
-    radial-gradient(
-      1200px 600px at 85% -10%,
-      rgba(255, 255, 255, 0.75),
-      transparent 60%
-    ),
-    linear-gradient(180deg, #8fcaff 0%, #b9e0ff 38%, #dff0ff 100%);
-  --shadow-card: 0 10px 30px rgba(52, 78, 40, 0.1);
-  --shadow-page: 0 24px 70px rgba(38, 86, 140, 0.22);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --sky: #1d3b57;
-  --sky-soft: #223a50;
-  --cream: #2a3139;
-  --bark: #b57a4e;
-  --sand: #e8d5a8;
   --gold: #d4ae52;
-  --tg: #1877ab;
 
-  --paper: #1a2026;
-  --surface: #232b33;
-  --well: #172a20;
+  --paper: #12171c;
+  --surface: #1a2026;
+  --well: #232b33;
   --ink: #e9eef2;
-  --ink-muted: #a1adb7;
+  --ink-muted: #a9b5bf;
   --line: #333e48;
+  --edge: #71808d;
 
-  --brand-50: #172a20;
+  --brand-50: #173224;
   --brand-100: #1f3a2b;
   --brand-500: #34c47a;
   --accent: #4fd38a;
   --brand-600: #2fbf71;
   --brand-700: #5be39a;
-  --brand-900: #b9f3d2;
   --on-brand: #0b1a12;
   --on-danger: #2a0a08;
 
@@ -101,23 +79,10 @@
   --focus: #8ab4ff;
 
   --art-bg: linear-gradient(180deg, #1b3550, #2c5478);
-  --page-bg:
-    radial-gradient(
-      900px 500px at 85% -5%,
-      rgba(47, 191, 113, 0.14),
-      transparent 60%
-    ),
-    linear-gradient(180deg, #0d1217 0%, #131a21 55%, #1a232b 100%);
-  --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.35);
-  --shadow-page: 0 24px 70px rgba(0, 0, 0, 0.55);
 }
 
 @theme inline {
-  --color-sky: var(--sky);
-  --color-sky-soft: var(--sky-soft);
-  --color-cream: var(--cream);
   --color-bark: var(--bark);
-  --color-sand: var(--sand);
   --color-gold: var(--gold);
   --color-tg: var(--tg);
   --color-paper: var(--paper);
@@ -125,13 +90,13 @@
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-line: var(--line);
+  --color-edge: var(--edge);
   --color-brand-50: var(--brand-50);
   --color-brand-100: var(--brand-100);
   --color-brand-500: var(--brand-500);
   --color-accent: var(--accent);
   --color-brand-600: var(--brand-600);
   --color-brand-700: var(--brand-700);
-  --color-brand-900: var(--brand-900);
   --color-on-brand: var(--on-brand);
   --color-on-danger: var(--on-danger);
   --color-ok: var(--ok);
@@ -148,74 +113,35 @@
   --font-display: var(--font-pixar), var(--font-modula), system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
   --color-well: var(--well);
-  --shadow-card: var(--shadow-card);
-  --shadow-page: var(--shadow-page);
 }
 
-/* Corners are variables, so the platform can have its own (see .platform). */
+/* Corners: a tile, a button or a field, a small label. */
 @theme {
-  --radius-card: 1.25rem;
-  --radius-btn: 9999px;
-  --radius-chip: 9999px;
+  --radius-card: 0.75rem;
+  --radius-btn: 0.5rem;
+  --radius-chip: 0.375rem;
 }
 
 :root {
-  /* reading text */
+  /* everything that is read */
   --app-text: var(--font-inter), system-ui, "Segoe UI", Arial, sans-serif;
-  /* pixel face for headings and short labels */
-  --app-font: var(--font-modula), system-ui, "Segoe UI", Arial, sans-serif;
+  /* the wordmark, and nothing else */
   --app-display: var(--font-pixar), var(--font-modula), system-ui, sans-serif;
+}
+
+/* What gets the keyboard focus must not hide behind the bar of a phone. */
+@media (width < 48rem) {
+  html {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
 }
 
 body {
   min-width: 320px;
   color: var(--ink);
   font-family: var(--app-text);
-  /* the pixel faces have one weight: a synthesised bold only smears them */
-  font-synthesis-weight: none;
-  background: var(--page-bg) fixed;
-}
-
-/* The platform (approved design A, design-proposals/APPROVED_DESIGN.md): tiles on a plain ground.
-   The components are the same as on the rest of the site, only the tokens differ. */
-.platform {
-  --radius-btn: 10px;
-  --radius-chip: 7px;
-  --btn-line: var(--line);
-  --btn-ink: var(--ink);
-  --radius-card: 14px;
-  --radius-2xl: 14px;
-  --radius-xl: 10px;
-  --shadow-card: none;
-  --app-font: var(--font-inter), system-ui, "Segoe UI", Arial, sans-serif;
-
-  --paper: #eef4ea;
-  --surface: #ffffff;
-  --well: #f0f5ec;
-  --ink: #22291f;
-  --ink-muted: #586452;
-  --line: #d5dfcf;
-  --brand-50: #e0efd9;
-  --brand-600: #3c6e2d;
-  --brand-700: #356227;
-}
-:root[data-theme="dark"] .platform {
-  --paper: #12171c;
-  --surface: #1a2026;
-  --well: #232b33;
-  --ink: #e9eef2;
-  --ink-muted: #a1adb7;
-  --line: #333e48;
-  --brand-50: #173224;
-  --brand-600: #2fbf71;
-  --brand-700: #5be39a;
-}
-.platform :is(h2, h3, h4, .font-pixel) {
-  font-weight: 600;
-  letter-spacing: 0;
-}
-.platform :is(button, summary, nav a) {
-  letter-spacing: 0;
+  background: var(--paper);
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* The side panel: narrow on a tablet and beside the map, with room for the names on a wide screen. */
@@ -231,7 +157,7 @@ body {
 }
 @media (width >= 48rem) {
   .rail-frame {
-    --rail: 92px;
+    --rail: 108px;
     display: grid;
     grid-template-columns: var(--rail) minmax(0, 1fr);
   }
@@ -242,12 +168,12 @@ body {
 /* On a low window the list scrolls: it fades out where there is more of it. */
 .rail-scroll {
   scrollbar-width: none;
-  padding-bottom: 1rem;
-  mask-image: linear-gradient(to top, transparent, black 1.25rem);
+  padding-bottom: 0.5rem;
+  mask-image: linear-gradient(to top, transparent, black 0.75rem);
 }
 @media (width >= 80rem) {
   .rail-frame:not(.map-frame) {
-    --rail: 216px;
+    --rail: 236px;
   }
   .rail-frame:not(.map-frame) .rail-name {
     display: inline;
@@ -286,7 +212,7 @@ body {
   --atlas-bottom: 0px;
   display: block;
 }
-[data-app="tg"] .rail-frame > .platform {
+[data-app="tg"] .page-frame {
   padding-bottom: 0;
 }
 [data-app="tg"] main {
@@ -315,65 +241,138 @@ body {
     inset -2px -2px 0 rgba(0, 0, 0, 0.07);
 }
 
-/* Page card: the sheet that floats over the sky (light) or the night (dark). */
-.page-card {
-  position: relative;
-  background: var(--paper);
-  border-radius: 1.75rem;
-  box-shadow: var(--shadow-page);
-}
-
 /* Sky panel behind a voxel illustration. */
 .art-bg {
   background: var(--art-bg);
 }
 
-/* Page titles use the display face (Pixar One); section titles and cards use Modula. */
-h1 {
-  font-family: var(--app-display);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  /* a long word in the pixel face must wrap on a 320 px phone instead of scrolling the page */
-  overflow-wrap: anywhere;
+/* In the base layer, so a class on the element or the map can say otherwise. */
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 650;
+    line-height: 1.25;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  h1 {
+    font-size: 1.625rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.012em;
+  }
+  h2 {
+    font-size: 1.25rem;
+  }
+  h3 {
+    font-size: 1.0625rem;
+  }
+  @media (width >= 48rem) {
+    h1 {
+      font-size: 1.875rem;
+    }
+  }
+
+  /* Controls of our own, the same everywhere outside the map. */
+  input:is([type="checkbox"], [type="radio"]):not(.atlas *, .sr-only) {
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    flex-shrink: 0;
+    width: 1.375rem;
+    height: 1.375rem;
+    border: 2px solid var(--edge);
+    border-radius: 0.3rem;
+    background: var(--surface);
+    color: var(--on-brand);
+    vertical-align: middle;
+    cursor: pointer;
+  }
+  input:is([type="checkbox"], [type="radio"]):not(.atlas *, .sr-only)::before {
+    content: "";
+    width: 0.875rem;
+    height: 0.875rem;
+    background: currentColor;
+    clip-path: polygon(8% 50%, 22% 36%, 41% 55%, 78% 18%, 92% 32%, 41% 83%);
+    visibility: hidden;
+  }
+  input[type="radio"]:not(.atlas *, .sr-only) {
+    border-radius: 50%;
+  }
+  input[type="radio"]:not(.atlas *, .sr-only)::before {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    clip-path: none;
+  }
+  input:is([type="checkbox"], [type="radio"]):not(.atlas *, .sr-only):hover {
+    border-color: var(--brand-600);
+  }
+  input:is([type="checkbox"], [type="radio"]):not(.atlas *, .sr-only):checked {
+    border-color: var(--brand-600);
+    background: var(--brand-600);
+  }
+  input:is([type="checkbox"], [type="radio"]):not(
+      .atlas *,
+      .sr-only
+    ):checked::before {
+    visibility: visible;
+  }
+  input:is([type="checkbox"], [type="radio"]):not(.atlas *, .sr-only):disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  select:not(.atlas *) {
+    appearance: none;
+    padding-right: 2.25rem !important;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237f8f77' stroke-width='2.5' stroke-linecap='square'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.625rem center;
+    background-size: 1.125rem;
+    background-repeat: no-repeat;
+    cursor: pointer;
+  }
+  summary {
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  /* the drawn tick is a background, and Windows takes backgrounds away in its contrast themes */
+  @media (forced-colors: active) {
+    input:is([type="checkbox"], [type="radio"]):not(.atlas *, .sr-only) {
+      appearance: auto;
+    }
+  }
 }
 
-h2,
-h3,
-h4 {
-  font-family: var(--app-font);
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  overflow-wrap: anywhere;
-}
-
-/* Short labels stay in the pixel face: buttons, menus and section tabs. Sentences never do. */
-button,
-summary,
-header nav a {
-  font-family: var(--app-font);
-  letter-spacing: 0.02em;
-}
-
-.font-pixel {
-  font-family: var(--app-font);
-  font-weight: 400;
-  letter-spacing: 0.02em;
+/* A field of a form. */
+@layer components {
+  .field {
+    border: 1px solid var(--edge);
+    border-radius: var(--radius-btn);
+    background-color: var(--surface);
+    color: var(--ink);
+    padding: 0.5rem 0.75rem;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  .field[aria-invalid="true"] {
+    border-color: var(--danger);
+  }
+  .field::placeholder {
+    color: var(--ink-muted);
+    opacity: 1;
+  }
 }
 
 .font-display {
   font-family: var(--app-display);
   font-weight: 700;
+  font-synthesis-weight: none;
   letter-spacing: 0.02em;
-}
-
-/* Small caps label ("О ПРОЕКТЕ", "МИРЫ СЕРВЕРА"). */
-.eyebrow {
-  font-size: 0.7rem;
-  letter-spacing: 0.28em;
-  text-transform: uppercase;
-  font-family: var(--app-display);
-  font-weight: 400;
-  color: var(--ink);
 }
 
 /* Blocky pixel art must stay crisp. */
@@ -385,29 +384,6 @@ header nav a {
 :where(a, button, input, select, textarea, summary):focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
-}
-
-/* Gentle hover lift for cards that are links. */
-.lift {
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
-}
-.lift:hover {
-  transform: translateY(-2px);
-}
-
-@keyframes pulse-dot {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.35;
-  }
-}
-.live-dot {
-  animation: pulse-dot 1.8s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -443,5 +419,79 @@ html[data-nav-pending] main {
   .nav-progress {
     animation: none;
     transform: scaleX(0.6);
+  }
+}
+
+/* The feed: posts first, the world beside them. By the width of the feed itself: beside the map it is narrow. */
+.feed-frame {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.now-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.now-tiles {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+  scroll-padding-inline: 1rem;
+  scroll-snap-type: x proximity;
+}
+.now-tiles > li {
+  flex: 0 0 auto;
+  max-width: 14rem;
+  scroll-snap-align: start;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-btn);
+  background: var(--surface);
+}
+@container feed (min-width: 48rem) {
+  .feed-frame {
+    grid-template-columns: minmax(0, 1fr) 19rem;
+    grid-template-rows: auto 1fr;
+    column-gap: 1.5rem;
+    align-items: start;
+  }
+  .feed-posts {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+  .feed-now,
+  .feed-tags {
+    grid-column: 2;
+  }
+  .now-title {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  .now-tiles {
+    flex-direction: column;
+    gap: 0;
+    overflow: hidden;
+    margin-inline: 0;
+    padding-inline: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+  }
+  .now-tiles > li {
+    flex: none;
+    max-width: none;
+    border: 0;
+    border-radius: 0;
+  }
+  .now-tiles > li + li {
+    border-top: 1px solid var(--line);
   }
 }

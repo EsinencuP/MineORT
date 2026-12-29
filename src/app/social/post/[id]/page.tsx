@@ -29,7 +29,7 @@ export default async function PostPage({
   return (
     <Page
       narrow
-      crumbs={[{ label: "Лента", href: "/social" }, { label: "Публикация" }]}
+      up={{ label: "Лента", href: "/social" }}
       feedback={sp}
       okTexts={{
         edited: "Изменения сохранены.",

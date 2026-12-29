@@ -13,6 +13,9 @@ import { MinecraftAvatar } from "@/components/portal/minecraft-avatar";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Icon, type IconName } from "@/components/ui/icon";
+import { RowLink, RowList } from "@/components/ui/row";
+import { StatLine } from "@/components/ui/stat-line";
 import { EmptyState } from "@/components/ui/states";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
@@ -26,16 +29,7 @@ import type { EventView } from "@/lib/social/events";
 import { AllowMessages } from "./allow-messages";
 
 const TITLE = "text-[1.6rem] leading-tight";
-const icon = (name: string, size = 28) => (
-  // eslint-disable-next-line @next/next/no-img-element
-  <img
-    src={`/map/ui/markers/${name}.png`}
-    alt=""
-    width={size}
-    height={size}
-    className="pixelated shrink-0"
-  />
-);
+export type AppLink = { href: string; label: string; icon: IconName };
 
 function Part({
   title,
@@ -49,7 +43,7 @@ function Part({
   return (
     <section className="mt-6">
       <div className="mb-2.5 flex items-baseline justify-between gap-4">
-        <h2 className="text-lg">{title}</h2>
+        <h2>{title}</h2>
         {link && (
           <Link
             href={link.href}
@@ -130,7 +124,7 @@ export function EventRow({
             {e.title}
           </b>
           <span className="text-ink-muted block text-sm">
-            <EventHour iso={e.startsAt} /> · {crowd(e)}
+            <EventHour iso={e.startsAt} />, {crowd(e)}
           </span>
           {e.place && (
             <span className="text-ink-muted block text-sm break-words">
@@ -307,27 +301,19 @@ export type MeProps = {
   stats: { label: string; text: string }[];
   achievements: AchievementCode[];
   code: boolean;
-  links: { href: string; label: string; icon: string }[];
+  links: AppLink[];
 };
 
 /** Rows that open a page. */
-function Rows({ links }: { links: MeProps["links"] }) {
+function Rows({ links }: { links: AppLink[] }) {
   return (
-    <Card className="grid">
+    <RowList>
       {links.map((l) => (
-        <Link
-          key={l.href}
-          href={l.href}
-          className="border-line flex min-h-13 items-center gap-3 border-b font-medium last:border-0"
-        >
-          {icon(l.icon)}
-          {l.label}
-          <span aria-hidden="true" className="text-ink-muted ml-auto">
-            ›
-          </span>
-        </Link>
+        <li key={l.href}>
+          <RowLink href={l.href} icon={l.icon} title={l.label} />
+        </li>
       ))}
-    </Card>
+    </RowList>
   );
 }
 
@@ -354,40 +340,6 @@ export function MeTab(p: MeProps) {
           )}
         </div>
       </div>
-      <Part title="Статистика">
-        {p.stats.length > 0 ? (
-          <dl className="grid grid-cols-2 gap-2.5">
-            {p.stats.map((s) => (
-              <Card key={s.label} className="flex flex-col-reverse">
-                <dt className="text-ink-muted text-sm">{s.label}</dt>
-                <dd className="text-xl font-semibold">{s.text}</dd>
-              </Card>
-            ))}
-          </dl>
-        ) : (
-          <p className="text-ink-muted">Появится после игры на сервере.</p>
-        )}
-      </Part>
-      <Part
-        title={`Достижения: ${p.achievements.length} из ${all}`}
-        link={{ href: "/dashboard/progress", label: "Как получить" }}
-      >
-        {p.achievements.length > 0 && (
-          <ul className="flex flex-wrap gap-2.5">
-            {p.achievements.map((code) => (
-              <li
-                key={code}
-                className="slot h-24 w-26 gap-1 px-1.5 py-2 text-center"
-              >
-                {icon(ACHIEVEMENTS[code].icon, 48)}
-                <span className="text-xs leading-tight">
-                  {ACHIEVEMENTS[code].title}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Part>
       {p.code && (
         <Part title="Код из игры">
           <Card>
@@ -398,8 +350,23 @@ export function MeTab(p: MeProps) {
           </Card>
         </Part>
       )}
+      {p.stats.length > 0 && (
+        <StatLine
+          className="border-line mt-5 border-y py-4"
+          items={p.stats.map((s) => ({ label: s.label, value: s.text }))}
+        />
+      )}
       <Part title="Настройки">
-        <Rows links={p.links} />
+        <Rows
+          links={[
+            ...p.links,
+            {
+              href: "/dashboard/progress",
+              label: `Достижения, ${p.achievements.length} из ${all}`,
+              icon: "trophy",
+            },
+          ]}
+        />
       </Part>
     </>
   );
@@ -410,8 +377,8 @@ export function MoreTab({
   help,
   staff,
 }: {
-  places: MeProps["links"];
-  help: MeProps["links"];
+  places: AppLink[];
+  help: AppLink[];
   staff: boolean;
 }) {
   return (
@@ -424,7 +391,7 @@ export function MoreTab({
               href={p.href}
               className="border-line bg-surface rounded-card flex h-full min-h-24 flex-col items-center justify-center gap-2 border px-1 py-3 text-center text-sm font-semibold"
             >
-              {icon(p.icon, 36)}
+              <Icon name={p.icon} size={28} />
               {p.label}
             </Link>
           </li>

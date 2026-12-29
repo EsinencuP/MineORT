@@ -1,6 +1,8 @@
 /** Session lifetime rules (US-E02-02, US-E02-07): pure, easy to test. */
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days rolling
 export const ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours, not rolling
+/** How long after its end a staff session may still go on as an ordinary one (see hasOutlivedStaffRights). */
+export const STAFF_RETURN_MS = 7 * 24 * 60 * 60 * 1000;
 export const STEP_UP_TTL_MS = 15 * 60 * 1000;
 /** Account deletion needs a Telegram sign-in not older than this (each sign-in creates a new session). */
 export const FRESH_LOGIN_MS = 5 * 60 * 1000;
@@ -29,6 +31,20 @@ export function newExpiry(isAdmin: boolean, now = Date.now()): Date {
 
 export function isSessionValid(s: SessionRow, now = Date.now()): boolean {
   return s.revoked_at === null && Date.parse(s.expires_at) > now;
+}
+
+/**
+ * Staff rights end after 12 hours, but the site still knows the person: the session goes on without
+ * the rights, as that of any player. The admin pages ask to sign in again.
+ */
+export function hasOutlivedStaffRights(s: SessionRow, now = Date.now()) {
+  const ended = now - Date.parse(s.expires_at);
+  return (
+    s.is_admin_session &&
+    s.revoked_at === null &&
+    ended >= 0 &&
+    ended <= STAFF_RETURN_MS
+  );
 }
 
 /** Rolling extension for normal sessions only; admin sessions keep their fixed expiry. */

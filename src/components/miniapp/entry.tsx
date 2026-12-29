@@ -50,11 +50,11 @@ export function MiniAppEntry({ bot }: { bot: string | null }) {
     <div className="flex min-h-[70dvh] flex-col items-center justify-center gap-4 text-center">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/brand/logo-160.webp" alt="" width={96} height={96} />
-      <h1 className="text-2xl">MineOrt</h1>
+      <h1>MineOrt</h1>
       <div aria-live="polite" className="max-w-sm">
         {failed ? (
           <>
-            <h2 className="text-lg">{failed.title}</h2>
+            <h2>{failed.title}</h2>
             <p className="text-ink-muted mt-1">
               {failed.text}
               {state.step === "failed" && state.reason

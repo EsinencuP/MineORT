@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import {
   CATEGORIES,
   listPublished,
@@ -8,12 +7,39 @@ import {
 } from "@/lib/guides/store";
 import { withBack } from "@/lib/nav/back";
 import { safely } from "@/lib/safe";
-import { Card } from "@/components/ui/card";
+import { ButtonLink } from "@/components/ui/button";
+import { Page, PageHead } from "@/components/ui/page";
+import { RowLink, RowList } from "@/components/ui/row";
+import { SearchForm } from "@/components/ui/search-form";
+import { Tabs } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/ui/states";
 
 export const dynamic = "force-dynamic"; // reads the session and live data on every request
 
 export const metadata: Metadata = { title: "Как играть" };
+
+function Articles({
+  items,
+  back = null,
+}: {
+  items: { id: string; slug: string; title: string; summary: string | null }[];
+  back?: string | null;
+}) {
+  return (
+    <RowList className="max-w-3xl">
+      {items.map((a) => (
+        <li key={a.id}>
+          <RowLink
+            href={withBack(`/guide/${a.slug}`, back)}
+            icon="book"
+            title={a.title}
+            note={a.summary}
+          />
+        </li>
+      ))}
+    </RowList>
+  );
+}
 
 export default async function GuidePage({ searchParams }: PageProps<"/guide">) {
   const sp = await searchParams;
@@ -29,65 +55,34 @@ export default async function GuidePage({ searchParams }: PageProps<"/guide">) {
   const back = searching ? `/guide?q=${encodeURIComponent(raw.trim())}` : null;
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-8">
-      <h1 className="mb-2 text-2xl font-bold">Как играть</h1>
-      <p className="text-ink-muted mb-6">
-        Гайдбук: установка, подключение, моды и решение проблем.
-      </p>
-
-      <form role="search" method="get" className="mb-8 flex gap-2">
-        <label htmlFor="guide-q" className="sr-only">
-          Поиск по Гайдбуку
-        </label>
-        <input
-          id="guide-q"
-          name="q"
-          defaultValue={raw}
-          maxLength={60}
-          placeholder="Например: установка"
-          className="border-line bg-paper text-ink min-h-11 min-w-0 flex-1 rounded-lg border px-3"
-        />
-        <button
-          type="submit"
-          className="bg-brand-600 text-on-brand rounded-btn min-h-11 px-5 font-semibold"
-        >
-          Найти
-        </button>
-      </form>
+    <Page>
+      <PageHead
+        title="Как играть"
+        action={
+          <SearchForm
+            action="/guide"
+            label="Например: установка"
+            value={raw}
+            className="w-full sm:w-80"
+          />
+        }
+      />
 
       {searching ? (
         <section aria-live="polite">
-          <h2 className="mb-3 text-lg font-semibold">
-            Результаты поиска: «{q || raw.trim()}»
-          </h2>
+          <h2 className="mb-3">Нашли по запросу «{q || raw.trim()}»</h2>
           {results.length === 0 ? (
             <EmptyState
               title="Ничего не найдено"
-              description="Попробуйте другое слово или посмотрите разделы ниже."
+              description="Попробуйте другое слово."
               action={
-                <Link href="/guide" className="text-brand-700 underline">
-                  Все разделы
-                </Link>
+                <ButtonLink href="/guide" variant="secondary">
+                  Показать все статьи
+                </ButtonLink>
               }
             />
           ) : (
-            <ul className="flex flex-col gap-3">
-              {results.map((a) => (
-                <li key={a.id}>
-                  <Link
-                    href={withBack(`/guide/${a.slug}`, back)}
-                    className="block"
-                  >
-                    <Card>
-                      <p className="font-semibold">{a.title}</p>
-                      {a.summary && (
-                        <p className="text-ink-muted">{a.summary}</p>
-                      )}
-                    </Card>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <Articles items={results} back={back} />
           )}
         </section>
       ) : all.length === 0 ? (
@@ -96,36 +91,21 @@ export default async function GuidePage({ searchParams }: PageProps<"/guide">) {
           description="Мы готовим инструкции."
         />
       ) : (
-        CATEGORIES.map((c) => {
-          const items = all.filter((a) => a.category === c.id);
-          if (items.length === 0) return null;
-          return (
-            <section
-              key={c.id}
-              aria-labelledby={`cat-${c.id}`}
-              className="mb-8"
-            >
-              <h2 id={`cat-${c.id}`} className="mb-3 text-xl font-semibold">
-                {c.title}
-              </h2>
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {items.map((a) => (
-                  <li key={a.id}>
-                    <Link href={`/guide/${a.slug}`} className="block h-full">
-                      <Card className="h-full">
-                        <p className="font-semibold">{a.title}</p>
-                        {a.summary && (
-                          <p className="text-ink-muted">{a.summary}</p>
-                        )}
-                      </Card>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })
+        <Tabs
+          label="Разделы"
+          tabs={CATEGORIES.map((c) => ({
+            id: c.id,
+            label: c.title,
+            items: all.filter((a) => a.category === c.id),
+          }))
+            .filter((c) => c.items.length > 0)
+            .map(({ items, ...c }) => ({
+              ...c,
+              count: items.length,
+              content: <Articles items={items} />,
+            }))}
+        />
       )}
-    </div>
+    </Page>
   );
 }

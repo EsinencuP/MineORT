@@ -1,3 +1,4 @@
+import { Disclosure } from "@/components/ui/disclosure";
 import { ImagePicker } from "@/components/social/image-picker";
 import { LocalDateTimeInput } from "@/components/social/local-datetime-input";
 import {
@@ -8,8 +9,7 @@ import {
 } from "@/lib/social/event-rules";
 import type { EventView } from "@/lib/social/events";
 
-export const eventField =
-  "bg-paper text-ink border-line min-h-11 w-full rounded-xl border px-3 py-2 text-base font-normal";
+export const eventField = "field min-h-11 w-full font-normal";
 export const eventLabel = "flex flex-col gap-1.5 font-medium";
 const check = "flex min-h-11 items-center gap-3";
 const hint = "text-ink-muted text-sm font-normal";
@@ -123,124 +123,128 @@ export function EventFields({
         />
       </label>
       <label className={eventLabel}>
-        Правила, по желанию
-        <textarea
-          name="rules"
-          rows={3}
-          maxLength={1000}
-          defaultValue={value?.rules}
+        Где
+        <input
+          name="place"
+          maxLength={120}
+          defaultValue={value?.place}
           className={eventField}
         />
-        <span className={hint}>Каждое правило с новой строки.</span>
       </label>
-      <div className="grid items-start gap-4 sm:grid-cols-2">
-        <label className={eventLabel}>
-          Место словами
-          <input
-            name="place"
-            maxLength={120}
-            defaultValue={value?.place}
-            className={eventField}
-          />
-        </label>
-        {advanced && (
-          <>
-            <label className={eventLabel}>
-              Место на карте
-              <select
-                name="marker_id"
-                defaultValue={value?.markerId ?? chosen.marker ?? ""}
-                className={eventField}
-              >
-                <option value="">Не указывать</option>
-                {places.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
-              <span className={hint}>Здесь ваши метки с карты.</span>
+      <Disclosure label="Ещё: карта, правила, участники, обложка">
+        <div className="flex flex-col gap-4">
+          <div className="grid items-start gap-4 sm:grid-cols-2">
+            {advanced && (
+              <>
+                <label className={eventLabel}>
+                  Место на карте
+                  <select
+                    name="marker_id"
+                    defaultValue={value?.markerId ?? chosen.marker ?? ""}
+                    className={eventField}
+                  >
+                    <option value="">Не указывать</option>
+                    {places.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </select>
+                  <span className={hint}>Здесь ваши метки с карты.</span>
+                </label>
+                {works.length > 0 && (
+                  <label className={eventLabel}>
+                    Ваш проект
+                    <select
+                      name="project_id"
+                      defaultValue={value?.projectId ?? chosen.project ?? ""}
+                      className={eventField}
+                    >
+                      <option value="">Без проекта</option>
+                      {works.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <label className={eventLabel}>
+                  Кто увидит событие
+                  <select
+                    name="visibility"
+                    defaultValue={value?.visibility ?? "signed_in"}
+                    className={eventField}
+                  >
+                    {Object.entries(EVENT_AUDIENCE)
+                      .filter(
+                        ([id]) =>
+                          id !== "guild" || inGuild || value?.visibility === id,
+                      )
+                      .map(([id, name]) => (
+                        <option key={id} value={id}>
+                          {name}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+              </>
+            )}
+          </div>
+          <fieldset className="flex flex-col">
+            <legend className="mb-1 font-medium">Участники</legend>
+            <label className={check}>
+              <input
+                type="checkbox"
+                name="approval"
+                defaultChecked={value?.approval}
+                className="shrink-0"
+              />
+              Я сам подтверждаю каждую запись
             </label>
-            {works.length > 0 && (
-              <label className={eventLabel}>
-                Ваш проект
-                <select
-                  name="project_id"
-                  defaultValue={value?.projectId ?? chosen.project ?? ""}
-                  className={eventField}
-                >
-                  <option value="">Без проекта</option>
-                  {works.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
+            <label className={check}>
+              <input
+                type="checkbox"
+                name="public_list"
+                defaultChecked={value?.publicList}
+                className="shrink-0"
+              />
+              Показывать, кто придёт
+            </label>
+            <span className={hint}>
+              Приглашённые вами игроки записываются без подтверждения. Список
+              участников без второй отметки видите только вы.
+            </span>
+          </fieldset>
+          <div className="flex flex-col gap-2">
+            <p className="font-medium">Обложка, по желанию</p>
+            {value?.coverMediaId && (
+              <label className="flex min-h-11 items-center gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/api/media/${value.coverMediaId}?size=thumb`}
+                  alt="Обложка сейчас"
+                  className="rounded-btn h-15 w-23 object-cover"
+                />
+                <input type="checkbox" name="drop_cover" />
+                Убрать обложку
               </label>
             )}
-            <label className={eventLabel}>
-              Кто увидит событие
-              <select
-                name="visibility"
-                defaultValue={value?.visibility ?? "signed_in"}
-                className={eventField}
-              >
-                {Object.entries(EVENT_AUDIENCE)
-                  .filter(
-                    ([id]) =>
-                      id !== "guild" || inGuild || value?.visibility === id,
-                  )
-                  .map(([id, name]) => (
-                    <option key={id} value={id}>
-                      {name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-          </>
-        )}
-      </div>
-      <fieldset className="flex flex-col">
-        <legend className="mb-1 font-medium">Участники</legend>
-        <label className={check}>
-          <input
-            type="checkbox"
-            name="approval"
-            defaultChecked={value?.approval}
-            className="size-5 shrink-0"
-          />
-          Я сам подтверждаю каждую запись
-        </label>
-        <label className={check}>
-          <input
-            type="checkbox"
-            name="public_list"
-            defaultChecked={value?.publicList}
-            className="size-5 shrink-0"
-          />
-          Показывать, кто придёт
-        </label>
-        <span className={hint}>
-          Приглашённые вами игроки записываются без подтверждения. Список
-          участников без второй отметки видите только вы.
-        </span>
-      </fieldset>
-      <div className="flex flex-col gap-2">
-        <p className="font-medium">Обложка, по желанию</p>
-        {value?.coverMediaId && (
-          <label className="flex min-h-11 items-center gap-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={`/api/media/${value.coverMediaId}?size=thumb`}
-              alt="Обложка сейчас"
-              className="rounded-btn h-15 w-23 object-cover"
+            <ImagePicker max={1} />
+          </div>
+          <label className={eventLabel}>
+            Правила, по желанию
+            <textarea
+              name="rules"
+              rows={3}
+              maxLength={1000}
+              defaultValue={value?.rules}
+              className={eventField}
             />
-            <input type="checkbox" name="drop_cover" className="size-5" />
-            Убрать обложку
+            <span className={hint}>Каждое правило с новой строки.</span>
           </label>
-        )}
-        <ImagePicker max={1} />
-      </div>
+        </div>
+      </Disclosure>
     </>
   );
 }

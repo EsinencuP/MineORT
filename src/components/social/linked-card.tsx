@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { mapHref } from "@/components/map/mini-map";
+import { Icon } from "@/components/ui/icon";
 import type { LinkCard } from "@/lib/social/linked";
 import { LocalTime } from "./local-time";
 
@@ -17,7 +18,7 @@ export function LinkedCard({
 }) {
   const onMap = card.href.startsWith("/map?");
   return (
-    <div className="border-line bg-well/60 rounded-btn flex flex-wrap items-center gap-x-3 gap-y-1 border px-3 py-2">
+    <div className="bg-well rounded-btn flex flex-wrap items-center gap-x-3 px-3 py-1.5">
       <Link
         href={
           onMap
@@ -26,14 +27,7 @@ export function LinkedCard({
         }
         className="group flex min-h-11 min-w-0 flex-1 items-center gap-3"
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={`/map/ui/markers/${card.icon}.png`}
-          alt=""
-          width={28}
-          height={28}
-          className="pixelated shrink-0"
-        />
+        <Icon name={card.icon} size={24} className="text-ink-muted" />
         <span className="min-w-0">
           <b className="block font-semibold break-words group-hover:underline">
             {card.title}
@@ -52,16 +46,9 @@ export function LinkedCard({
       {card.markerId && (
         <Link
           href={`${mapHref(card.markerId, back)}${anchor}`}
-          className="text-brand-700 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold"
+          className="text-brand-700 inline-flex min-h-11 items-center gap-1.5 font-semibold"
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/map/ui/markers/compass.png"
-            alt=""
-            width={20}
-            height={20}
-            className="pixelated"
-          />
+          <Icon name="map" />
           На карте
         </Link>
       )}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Page } from "@/components/ui/page";
 import { WikiIndex } from "@/components/wiki/wiki-view";
 import { requireFlag } from "@/lib/flags";
 import { safely } from "@/lib/safe";
@@ -7,15 +8,18 @@ import { WIKI } from "@/lib/wiki/catalogue";
 import { wikiFacts } from "@/lib/wiki/facts";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Энциклопедия мира" };
+export const metadata: Metadata = { title: "Энциклопедия" };
 
-export default async function WikiPage() {
+export default async function WikiPage({ searchParams }: PageProps<"/wiki">) {
   await requireFlag("ff_community_wiki");
-  const viewer = await getViewer();
+  const [viewer, { q }] = await Promise.all([getViewer(), searchParams]);
   const facts = await safely("wiki", () => wikiFacts(viewer, WIKI), null);
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8">
-      <WikiIndex facts={facts} />
-    </div>
+    <Page>
+      <WikiIndex
+        facts={facts}
+        q={typeof q === "string" ? q.slice(0, 40) : undefined}
+      />
+    </Page>
   );
 }

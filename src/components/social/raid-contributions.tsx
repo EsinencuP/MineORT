@@ -8,8 +8,7 @@ import type { Viewer } from "@/lib/social/viewer";
 import { db } from "@/lib/supabase-admin";
 import { PendingButton } from "./pending-button";
 
-const INPUT =
-  "border-line bg-paper min-h-11 min-w-0 rounded-xl border px-3 text-sm";
+const INPUT = "field min-h-11 min-w-0";
 
 export async function RaidContributions({
   event,
@@ -51,13 +50,15 @@ export async function RaidContributions({
   const byNeed = new Map(needs.data.map((need) => [need.id, need]));
   return (
     <Card className="flex flex-col gap-3">
-      <h2 className="font-pixel text-xl">Проектный рейд</h2>
-      <Link
-        href={`/social/projects/${event.projectId}`}
-        className="text-brand-700 text-sm underline"
-      >
-        {project.data.title}
-      </Link>
+      <p>
+        Собираем на проект{" "}
+        <Link
+          href={`/social/projects/${event.projectId}`}
+          className="text-brand-700 font-semibold underline underline-offset-4"
+        >
+          {project.data.title}
+        </Link>
+      </p>
       {viewer.canPublish &&
         event.joined &&
         before &&
@@ -93,13 +94,16 @@ export async function RaidContributions({
         return (
           <div
             key={`${r.user_id}:${r.need_id}`}
-            className="border-line flex flex-col gap-2 border-t pt-2 text-sm"
+            className="border-line flex flex-col gap-2 border-t pt-2"
           >
             <p>
-              {members?.get(r.user_id)?.name ?? "Ваш вклад"} · {need.title} ·{" "}
-              {r.confirmed ?? r.planned} {need.unit}
-              {" · "}
-              {r.confirmed ? "подтверждён" : "запланирован"}
+              <b className="font-semibold">
+                {members?.get(r.user_id)?.name ?? "Вы"}
+              </b>
+              : {need.title} {r.confirmed ?? r.planned} {need.unit}
+              <span className="text-ink-muted">
+                {r.confirmed ? ", подтверждено" : ", обещано"}
+              </span>
             </p>
             {organizer &&
               viewer.canPublish &&

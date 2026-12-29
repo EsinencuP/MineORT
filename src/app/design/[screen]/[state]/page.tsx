@@ -13,10 +13,14 @@ import {
   BridgeView,
   type BridgeViewProps,
 } from "@/components/admin/bridge-view";
+import { AccountSettings } from "@/components/portal/account-settings";
+import { SettingsFrame } from "@/components/portal/settings-frame";
+import { Page } from "@/components/ui/page";
 import {
   DashboardView,
   type DashboardProps,
 } from "@/components/portal/dashboard-view";
+import { homeScreen } from "../../home";
 import { platformScreens } from "../../platform";
 import { miniAppScreens } from "../../mini-app";
 import { LoginView, type LoginError } from "@/components/portal/login-view";
@@ -29,7 +33,6 @@ export const metadata: Metadata = { title: "Макет состояния" };
 
 /* ---------- onboarding ---------- */
 const baseOnboarding: OnboardingProps = {
-  profile: { name: "Алексей", username: "alex_builder" },
   nick: null,
   nickLocked: false,
   rulesAccepted: false,
@@ -51,7 +54,7 @@ const onboarding: Record<string, OnboardingProps> = {
     nick: "Steve_01",
     invitePrefill: "k3M9x2LqP7aB4vTn",
   },
-  application: { ...baseOnboarding, nick: "Steve_01", openApplication: true },
+  application: { ...baseOnboarding, nick: "Steve_01" },
   taken: { ...baseOnboarding, previewNick: "Notch", error: "nick_taken" },
   pending: {
     ...baseOnboarding,
@@ -98,29 +101,27 @@ function dash(
 ): DashboardProps {
   return {
     nick: "Steve_01",
-    telegramUsername: "alex_builder",
-    telegramLinked: true,
-    minecraftConfirmed: false,
     statuses: [
       { title: "Заявка", line: applicationLine(undefined) },
       { title: "Допуск", line: membershipLine(undefined) },
       { title: "Доступ на сервере", line: whitelistLine(null) },
-      { title: "Личность в игре", line: identityLine(false) },
+      { title: "Ник в игре", line: identityLine(false) },
     ],
     stats: [],
-    projectsEnabled: true,
+    events: [],
     projects: [],
-    bot: "off",
+    has: { events: true, projects: true, guilds: true },
     supportContact: "@mineort_admin",
-    rulesAccepted: true,
     ...over,
   };
 }
 
+const inHours = (n: number) =>
+  new Date(Date.now() + n * 3_600_000).toISOString();
+
 const activeData: Partial<DashboardProps> = {
-  minecraftConfirmed: true,
-  canCreateProject: true,
-  bot: "on",
+  profileHref: "/players/Steve_01",
+  address: "play.mineort.example",
   statuses: [
     { title: "Заявка", line: applicationLine("approved") },
     { title: "Допуск", line: membershipLine("approved") },
@@ -128,50 +129,52 @@ const activeData: Partial<DashboardProps> = {
       title: "Доступ на сервере",
       line: whitelistLine({ desired: "on", applied_state: "applied" }),
     },
-    { title: "Личность в игре", line: identityLine(true) },
+    { title: "Ник в игре", line: identityLine(true) },
   ],
   stats: [
-    { label: "Время в игре", value: "42 ч 15 мин" },
-    { label: "Достижения", value: "7" },
-    { label: "Последняя активность", value: "Вчера, 21:40" },
+    { label: "В игре", value: "42 ч 15 мин" },
+    { label: "Последний вход", value: "28 дек." },
+    { label: "Событий", value: "3" },
+    { label: "Достижений", value: "4" },
   ],
-  nextEvent: {
-    label: "Большая стройка: ночной рынок",
-    when: "Суббота, 19:00",
-    href: "/social/calendar",
-  },
+  events: [
+    {
+      title: "Большая стройка: ночной рынок",
+      startsAt: inHours(50),
+      href: "/social/calendar",
+    },
+  ],
   projects: [
     {
       title: "Центральная железная дорога",
-      description: "Магистраль между тремя городами.",
+      href: "/social/projects/1",
       progress: 68,
-      progressLabel: "Собрано ресурсов",
       role: "Строитель",
-      next: "Принести 3 стака железа",
-      coverSrc: "/art/meadow.webp",
+      next: "Железо: ещё 3 стака",
     },
     {
       title: "Вишнёвый сад",
-      description: "Общественный парк у озера.",
+      href: "/social/projects/2",
       progress: 35,
-      progressLabel: "Готовность",
-      role: "Ландшафт",
-      next: "Посадить деревья на южном берегу",
-      coverSrc: "/art/cherry.webp",
+      role: "Автор",
+      next: null,
     },
   ],
-  personalLinks: [
-    { label: "Мой профиль: кто что видит", href: "/dashboard/privacy" },
-    { label: "Уведомления", href: "/dashboard/notifications" },
-    { label: "Сообщения", href: "/dashboard/messages" },
-  ],
+  guild: {
+    slug: "north",
+    name: "Северный порт",
+    tag: "NORD",
+    color: "blue",
+    rankName: "Мастер",
+    level: 5,
+  },
+  invitations: [],
 };
 
 const dashboard: Record<string, DashboardProps> = {
   new: dash({
     stage: "needs_nick",
     nick: null,
-    rulesAccepted: false,
   }),
   pending: dash({
     stage: "application_pending",
@@ -179,7 +182,7 @@ const dashboard: Record<string, DashboardProps> = {
       { title: "Заявка", line: applicationLine("pending") },
       { title: "Допуск", line: membershipLine("pending") },
       { title: "Доступ на сервере", line: whitelistLine(null) },
-      { title: "Личность в игре", line: identityLine(false) },
+      { title: "Ник в игре", line: identityLine(false) },
     ],
   }),
   preparing: dash({
@@ -191,7 +194,7 @@ const dashboard: Record<string, DashboardProps> = {
         title: "Доступ на сервере",
         line: whitelistLine({ desired: "on", applied_state: "pending" }),
       },
-      { title: "Личность в игре", line: identityLine(false) },
+      { title: "Ник в игре", line: identityLine(false) },
     ],
   }),
   ready: dash({
@@ -203,7 +206,7 @@ const dashboard: Record<string, DashboardProps> = {
         title: "Доступ на сервере",
         line: whitelistLine({ desired: "on", applied_state: "applied" }),
       },
-      { title: "Личность в игре", line: identityLine(false) },
+      { title: "Ник в игре", line: identityLine(false) },
     ],
   }),
   code: dash({
@@ -215,13 +218,29 @@ const dashboard: Record<string, DashboardProps> = {
         title: "Доступ на сервере",
         line: whitelistLine({ desired: "on", applied_state: "applied" }),
       },
-      { title: "Личность в игре", line: identityLine(false) },
+      { title: "Ник в игре", line: identityLine(false) },
     ],
   }),
   active: dash({ stage: "active", ...activeData }),
-  offline: dash({
+  invited: dash({
     stage: "active",
     ...activeData,
+    guild: null,
+    events: [],
+    projects: [],
+    stats: [],
+    invitations: [
+      {
+        id: "1",
+        expiresAt: inHours(90),
+        guild: {
+          slug: "north",
+          name: "Северный порт",
+          tag: "NORD",
+          color: "blue",
+        },
+      },
+    ],
   }),
 };
 
@@ -327,7 +346,9 @@ export default async function DesignState({
   const { screen, state } = await params;
 
   let body: React.ReactNode = null;
-  if (screen === "login" && loginStates[state]) {
+  if (screen === "home") {
+    body = homeScreen(state) ?? null;
+  } else if (screen === "login" && loginStates[state]) {
     const s = loginStates[state];
     body = (
       <LoginView
@@ -341,13 +362,21 @@ export default async function DesignState({
     body = <OnboardingView {...onboarding[state]} />;
   } else if (screen === "dashboard" && dashboard[state]) {
     const { tab } = await searchParams;
-    body = (
-      <DashboardView
-        {...dashboard[state]}
-        baseHref={`/design/dashboard/${state}`}
-        tab={tab === "settings" || tab === "projects" ? tab : "overview"}
-      />
-    );
+    body =
+      tab === "settings" ? (
+        <SettingsFrame current="account">
+          <AccountSettings
+            nick="Steve_01"
+            telegram="@alex_builder"
+            rulesAccepted
+            canUnlink
+          />
+        </SettingsFrame>
+      ) : (
+        <Page>
+          <DashboardView {...dashboard[state]} />
+        </Page>
+      );
   } else if (screen === "platform" && platformScreens[state]) {
     body = (
       <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8">
@@ -359,7 +388,7 @@ export default async function DesignState({
   } else if (screen === "admin-bridge" && bridge[state]) {
     body = (
       <div className="mx-auto w-full max-w-5xl px-4 py-6">
-        <h1 className="mb-4 text-2xl font-bold">Сервер</h1>
+        <h1 className="mb-4">Сервер</h1>
         <BridgeView {...bridge[state]()} />
       </div>
     );
@@ -368,7 +397,7 @@ export default async function DesignState({
 
   return (
     <>
-      <p className="bg-warn-bg text-warn mx-4 mt-1 mb-2 rounded-xl px-4 py-2 text-xs font-medium sm:mx-8">
+      <p className="bg-warn-bg text-warn rounded-btn mx-4 mt-1 mb-2 px-4 py-2 text-sm font-medium sm:mx-8">
         Макет: демонстрационные данные, формы отключены.{" "}
         <Link href="/design" className="underline underline-offset-4">
           Все состояния

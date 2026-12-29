@@ -1,72 +1,79 @@
+import type { IconName } from "@/components/ui/icon";
 import { isEnabled, type FlagName } from "./flags";
 
 export type MenuItem = {
   label: string;
   href: string;
   flag?: FlagName;
-  /** Other path prefixes that belong to this item (highlights it as the current section). */
+  /** Other path prefixes that belong to this page (highlights it as the current one). */
   also?: string[];
-  /** The Atlas icon in the side panel of the platform. */
-  icon?: string;
-  /** The name in the side panel, where the section is not written above it. */
-  short?: string;
-  /** Has a place of its own in the bottom bar of a phone; the other pages are under "Ещё". */
-  dock?: boolean;
-  children?: MenuItem[];
+  icon: IconName;
+  /** Its caption in the bottom bar of a phone; the pages without one are under "Ещё". */
+  dock?: string;
 };
 
+export type MenuBlock = Omit<MenuItem, "dock"> & { children?: MenuItem[] };
+
+/** The pages of the cabinet stand apart: at the bottom of the panel, under the face of the player. */
+export const CABINET = "/dashboard";
+
 /**
- * The only list of sections of the site: the top menu of the page card, the side panel of the platform
- * and both phone menus read it, so one page never has two names
+ * The only list of sections of the site: main blocks and the pages inside them. The side panel, the
+ * phone menu and the home page read it, so one page never has two names
  * (docs/01-product/01-information-architecture.md, 3.1).
  */
-export const MENU: MenuItem[] = [
-  { label: "Главная", href: "/", icon: "house" },
+export const MENU: MenuBlock[] = [
+  {
+    label: "Главная",
+    href: "/",
+    icon: "home",
+    children: [{ label: "Главная", href: "/", icon: "home", dock: "Главная" }],
+  },
   {
     label: "Общение",
     href: "/social",
     flag: "ff_p1a",
+    icon: "feed",
     children: [
-      { label: "Лента", href: "/social", icon: "campfire", dock: true },
-      { label: "Галерея", href: "/social/gallery", icon: "mountain" },
+      { label: "Лента", href: "/social", icon: "feed", dock: "Лента" },
       {
-        label: "Проекты",
-        href: "/social/projects",
-        icon: "crafting",
-        dock: true,
-      },
-      {
-        label: "События",
-        href: "/social/calendar",
-        flag: "ff_p1b_social",
-        icon: "bell",
-        dock: true,
-      },
-      {
-        label: "Голосования",
-        href: "/social/polls",
-        flag: "ff_p1b_social",
-        icon: "flag",
+        label: "Галерея",
+        href: "/social/gallery",
+        icon: "image",
+        also: ["/social/builds"],
       },
       { label: "Хроника", href: "/social/chronicle", icon: "hourglass" },
     ],
   },
-  { label: "Как играть", href: "/guide", icon: "question" },
+  {
+    label: "Планы",
+    href: "/social/calendar",
+    flag: "ff_p1a",
+    icon: "calendar",
+    children: [
+      {
+        label: "События",
+        href: "/social/calendar",
+        flag: "ff_p1b_social",
+        icon: "calendar",
+        dock: "События",
+      },
+      { label: "Проекты", href: "/social/projects", icon: "hammer" },
+      {
+        label: "Голосования",
+        href: "/social/polls",
+        flag: "ff_p1b_social",
+        icon: "poll",
+      },
+    ],
+  },
   {
     label: "Карта",
     href: "/map",
     flag: "ff_p1c_atlas",
-    icon: "compass",
-    dock: true,
-    also: ["/wiki"],
+    icon: "map",
     children: [
-      {
-        label: "Карта мира",
-        short: "Карта",
-        href: "/map",
-        icon: "compass",
-        dock: true,
-      },
+      { label: "Карта мира", href: "/map", icon: "map", dock: "Карта" },
       {
         label: "Энциклопедия",
         href: "/wiki",
@@ -74,11 +81,10 @@ export const MENU: MenuItem[] = [
         icon: "book",
       },
       {
-        label: "Подборки мест",
+        label: "Подборки",
         href: "/map/collections",
         flag: "ff_community_collections",
-        short: "Подборки",
-        icon: "star",
+        icon: "layers",
       },
     ],
   },
@@ -86,48 +92,45 @@ export const MENU: MenuItem[] = [
     label: "Игроки",
     href: "/players",
     flag: "ff_p1a",
-    icon: "shield",
-    also: ["/guilds"],
+    icon: "users",
     children: [
-      {
-        label: "Каталог игроков",
-        short: "Игроки",
-        href: "/players",
-        icon: "shield",
-      },
+      { label: "Игроки", href: "/players", icon: "users" },
       {
         label: "Гильдии",
         href: "/players?tab=guilds",
         flag: "ff_p1b_guilds",
-        icon: "castle",
+        icon: "shield",
         also: ["/guilds"],
       },
     ],
   },
-  { label: "Правила", href: "/rules", icon: "book" },
-  { label: "Начать играть", href: "/start", icon: "portal" },
   {
-    label: "Мой кабинет",
-    href: "/dashboard",
-    icon: "bed",
+    label: "Помощь",
+    href: "/start",
+    icon: "help",
     children: [
-      { label: "Обзор", href: "/dashboard", icon: "bed" },
-      {
-        label: "Настройки",
-        href: "/dashboard?tab=settings",
-        icon: "crafting",
-      },
+      { label: "Подключиться", href: "/start", icon: "play" },
+      { label: "Как играть", href: "/guide", icon: "help" },
+      { label: "Правила", href: "/rules", icon: "rules" },
+    ],
+  },
+  {
+    label: "Кабинет",
+    href: CABINET,
+    icon: "user",
+    children: [
+      { label: "Обзор", href: CABINET, icon: "user" },
       {
         label: "Уведомления",
         href: "/dashboard/notifications",
         flag: "ff_community_notifications",
-        icon: "exclamation",
+        icon: "bell",
       },
       {
         label: "Сообщения",
         href: "/dashboard/messages",
         flag: "ff_community_sms",
-        icon: "letter_a",
+        icon: "mail",
       },
       {
         label: "Достижения",
@@ -139,64 +142,41 @@ export const MENU: MenuItem[] = [
         label: "Закладки",
         href: "/dashboard/bookmarks",
         flag: "ff_social_comments",
-        icon: "heart",
+        icon: "bookmark",
+      },
+      {
+        label: "Настройки",
+        href: "/dashboard?tab=settings",
+        icon: "settings",
+        also: [
+          "/dashboard/privacy",
+          "/dashboard/notifications/settings",
+          "/dashboard/calendar",
+          "/dashboard/delete",
+        ],
       },
     ],
   },
 ];
 
-/** Drops items whose flag is off; a parent with no visible children becomes a plain link. */
+export type VisibleBlock = MenuBlock & { children: MenuItem[] };
+
+/** Drops the pages whose flag is off, and a block with none left; a block opens its first page. */
 export function visibleMenu(
-  items: MenuItem[] = MENU,
   env: Record<string, string | undefined> = process.env,
-): MenuItem[] {
-  return items
-    .filter((item) => isEnabled(item.flag, env))
-    .map((item) => {
-      if (!item.children) return item;
-      const children = visibleMenu(item.children, env);
-      return { ...item, children: children.length > 1 ? children : undefined };
-    });
-}
-
-export type RailGroup = { label: string; items: MenuItem[] };
-
-/**
- * The side panel of the platform: every page of these sections at once, so nothing is a second menu
- * away. The pages of the cabinet are a group of their own.
- */
-export function railMenu(env?: Record<string, string | undefined>) {
-  const sections = visibleMenu(MENU, env);
-  const group = (href: string): RailGroup[] => {
-    const section = sections.find((item) => item.href === href);
-    if (!section) return [];
-    const items = section.children ?? [section];
-    return [
-      {
-        label: section.label,
-        items: items.map((item) => ({
-          ...item,
-          label: item.short ?? item.label,
-        })),
-      },
-    ];
-  };
-  return {
-    groups: [
-      "/",
-      "/social",
-      "/map",
-      "/players",
-      "/guide",
-      "/rules",
-      "/start",
-    ].flatMap(group),
-    cabinet: group("/dashboard")[0],
-  };
+): VisibleBlock[] {
+  return MENU.filter((block) => isEnabled(block.flag, env)).flatMap((block) => {
+    const children = (block.children ?? []).filter((item) =>
+      isEnabled(item.flag, env),
+    );
+    return children.length
+      ? [{ ...block, href: children[0].href, children }]
+      : [];
+  });
 }
 
 /** Whether the menu offers this page now: links to a page that is switched off are left out. */
 export const pageIsOn = (href: string) =>
-  visibleMenu([...MENU, ...MENU.flatMap((item) => item.children ?? [])]).some(
-    (item) => item.href === href,
+  visibleMenu().some((block) =>
+    block.children.some((item) => item.href === href),
   );

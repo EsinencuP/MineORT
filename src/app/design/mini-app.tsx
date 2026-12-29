@@ -81,7 +81,7 @@ export const miniAppScreens: Record<string, () => React.ReactNode> = {
     at(
       2,
       <>
-        <h1 className="mb-4 text-[1.6rem] leading-tight">Входящие</h1>
+        <h1 className="mb-4">Входящие</h1>
         <InboxView items={notices()} canReply back="/design/tg/inbox" />
       </>,
     ),
@@ -105,12 +105,12 @@ export const miniAppScreens: Record<string, () => React.ReactNode> = {
           {
             href: "/design/platform/profile",
             label: "Как меня видят другие",
-            icon: "shield",
+            icon: "user",
           },
           {
             href: "/design/platform/privacy",
             label: "Кто что видит",
-            icon: "key",
+            icon: "eye",
           },
           {
             href: "/design/platform/notification-settings",
@@ -125,19 +125,19 @@ export const miniAppScreens: Record<string, () => React.ReactNode> = {
       4,
       <MoreTab
         places={[
-          { href: "/map", label: "Карта", icon: "compass" },
+          { href: "/map", label: "Карта", icon: "map" },
           { href: "/wiki", label: "Энциклопедия", icon: "book" },
-          { href: "/social", label: "Лента", icon: "campfire" },
-          { href: "/social/builds", label: "Постройки", icon: "house" },
-          { href: "/social/projects", label: "Проекты", icon: "anvil" },
-          { href: "/social/gallery", label: "Галерея", icon: "sun" },
-          { href: "/social/polls", label: "Голосования", icon: "flag" },
-          { href: "/players", label: "Игроки", icon: "shield" },
-          { href: "/players?tab=guilds", label: "Гильдии", icon: "castle" },
+          { href: "/social", label: "Лента", icon: "feed" },
+          { href: "/social/builds", label: "Постройки", icon: "cube" },
+          { href: "/social/projects", label: "Проекты", icon: "hammer" },
+          { href: "/social/gallery", label: "Галерея", icon: "image" },
+          { href: "/social/polls", label: "Голосования", icon: "poll" },
+          { href: "/players", label: "Игроки", icon: "users" },
+          { href: "/players?tab=guilds", label: "Гильдии", icon: "shield" },
         ]}
         help={[
-          { href: "/guide", label: "Как играть", icon: "question" },
-          { href: "/start", label: "Как подключиться", icon: "portal" },
+          { href: "/guide", label: "Как играть", icon: "help" },
+          { href: "/start", label: "Как подключиться", icon: "play" },
         ]}
         staff
       />,

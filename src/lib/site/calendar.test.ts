@@ -6,7 +6,6 @@ import {
   monthTitle,
   shiftMonth,
   weekOf,
-  weekTitle,
 } from "./calendar";
 
 describe("calendar days", () => {
@@ -23,7 +22,6 @@ describe("calendar days", () => {
     expect(shiftMonth("2027-03-31", -1)).toBe("2027-02-01");
     expect(weekOf("2027-01-03")[0]).toBe("2026-12-28");
     expect(monthTitle("2026-12-28")).toBe("Декабрь 2026");
-    expect(weekTitle("2027-01-01")).toBe("28 декабря — 3 января");
   });
   it("puts a moment on the day of the reader", () => {
     expect(dayIn("Asia/Tokyo", "2026-12-31T18:00:00Z")).toBe("2027-01-01");

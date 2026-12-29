@@ -58,8 +58,3 @@ export function monthTitle(day: string) {
   const name = monthName(day);
   return `${name[0].toUpperCase()}${name.slice(1)} ${day.slice(0, 4)}`;
 }
-/** "28 декабря — 3 января" */
-export const weekTitle = (day: string) => {
-  const days = weekOf(day);
-  return `${dayText(days[0])} — ${dayText(days[6])}`;
-};

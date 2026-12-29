@@ -165,27 +165,33 @@ test("an admin creates a guild with a fresh TOTP; a taken tag is refused; the pa
 }) => {
   const admin = await asUser(browser, "alice");
   await stepUpTo(admin, "/admin/guilds");
-  await admin.getByText("＋ Создать гильдию").click();
+  await admin.getByRole("button", { name: "Создать гильдию" }).click();
   await admin.locator("#g-name").fill(`Тест ${RUN}`);
   await admin.getByLabel(/^Адрес/).fill(SLUG);
   await admin.getByLabel(/^Тег/).fill(TAG);
   await admin
     .getByLabel("Ник главы (подтверждённый игрок без гильдии)")
     .fill(nick("bob"));
-  await admin.getByRole("button", { name: "Создать гильдию" }).click();
+  await admin
+    .getByRole("dialog")
+    .getByRole("button", { name: "Создать гильдию" })
+    .click();
   await expect(admin.getByText("Гильдия создана.")).toBeVisible();
   gid = (await db.from("guilds").select("id").eq("slug", SLUG).single()).data!
     .id as string;
 
   // the same tag again
-  await admin.getByText("＋ Создать гильдию").click();
+  await admin.getByRole("button", { name: "Создать гильдию" }).click();
   await admin.locator("#g-name").fill(`Другая ${RUN}`);
   await admin.getByLabel(/^Адрес/).fill(`${SLUG}-b`);
   await admin.getByLabel(/^Тег/).fill(TAG);
   await admin
     .getByLabel("Ник главы (подтверждённый игрок без гильдии)")
     .fill(nick("carol"));
-  await admin.getByRole("button", { name: "Создать гильдию" }).click();
+  await admin
+    .getByRole("dialog")
+    .getByRole("button", { name: "Создать гильдию" })
+    .click();
   await expect(admin.getByText("Этот тег уже занят.")).toBeVisible();
 
   const guest = await (
@@ -231,7 +237,7 @@ test("the owner invites, a player accepts; another applies and is accepted; the 
   browser,
 }) => {
   const bob = await asUser(browser, "bob");
-  await bob.goto(`/guilds/${SLUG}/manage`);
+  await bob.goto(`/guilds/${SLUG}/manage?tab=invite`);
   await bob.getByLabel("Ник игрока").fill(nick("dave"));
   await bob.getByRole("button", { name: "Пригласить" }).click();
   await expect(bob.getByText("Приглашение отправлено.")).toBeVisible();
@@ -249,7 +255,7 @@ test("the owner invites, a player accepts; another applies and is accepted; the 
 
   const erin = await asUser(browser, "erin");
   await erin.goto(`/guilds/${SLUG}`);
-  await erin.getByText("Вступить в гильдию").click();
+  await erin.getByRole("button", { name: "Вступить" }).click();
   await erin.getByLabel(/Пара слов/).fill("Хочу строить");
   await erin.getByRole("button", { name: "Отправить заявку" }).click();
   await expect(erin.getByText(/Заявка отправлена/)).toBeVisible();
@@ -378,13 +384,13 @@ test("leaders edit the description; an admin edits name, colour and size; others
   const admin = await asUser(browser, "alice");
   await stepUpTo(admin, "/admin/guilds");
   const card = admin.locator("li", { hasText: `Тест ${RUN}` });
-  await card.locator("summary", { hasText: "Изменить" }).click();
+  await card.getByRole("button", { name: "Изменить" }).click();
   // fewer seats than members is refused
   await card.getByLabel("Мест в гильдии").fill("2");
   await card.getByRole("button", { name: "Сохранить", exact: true }).click();
   await expect(admin.getByText(/Проверьте поля/)).toBeVisible();
   const again = admin.locator("li", { hasText: `Тест ${RUN}` });
-  await again.locator("summary", { hasText: "Изменить" }).click();
+  await again.getByRole("button", { name: "Изменить" }).click();
   await again
     .getByLabel("Название", { exact: true })
     .fill(`Тест ${RUN} обновлён`);
@@ -576,7 +582,7 @@ test("the owner stays single under a race; a banned owner flags the guild; the a
   await stepUpTo(admin, "/admin/guilds");
   await expect(admin.getByText("Нужен глава")).toBeVisible();
   const card = admin.locator("li", { hasText: `Тест ${RUN}` });
-  await card.getByText("Передать главенство").click();
+  await card.getByRole("button", { name: "Передать главенство" }).click();
   await card.getByLabel(/Ник нового главы/).fill(nick(other as Who));
   await card.getByRole("button", { name: "Передать", exact: true }).click();
   await expect(admin.getByText("Главенство передано.")).toBeVisible();
@@ -601,7 +607,7 @@ test("an admin dissolves a guild with a typed confirmation; nothing works on it 
   const admin = await asUser(browser, "alice");
   await stepUpTo(admin, "/admin/guilds");
   const card = admin.locator("li", { hasText: `Тест ${RUN}` });
-  await card.getByText("Распустить гильдию").click();
+  await card.getByRole("button", { name: "Распустить гильдию" }).click();
   await card.getByLabel(/Введите название/).fill("неверно");
   await card.getByLabel("Причина").fill("Конец сезона");
   await card.getByRole("button", { name: "Распустить", exact: true }).click();
@@ -610,7 +616,7 @@ test("an admin dissolves a guild with a typed confirmation; nothing works on it 
   ).toBeVisible();
   await admin
     .locator("li", { hasText: `Тест ${RUN}` })
-    .getByText("Распустить гильдию")
+    .getByRole("button", { name: "Распустить гильдию" })
     .click();
   await admin
     .locator("li", { hasText: `Тест ${RUN}` })
@@ -699,9 +705,7 @@ test("the catalog shows only confirmed members; search and the no-guild filter w
     guest.getByRole("link", { name: new RegExp(nick("bob"), "i") }),
   ).toBeVisible();
   await guest.goto(`/players?q=zzzz-nothing`);
-  await expect(
-    guest.getByText("Игроков по выбранным условиям не найдено"),
-  ).toBeVisible();
+  await expect(guest.getByText("Никого не нашли")).toBeVisible();
 
   // a guild member: guild shown by default; hidden when the player switches it off
   const fresh = `${SLUG}-4`;
@@ -720,7 +724,7 @@ test("the catalog shows only confirmed members; search and the no-guild filter w
   await expect(
     guest.getByRole("link", { name: `Четвёртая ${RUN}` }),
   ).toBeVisible();
-  await expect(guest.getByText("В сообществе")).toBeVisible();
+  await expect(guest.getByText(/^На сервере с/)).toBeVisible();
   const html = await guest.content();
   expect(html).not.toContain(TG.bob);
   expect(html).not.toContain(ids.bob);
@@ -736,7 +740,7 @@ test("the catalog shows only confirmed members; search and the no-guild filter w
   await expect(
     guest.getByRole("link", { name: `Четвёртая ${RUN}` }),
   ).toHaveCount(0);
-  await expect(guest.getByText("В сообществе")).toHaveCount(0);
+  await expect(guest.getByText(/^На сервере с/)).toHaveCount(0);
   await expect(guest.getByText("Строю мосты")).toBeVisible();
   await guest.goto(`/guilds/${fresh}`);
   await expect(guest.getByText(nick("bob"))).toHaveCount(0);
@@ -746,7 +750,7 @@ test("the catalog shows only confirmed members; search and the no-guild filter w
   await expect(
     alice.getByRole("link", { name: `Четвёртая ${RUN}` }),
   ).toBeVisible();
-  await expect(alice.getByText("В сообществе")).toHaveCount(0);
+  await expect(alice.getByText(/^На сервере с/)).toHaveCount(0);
 });
 
 test("closed tables are not readable with the public key", async () => {

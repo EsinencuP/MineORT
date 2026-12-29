@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { Icon } from "./icon";
 
 type Tone = "ok" | "danger" | "info";
 type Toast = { id: number; tone: Tone; text: string };
@@ -46,16 +47,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`flex max-w-full items-center gap-3 rounded-lg px-4 py-3 shadow-lg ${toneClass[t.tone]}`}
+            className={`rounded-btn flex max-w-full items-center gap-3 px-4 py-3 shadow-lg ${toneClass[t.tone]}`}
           >
             <span>{t.text}</span>
             <button
               type="button"
               onClick={() => dismiss(t.id)}
               aria-label="Закрыть уведомление"
-              className="min-h-11 min-w-11 font-bold"
+              className="inline-flex size-11 items-center justify-center"
             >
-              ✕
+              <Icon name="close" />
             </button>
           </div>
         ))}

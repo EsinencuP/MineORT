@@ -89,17 +89,17 @@ function ActionRow({
 }) {
   const s = STATUS[a.status] ?? { tone: "neutral" as const, text: a.status };
   return (
-    <li className="border-line flex flex-wrap items-center gap-3 rounded-lg border p-3">
+    <li className="border-line rounded-btn flex flex-wrap items-center gap-3 border p-3">
       <StatusBadge tone={s.tone}>{s.text}</StatusBadge>
       <span className="min-w-0 flex-1 basis-60 text-sm break-words">
         <strong>
           {TYPE[a.type] ?? a.type}: {a.args.nickname ?? "без ника"}
         </strong>
         <span className="text-ink-muted block">
-          {serverName ? `${serverName} · ` : ""}
+          {serverName ? `${serverName}, ` : ""}
           {when(a.created_at)}
-          {a.attempt > 0 ? ` · попыток: ${a.attempt}` : ""}
-          {a.error_code ? ` · ${a.error_code}` : ""}
+          {a.attempt > 0 ? `, попыток: ${a.attempt}` : ""}
+          {a.error_code ? `, ${a.error_code}` : ""}
         </span>
       </span>
       {children}
@@ -182,7 +182,7 @@ export function BridgeView(p: BridgeViewProps) {
                 {s.whitelist_enabled === false && (
                   <p
                     role="alert"
-                    className="bg-danger-bg text-danger rounded-lg p-3"
+                    className="bg-danger-bg text-danger rounded-btn p-3"
                   >
                     Whitelist на сервере выключен: войти может кто угодно.
                     Включите его командой /whitelist on.
@@ -191,7 +191,7 @@ export function BridgeView(p: BridgeViewProps) {
                 {s.suspicious_snapshot_at && (
                   <p
                     role="alert"
-                    className="bg-warn-bg text-warn rounded-lg p-3"
+                    className="bg-warn-bg text-warn rounded-btn p-3"
                   >
                     Сервер прислал пустой whitelist, хотя игроки в нём уже были.
                     Сайт ничего не менял. Если файл whitelist потерян или сервер
@@ -216,7 +216,7 @@ export function BridgeView(p: BridgeViewProps) {
                     {s.keys.map((k) => (
                       <li
                         key={k.key_id}
-                        className="border-line flex flex-wrap items-center gap-3 rounded-lg border p-3"
+                        className="border-line rounded-btn flex flex-wrap items-center gap-3 border p-3"
                       >
                         <span className="min-w-0 flex-1 basis-48 text-sm break-words">
                           Слот {k.slot} ·{" "}
@@ -284,13 +284,13 @@ export function BridgeView(p: BridgeViewProps) {
             {p.drift.map((d) => (
               <li
                 key={d.id}
-                className="border-line flex flex-wrap items-center gap-3 rounded-lg border p-3"
+                className="border-line rounded-btn flex flex-wrap items-center gap-3 border p-3"
               >
                 <span className="min-w-0 flex-1 basis-48 break-words">
                   <strong>{d.nickname}</strong>
                   <span className="text-ink-muted block text-sm">
-                    {nameOf(d.server_id) ? `${nameOf(d.server_id)} · ` : ""}
-                    на сервере есть, на сайте нет · {when(d.created_at)}
+                    {nameOf(d.server_id) ? `${nameOf(d.server_id)}, ` : ""}
+                    на сервере есть, на сайте нет, {when(d.created_at)}
                   </span>
                 </span>
                 <form
@@ -361,7 +361,7 @@ export function BridgeView(p: BridgeViewProps) {
                   <span className="font-mono">{f.type || "без типа"}</span>
                   <span className="text-ink-muted">
                     {" "}
-                    · {f.count} · последнее {when(f.last)}
+                    , {f.count}, последнее {when(f.last)}
                   </span>
                 </li>
               ))}

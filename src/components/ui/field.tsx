@@ -24,7 +24,7 @@ export function Field({
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className={`border-line bg-paper text-ink min-h-11 rounded-lg border px-3 py-2 text-base ${error ? "border-danger" : ""} ${className}`}
+        className={`field min-h-11 ${error ? "border-danger" : ""} ${className}`}
         {...props}
       />
       {hint && (

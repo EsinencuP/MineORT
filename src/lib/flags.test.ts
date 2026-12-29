@@ -9,7 +9,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { flagGuard, isEnabled, requireFlag, WAVE_FLAGS } from "./flags";
-import { MENU, railMenu, visibleMenu } from "./menu";
+import { MENU, visibleMenu } from "./menu";
+import { activeIndex } from "./nav/active";
 
 describe("flags", () => {
   it("is off by default and on when the env var is set", () => {
@@ -38,75 +39,77 @@ describe("flags", () => {
 });
 
 describe("menu", () => {
-  it("shows only P0 items with every flag off", () => {
-    const labels = visibleMenu(undefined, {}).map((i) => i.label);
-    expect(labels).toEqual([
-      "Главная",
-      "Как играть",
-      "Правила",
-      "Начать играть",
-      "Мой кабинет",
-    ]);
-  });
-
-  it("adds items as waves turn on", () => {
-    const env = { FF_P1A: "true", FF_P1C: "true", FF_P1C_ATLAS: "true" };
-    const labels = visibleMenu(undefined, env).map((i) => i.label);
-    expect(labels).toContain("Общение");
-    expect(labels).toContain("Игроки");
-    expect(labels).toContain("Карта");
-  });
-
-  it("hides gated children and collapses a lone child", () => {
-    const players = visibleMenu(undefined, { FF_P1A: "true" }).find(
-      (i) => i.label === "Игроки",
-    );
-    expect(players?.children).toBeUndefined();
-    const withGuilds = visibleMenu(undefined, {
-      FF_P1A: "true",
-      FF_P1B: "true",
-      FF_P1B_GUILDS: "true",
-    }).find((i) => i.label === "Игроки");
-    expect(withGuilds?.children?.map((c) => c.label)).toEqual([
-      "Каталог игроков",
-      "Гильдии",
-    ]);
-  });
-
-  it("puts every page into the side panel, with an icon and four places in the phone bar", () => {
-    const env = Object.fromEntries(
-      [
-        ...WAVE_FLAGS,
-        ...MENU.flatMap((i) => [i, ...(i.children ?? [])]),
-      ].flatMap((i) => {
+  const on = Object.fromEntries(
+    [...WAVE_FLAGS, ...MENU.flatMap((b) => [b, ...(b.children ?? [])])].flatMap(
+      (i) => {
         const flag = typeof i === "string" ? i : i.flag;
         return flag ? [[flag.toUpperCase(), "true"]] : [];
-      }),
-    );
-    const { groups, cabinet } = railMenu(env);
-    const items = [...groups, cabinet].flatMap((g) => g.items);
-    const pages = MENU.flatMap((i) => i.children ?? [i]);
-    expect(items.map((i) => i.href).sort()).toEqual(
-      pages.map((i) => i.href).sort(),
-    );
-    for (const item of items) expect(item.icon, item.href).toBeTruthy();
-    expect(items.filter((i) => i.dock)).toHaveLength(4);
-    expect(items.slice(0, 2).map(({ href }) => href)).toEqual(["/", "/social"]);
-    expect(items.some(({ href }) => href === "/social/builds")).toBe(false);
-  });
+      },
+    ),
+  );
+  const pages = (env: Record<string, string>) =>
+    visibleMenu(env).flatMap((b) => b.children);
 
-  it("keeps the panel usable with every flag off", () => {
-    const { groups, cabinet } = railMenu({});
-    expect(groups.map((g) => g.label)).toEqual([
+  it("shows only P0 blocks with every flag off", () => {
+    expect(visibleMenu({}).map((b) => b.label)).toEqual([
       "Главная",
-      "Как играть",
-      "Правила",
-      "Начать играть",
+      "Помощь",
+      "Кабинет",
     ]);
-    expect(cabinet.items.map((i) => i.href)).toEqual([
+    expect(pages({}).map((i) => i.href)).toEqual([
+      "/",
+      "/start",
+      "/guide",
+      "/rules",
       "/dashboard",
       "/dashboard?tab=settings",
     ]);
-    expect(cabinet.items[0].icon).toBeTruthy();
+  });
+
+  it("adds blocks as waves turn on", () => {
+    const env = { FF_P1A: "true", FF_P1C: "true", FF_P1C_ATLAS: "true" };
+    const labels = visibleMenu(env).map((b) => b.label);
+    expect(labels).toEqual(
+      expect.arrayContaining(["Общение", "Игроки", "Карта"]),
+    );
+  });
+
+  it("opens the first page of a block that is switched on", () => {
+    const plans = visibleMenu({ FF_P1A: "true" }).find(
+      (b) => b.label === "Планы",
+    );
+    expect(plans?.href).toBe("/social/projects");
+    expect(plans?.children.map((i) => i.label)).toEqual(["Проекты"]);
+  });
+
+  it("offers every page once and four of them in the phone bar", () => {
+    const items = pages(on);
+    expect(items).toHaveLength(MENU.flatMap((b) => b.children).length);
+    expect(new Set(items.map((i) => i.href)).size).toBe(items.length);
+    expect(items.flatMap((i) => i.dock ?? [])).toEqual([
+      "Главная",
+      "Лента",
+      "События",
+      "Карта",
+    ]);
+    // the owner took builds out of the menu
+    expect(items.some((i) => i.href === "/social/builds")).toBe(false);
+  });
+
+  it("marks the page of the block a detail page belongs to", () => {
+    const items = pages(on);
+    const at = (path: string) => {
+      const [pathname, query] = path.split("?");
+      return items[activeIndex(items, pathname, new URLSearchParams(query))]
+        ?.label;
+    };
+    expect(at("/social/post/1")).toBe("Лента");
+    expect(at("/social/builds/1")).toBe("Галерея");
+    expect(at("/social/calendar/1/edit")).toBe("События");
+    expect(at("/guilds/masons")).toBe("Гильдии");
+    expect(at("/dashboard/notifications/settings")).toBe("Настройки");
+    expect(at("/dashboard/privacy")).toBe("Настройки");
+    expect(at("/dashboard?tab=settings")).toBe("Настройки");
+    expect(at("/login")).toBeUndefined();
   });
 });

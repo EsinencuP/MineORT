@@ -13,9 +13,6 @@ test("the calendar fits and guest-only boundaries hold", async ({
   await expect(
     page.getByRole("heading", { name: "События", exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("navigation", { name: "Вид календаря" }),
-  ).toBeVisible();
   const overflow = await page.evaluate(
     () =>
       document.documentElement.scrollWidth -
@@ -47,23 +44,27 @@ test("one menu leads from every page to every other, also from the map", async (
 }, info) => {
   const phone = info.project.name !== "desktop";
   const menu = page.getByRole("navigation", { name: "Главное меню" });
-  const open = async (name: string) => {
+  /** A phone lists every page in the sheet; on a computer a block opens first and shows its pages. */
+  const open = async (block: string, name: string) => {
     if (phone) await menu.getByRole("button", { name: "Ещё" }).click();
     const list = phone
       ? page.getByRole("dialog", { name: "Все разделы" })
       : menu;
-    await list.getByRole("link", { name, exact: true }).click();
+    const link = list.getByRole("link", { name, exact: true });
+    if (!phone && !(await link.isVisible()))
+      await menu.getByRole("link", { name: block, exact: true }).click();
+    await link.click();
   };
   await page.goto("/social/gallery");
-  // the pages of a section are not repeated in a row above the content
+  // on a computer the panel shows the pages of the block, on a phone a row over the content does
   await expect(menu).toHaveCount(1);
-  await expect(page.getByRole("navigation", { name: /^Раздел «/ })).toHaveCount(
-    0,
+  await expect(page.getByRole("navigation", { name: "Общение" })).toHaveCount(
+    phone ? 1 : 0,
   );
-  await open("Хроника");
+  await open("Общение", "Хроника");
   await expect(page).toHaveURL(/\/social\/chronicle$/, { timeout: 30_000 });
 
-  await open("Карта");
+  await open("Карта", "Карта мира");
   await expect(page).toHaveURL(/\/map$/, { timeout: 30_000 });
   await expect(
     page.getByRole("button", { name: /Список меток/ }),
@@ -74,7 +75,7 @@ test("one menu leads from every page to every other, also from the map", async (
   if (phone) expect(map.y + map.height).toBeLessThanOrEqual(bar.y + 1);
   else expect(map.x).toBeGreaterThanOrEqual(bar.x + bar.width);
 
-  await open("Голосования");
+  await open("Планы", "Голосования");
   await expect(page).toHaveURL(/\/social\/polls$/, { timeout: 30_000 });
   await expect(page.locator(".atlas")).toHaveCount(0);
 });

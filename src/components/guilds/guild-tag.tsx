@@ -25,7 +25,7 @@ export function GuildTag({
   const safe = /^#[0-9a-fA-F]{6}$/.test(color) ? color : "#2fbf71";
   return (
     <span
-      className={`font-pixel inline-flex items-center rounded-md px-2 py-0.5 text-xs tracking-wide ${className}`}
+      className={`inline-flex items-center rounded-md px-2 py-0.5 text-sm tracking-wide ${className}`}
       style={{ background: safe, color: textOn(safe) }}
     >
       {tag}

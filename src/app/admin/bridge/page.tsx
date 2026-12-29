@@ -22,7 +22,7 @@ export default async function BridgePage({
   ]);
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold">Сервер</h1>
+      <h1 className="mb-4">Сервер</h1>
       <Notice
         error={sp.error}
         ok={sp.ok}

@@ -1,7 +1,13 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import sharp from "sharp";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Browser,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 import { adminCode, ensureAdminTotp } from "./support";
 
 // The gallery end to end against a real staging database and storage: upload with captions and a
@@ -88,6 +94,20 @@ async function wipe() {
   await db.from("moderation_reports").delete().in("reporter_id", all);
   await db.from("posts").delete().in("author_id", all);
 }
+/** The window with the form for new pictures. */
+async function openUpload(page: Page) {
+  await page.goto("/social/gallery?mine=1");
+  await page
+    .getByRole("button", { name: "Добавить снимки", exact: true })
+    .first()
+    .click();
+}
+/** An item of the menu behind the three dots of a picture. */
+async function shotMenu(at: Page | Locator, item: string) {
+  await at.getByRole("button", { name: "Действия со снимком" }).click();
+  await at.getByRole("button", { name: item, exact: true }).click();
+}
+
 /** Status of the direct image URL for this browser, polled until the page action has been applied. */
 const mediaStatus = (page: Page, id: string) => async () =>
   (await page.request.get(`/api/media/${id}`, { maxRedirects: 0 })).status();
@@ -140,7 +160,7 @@ test("a member uploads two screenshots with captions and a category; the storage
   browser,
 }) => {
   const bob = await asUser(browser, "bob");
-  await bob.goto("/social/gallery?mine=1");
+  await openUpload(bob);
   await bob.locator('input[type="file"]').setInputFiles([
     { name: "a.png", mimeType: "image/png", buffer: await png("#e65100") },
     { name: "b.png", mimeType: "image/png", buffer: await png("#546e7a") },
@@ -149,9 +169,10 @@ test("a member uploads two screenshots with captions and a category; the storage
   const captions = bob.locator('input[name="caption"]');
   await captions.nth(0).fill(CAP1);
   await captions.nth(1).fill(CAP2);
-  await bob.locator("#up-cat").selectOption("landscape");
-  await bob.getByRole("button", { name: "Добавить в галерею" }).click();
-  await expect(bob.getByText("Скриншоты добавлены.")).toBeVisible();
+  const upload = bob.getByRole("dialog");
+  await upload.locator('select[name="category"]').selectOption("landscape");
+  await upload.locator('button[type="submit"]').click();
+  await expect(bob.getByText("Снимки добавлены.")).toBeVisible();
   await expect(bob.getByText(CAP1)).toBeVisible();
   await expect(bob.getByText(CAP2)).toBeVisible();
   await expect(bob.getByText(/Занято .* из 500\.0 МБ/)).toBeVisible();
@@ -164,29 +185,23 @@ test("a member uploads two screenshots with captions and a category; the storage
   expect(rows!.every((r) => r.category === "landscape")).toBe(true);
 });
 
-test("a guest filters by category, author and period, opens the viewer and pages with the keyboard", async ({
+test("a guest filters by category and author, opens the viewer and pages with the keyboard", async ({
   browser,
 }) => {
   const guest = await guestPage(browser);
   await guest.goto("/social/gallery");
   await expect(guest.getByText(CAP1)).toBeVisible();
   await expect(guest.getByText(CAP2)).toBeVisible();
-  await expect(guest.getByRole("link", { name: "Мои" })).toHaveCount(0);
+  await expect(guest.getByRole("link", { name: "Мои снимки" })).toHaveCount(0);
 
-  await guest.getByRole("link", { name: "Пейзажи", exact: true }).click();
+  await guest.goto("/social/gallery?category=landscape");
   await expect(guest.getByText(CAP1)).toBeVisible();
   await guest.goto("/social/gallery?category=funny");
-  await expect(
-    guest.getByText("По выбранным условиям ничего не найдено"),
-  ).toBeVisible();
+  await expect(guest.getByText("Ничего не нашли")).toBeVisible();
   await guest.goto(`/social/gallery?author=${NICK}`);
   await expect(guest.getByText(CAP2)).toBeVisible();
   await guest.goto("/social/gallery?author=Nobody_x");
-  await expect(
-    guest.getByText("По выбранным условиям ничего не найдено"),
-  ).toBeVisible();
-  await guest.goto(`/social/gallery?author=${NICK}&since=week&sort=old`);
-  await expect(guest.getByText(CAP1)).toBeVisible();
+  await expect(guest.getByText("Ничего не нашли")).toBeVisible();
 
   // the viewer: caption, author, a neighbour on one side, keyboard navigation
   const second = await mediaIdOf(CAP2); // uploaded last = newest
@@ -211,9 +226,12 @@ test("the owner edits a caption, then hides an image: it disappears for everyone
   const bob = await asUser(browser, "bob");
   await bob.goto("/social/gallery?mine=1");
   const card = bob.locator("li", { hasText: CAP2 });
-  await card.locator("summary", { hasText: "Изменить" }).click();
-  await card.getByLabel("Подпись").fill(`${CAP2} (новая)`);
-  await card.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await shotMenu(card, "Изменить");
+  await bob.getByRole("dialog").getByLabel("Подпись").fill(`${CAP2} (новая)`);
+  await bob
+    .getByRole("dialog")
+    .getByRole("button", { name: "Сохранить", exact: true })
+    .click();
   await expect(bob.getByText("Изменения сохранены.")).toBeVisible();
   await expect(bob.getByText(`${CAP2} (новая)`)).toBeVisible();
 
@@ -224,9 +242,15 @@ test("the owner edits a caption, then hides an image: it disappears for everyone
   ).toBe(200);
 
   const again = bob.locator("li", { hasText: CAP2 });
-  await again.locator("summary", { hasText: "Изменить" }).click();
-  await again.getByLabel("Видимость").selectOption("private");
-  await again.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await shotMenu(again, "Изменить");
+  await bob
+    .getByRole("dialog")
+    .locator('select[name="visibility"]')
+    .selectOption("private");
+  await bob
+    .getByRole("dialog")
+    .getByRole("button", { name: "Сохранить", exact: true })
+    .click();
   await expect(bob.getByText("Изменения сохранены.")).toBeVisible();
   await expect.poll(mediaStatus(guest, id)).toBe(404);
   expect((await guest.request.get(`/social/gallery/${id}`)).status()).toBe(404);
@@ -234,13 +258,19 @@ test("the owner edits a caption, then hides an image: it disappears for everyone
   await expect(guest.getByText(CAP2)).toHaveCount(0);
   // the owner still opens it
   await bob.goto(`/social/gallery/${id}`);
-  await expect(bob.getByText("Только автор")).toBeVisible();
+  await expect(bob.getByText("Видно только вам")).toBeVisible();
   // and brings it back
   await bob.goto("/social/gallery?mine=1");
   const back = bob.locator("li", { hasText: CAP2 });
-  await back.locator("summary", { hasText: "Изменить" }).click();
-  await back.getByLabel("Видимость").selectOption("public");
-  await back.getByRole("button", { name: "Сохранить", exact: true }).click();
+  await shotMenu(back, "Изменить");
+  await bob
+    .getByRole("dialog")
+    .locator('select[name="visibility"]')
+    .selectOption("public");
+  await bob
+    .getByRole("dialog")
+    .getByRole("button", { name: "Сохранить", exact: true })
+    .click();
   await expect.poll(mediaStatus(guest, id)).toBe(200);
 });
 
@@ -250,13 +280,15 @@ test("a player reports an image, the moderator hides it with a reason, the autho
   const id = await mediaIdOf(CAP1);
   const carol = await asUser(browser, "carol");
   await carol.goto(`/social/gallery/${id}`);
-  await carol.getByText("Пожаловаться").click();
-  await carol.getByLabel("Что не так?").fill("Чужой скриншот из другой игры");
-  await carol.getByRole("button", { name: "Отправить жалобу" }).click();
+  const complain = async (reason: string) => {
+    await shotMenu(carol, "Пожаловаться");
+    const dialog = carol.getByRole("dialog");
+    await dialog.getByRole("textbox").fill(reason);
+    await dialog.locator('button[type="submit"]').click();
+  };
+  await complain("Чужой скриншот из другой игры");
   await expect(carol.getByText(/Жалоба отправлена/)).toBeVisible();
-  await carol.getByText("Пожаловаться").click();
-  await carol.getByLabel("Что не так?").fill("Ещё раз");
-  await carol.getByRole("button", { name: "Отправить жалобу" }).click();
+  await complain("Ещё раз");
   await expect(
     carol.getByText("Вы уже отправили жалобу на эту публикацию."),
   ).toBeVisible();
@@ -264,7 +296,10 @@ test("a player reports an image, the moderator hides it with a reason, the autho
   // the owner has no report button on their own image
   const bob = await asUser(browser, "bob");
   await bob.goto(`/social/gallery/${id}`);
-  await expect(bob.getByText("Пожаловаться")).toHaveCount(0);
+  await bob.getByRole("button", { name: "Действия со снимком" }).click();
+  await expect(
+    bob.getByRole("button", { name: "Пожаловаться", exact: true }),
+  ).toHaveCount(0);
 
   const alice = await asUser(browser, "alice");
   await alice.goto("/admin/moderation");
@@ -300,7 +335,11 @@ test("a player reports an image, the moderator hides it with a reason, the autho
 
   // the moderator brings it back from the viewer
   await alice.goto(`/social/gallery/${id}`);
-  await alice.getByRole("button", { name: "Вернуть" }).click();
+  await shotMenu(alice, "Вернуть или удалить");
+  await alice
+    .getByRole("dialog")
+    .getByRole("button", { name: "Вернуть", exact: true })
+    .click();
   await expect(alice.getByText("Решение модератора сохранено.")).toBeVisible();
   expect(
     (await guest.request.get(`/api/media/${id}`, { maxRedirects: 0 })).status(),
@@ -317,26 +356,27 @@ test("an image can be reused in a post; deleting it warns, removes it everywhere
 }) => {
   const id = await mediaIdOf(CAP1);
   const bob = await asUser(browser, "bob");
-  await bob.goto("/social");
-  await bob
-    .getByLabel("Чем хотите поделиться?")
-    .fill(`Пост с картинкой ${RUN}`);
-  await bob.getByText("Выбрать из моей галереи").click();
+  await bob.goto("/social?new=1");
+  await bob.getByLabel("Текст записи").fill(`Пост с картинкой ${RUN}`);
+  await bob.getByRole("button", { name: "Ещё", exact: true }).click();
   await bob.getByAltText(CAP1).click();
   await bob.getByRole("button", { name: "Опубликовать" }).click();
   await expect(bob.getByText("Опубликовано.")).toBeVisible();
   const post = bob.locator("[data-post-id]", {
     hasText: `Пост с картинкой ${RUN}`,
   });
-  await expect(post.getByAltText("Изображение к публикации")).toBeVisible();
+  await expect(
+    post.getByAltText("Открыть изображение к публикации"),
+  ).toBeVisible();
 
   await bob.goto("/social/gallery?mine=1");
   const card = bob.locator("li", { hasText: CAP1 });
-  await expect(card.getByText(/Пейзажи · в публикациях: 1/)).toBeVisible();
-  await card.locator("summary", { hasText: "Удалить" }).click();
-  await expect(card.getByText(/используется в публикациях: 1/)).toBeVisible();
-  await card.getByRole("button", { name: "Удалить изображение" }).click();
-  await expect(bob.getByText("Изображение удалено.")).toBeVisible();
+  await shotMenu(card, "Удалить");
+  await bob
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Удалить/ })
+    .click();
+  await expect(bob.getByText("Снимок удалён.")).toBeVisible();
 
   expect(
     (await bob.request.get(`/api/media/${id}`, { maxRedirects: 0 })).status(),
@@ -346,7 +386,9 @@ test("an image can be reused in a post; deleting it warns, removes it everywhere
     hasText: `Пост с картинкой ${RUN}`,
   });
   await expect(kept).toBeVisible();
-  await expect(kept.getByAltText("Изображение к публикации")).toHaveCount(0);
+  await expect(
+    kept.getByAltText("Открыть изображение к публикации"),
+  ).toHaveCount(0);
   const { data: m } = await db
     .from("media")
     .select("deleted_at, purge_after")
@@ -356,18 +398,14 @@ test("an image can be reused in a post; deleting it warns, removes it everywhere
   expect(m!.purge_after).not.toBeNull();
 });
 
-test("the player profile and the home page show gallery strips", async ({
+test("the profile of a player shows the pictures in a tab", async ({
   browser,
 }) => {
   const guest = await guestPage(browser);
-  await guest.goto("/");
-  await expect(guest.getByText("Из галереи сообщества")).toBeVisible();
-  await guest.getByRole("link", { name: "Открыть галерею" }).click();
-  await expect(guest).toHaveURL(/\/social\/gallery$/);
   await guest.goto(`/players/${NICK}`);
-  await expect(guest.getByRole("heading", { name: "Скриншоты" })).toBeVisible();
+  await guest.getByRole("tab", { name: /^Скриншоты/ }).click();
   await expect(
-    guest.getByRole("link", { name: "Все скриншоты игрока" }),
+    guest.getByRole("tabpanel").getByRole("link").first(),
   ).toBeVisible();
 });
 
@@ -375,7 +413,7 @@ test("a disguised SVG is refused in the gallery and nothing is added", async ({
   browser,
 }) => {
   const bob = await asUser(browser, "bob");
-  await bob.goto("/social/gallery?mine=1");
+  await openUpload(bob);
   const before = (
     await db
       .from("media")
@@ -390,7 +428,7 @@ test("a disguised SVG is refused in the gallery and nothing is added", async ({
     ),
   });
   await expect(bob.getByText("Готово", { exact: true })).toBeVisible();
-  await bob.getByRole("button", { name: "Добавить в галерею" }).click();
+  await bob.getByRole("dialog").locator('button[type="submit"]').click();
   await expect(
     bob.getByText(/Допустимы только JPEG, PNG и WebP|Не удалось прочитать/),
   ).toBeVisible();
@@ -408,7 +446,7 @@ test("a player without admission has no upload or edit controls", async ({
 }) => {
   const carol = await asUser(browser, "carol");
   await carol.goto("/social/gallery");
-  await expect(carol.getByRole("link", { name: "Мои" })).toHaveCount(0);
+  await expect(carol.getByRole("link", { name: "Мои снимки" })).toHaveCount(0);
   await carol.goto("/social/gallery?mine=1"); // the tab is not offered; the page falls back to the public gallery
   await expect(carol.locator('input[type="file"]')).toHaveCount(0);
   expect((await carol.request.post("/api/social/upload-url")).status()).toBe(

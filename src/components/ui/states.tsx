@@ -26,9 +26,9 @@ function Message({
   return (
     <div
       role={role}
-      className="border-line flex flex-col items-start gap-2 rounded-(--radius-card) border border-dashed p-6"
+      className="bg-surface border-line rounded-card flex flex-col items-start gap-2 border p-5"
     >
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h2>{title}</h2>
       {description && <p className="text-ink-muted">{description}</p>}
       {action}
     </div>

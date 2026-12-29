@@ -37,7 +37,7 @@ export default async function InvitationsPage({
 
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold">Приглашения</h1>
+      <h1 className="mb-4">Приглашения</h1>
       <Notice
         error={sp.error}
         ok={sp.ok}
@@ -55,13 +55,15 @@ export default async function InvitationsPage({
           return (
             <li
               key={i.id}
-              className="border-line flex flex-wrap items-center gap-3 rounded-lg border p-3"
+              className="border-line rounded-btn flex flex-wrap items-center gap-3 border p-3"
             >
               <StatusBadge tone={s.tone}>{s.label}</StatusBadge>
-              <span className="text-sm">
-                создано {new Date(i.created_at).toLocaleString("ru-RU")} · до{" "}
-                {new Date(i.expires_at).toLocaleString("ru-RU")} · использований{" "}
-                {i.used_count}/{i.max_uses}
+              <span>
+                До {new Date(i.expires_at).toLocaleString("ru-RU")}
+                <span className="text-ink-muted block text-sm">
+                  Создано {new Date(i.created_at).toLocaleString("ru-RU")},
+                  использовано {i.used_count} из {i.max_uses}
+                </span>
               </span>
               {s.label === "Активно" && (
                 <form action={revokeInvitationAction} className="ml-auto">

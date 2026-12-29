@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 export function Card({ className = "", ...props }: ComponentProps<"section">) {
   return (
     <section
-      className={`border-line bg-surface rounded-card border p-4 shadow-[var(--shadow-card)] sm:p-6 ${className}`}
+      className={`bg-surface [:where(&)]:border-line rounded-card border p-4 sm:p-5 ${className}`}
       {...props}
     />
   );

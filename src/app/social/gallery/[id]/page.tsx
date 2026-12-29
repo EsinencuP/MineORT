@@ -5,10 +5,12 @@ import { notFound } from "next/navigation";
 import { moderateMediaAction, reportMediaAction } from "@/app/actions/social";
 import { GalleryKeyNav } from "@/components/social/gallery-key-nav";
 import { PendingButton } from "@/components/social/pending-button";
-import { Breadcrumbs } from "@/components/ui/breadcrumbs";
-import { Card } from "@/components/ui/card";
-import { Notice } from "@/components/ui/notice";
+import { BookmarkButton } from "@/components/social/toggles";
+import { Icon } from "@/components/ui/icon";
+import { Menu, type MenuEntry } from "@/components/ui/menu";
+import { Page } from "@/components/ui/page";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { discussionsEnabled, isBookmarked } from "@/lib/community/discussions";
 import { requireFlag } from "@/lib/flags";
 import { CATEGORIES, getGalleryItem } from "@/lib/social/gallery";
 import { safeBack, withBack } from "@/lib/nav/back";
@@ -65,212 +67,166 @@ export default async function GalleryItemPage({
     discussionsEnabled() && viewer.userId && viewer.cls !== "restricted"
       ? await isBookmarked(viewer.userId, "media", id)
       : null;
-  const hasFilters = !!listBack && listBack !== "/social/gallery";
-  const field =
-    "bg-paper text-ink border-line min-h-11 rounded-xl border px-3 text-sm";
+  const field = "field w-full font-normal";
+  const label = "flex flex-col gap-1.5 font-medium";
+  const ids = (
+    <>
+      <input type="hidden" name="media_id" value={item.id} />
+      <input type="hidden" name="return_to" value={here} />
+    </>
+  );
+  const entries: (MenuEntry | false)[] = [
+    isOwner && {
+      label: "Изменить или удалить",
+      icon: "edit",
+      href: "/social/gallery?mine=1",
+    },
+    !isOwner &&
+      viewer.cls !== "guest" &&
+      !item.hidden && {
+        label: "Пожаловаться",
+        icon: "flag",
+        dialog: (
+          <form action={reportMediaAction} className="flex flex-col gap-3">
+            {ids}
+            <label className={label}>
+              Что не так?
+              <textarea
+                name="reason"
+                required
+                minLength={3}
+                maxLength={500}
+                rows={3}
+                className={field}
+              />
+            </label>
+            <PendingButton pendingText="Отправляем…">
+              Отправить жалобу
+            </PendingButton>
+          </form>
+        ),
+      },
+    viewer.canModerate && {
+      label: item.hidden ? "Вернуть или удалить" : "Скрыть или удалить",
+      icon: "shield",
+      danger: true,
+      dialog: (
+        <form action={moderateMediaAction} className="flex flex-col gap-3">
+          {ids}
+          <label className={label}>
+            Причина
+            <input name="reason" className={`${field} min-h-11`} />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <PendingButton
+              name="action"
+              value={item.hidden ? "unhide" : "hide"}
+              variant="secondary"
+              pendingText="…"
+            >
+              {item.hidden ? "Вернуть" : "Скрыть"}
+            </PendingButton>
+            <PendingButton
+              name="action"
+              value="delete"
+              variant="danger"
+              pendingText="…"
+            >
+              Удалить
+            </PendingButton>
+          </div>
+        </form>
+      ),
+    },
+  ];
+  const step = (to: string, rel: "prev" | "next") => (
+    <Link
+      href={withBack(`/social/gallery/${to}`, listBack)}
+      rel={rel}
+      aria-label={rel === "prev" ? "Новее" : "Старее"}
+      className={`bg-surface/90 text-ink hover:bg-surface rounded-btn absolute top-1/2 inline-flex size-11 -translate-y-1/2 items-center justify-center shadow-md ${rel === "prev" ? "left-3" : "right-3"}`}
+    >
+      <Icon name={rel === "prev" ? "chevron-left" : "chevron-right"} />
+    </Link>
+  );
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-8 sm:py-10">
+    <Page
+      up={{ label: "Галерея", href: "/social/gallery" }}
+      from={
+        back !== "/social/gallery" ? { href: back, label: "К снимкам" } : null
+      }
+      feedback={sp}
+      okTexts={OK_TEXTS}
+    >
       <GalleryKeyNav
         prev={prev ? withBack(`/social/gallery/${prev}`, listBack) : null}
         next={next ? withBack(`/social/gallery/${next}`, listBack) : null}
         back={back}
       />
-      <Breadcrumbs
-        items={[
-          { label: "Общение", href: "/social" },
-          { label: "Галерея", href: "/social/gallery" },
-          { label: item.caption || "Скриншот" },
-        ]}
-        back={{
-          href: back,
-          label: hasFilters ? "← К результатам" : "← В галерею",
-        }}
-      />
+      <figure className="bg-well rounded-card relative overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={`/api/media/${item.id}`}
+          alt={item.caption || `Снимок игрока ${item.owner}`}
+          width={item.width}
+          height={item.height}
+          className="mx-auto max-h-[68vh] w-full object-contain"
+        />
+        {prev && step(prev, "prev")}
+        {next && step(next, "next")}
+      </figure>
 
-      <div className="mt-4 flex flex-col gap-4">
-        <Notice error={sp.error} ok={sp.ok} okTexts={OK_TEXTS} />
-
-        <figure className="border-line bg-surface overflow-hidden rounded-2xl border">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={`/api/media/${item.id}`}
-            alt={item.caption || `Скриншот игрока ${item.owner}`}
-            width={item.width}
-            height={item.height}
-            className="mx-auto max-h-[75vh] w-full object-contain"
-          />
-        </figure>
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {prev ? (
+      <div className="mt-4 flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className={item.caption ? "" : "sr-only"}>
+            {item.caption || "Снимок"}
+          </h1>
+          <p>
             <Link
-              href={withBack(`/social/gallery/${prev}`, listBack)}
-              rel="prev"
-              className="border-line hover:bg-brand-50 rounded-btn inline-flex min-h-11 items-center border px-5 text-sm font-semibold"
+              href={`/players/${item.owner}`}
+              className="font-semibold underline-offset-4 hover:underline"
             >
-              ← Новее
+              {item.owner}
             </Link>
-          ) : (
-            <span />
+          </p>
+          <p className="text-ink-muted text-sm">
+            {CATEGORIES[item.category]}, {fmt(item.createdAt)}
+          </p>
+          {item.visibility === "private" && (
+            <p className="mt-2">
+              <StatusBadge>Видно только вам</StatusBadge>
+            </p>
           )}
-          <span className="text-ink-muted hidden text-xs sm:block">
-            Стрелками ← → можно листать, Esc — вернуться
-          </span>
-          {next ? (
-            <Link
-              href={withBack(`/social/gallery/${next}`, listBack)}
-              rel="next"
-              className="border-line hover:bg-brand-50 rounded-btn inline-flex min-h-11 items-center border px-5 text-sm font-semibold"
-            >
-              Старее →
-            </Link>
-          ) : (
-            <span />
+          {item.hidden && (
+            <p className="text-danger mt-2">
+              Скрыто модерацией
+              {item.hiddenReason &&
+                (isOwner || viewer.canModerate) &&
+                `: ${item.hiddenReason}`}
+            </p>
+          )}
+          {(isOwner || viewer.canModerate) && usedIn > 0 && (
+            <p className="text-ink-muted text-sm">
+              Есть в записях ленты: {usedIn}
+            </p>
           )}
         </div>
-
-        <Card className="flex flex-col gap-3">
+        <div className="flex shrink-0 items-center">
           {bookmarks !== null && (
-            <BookmarkControl
+            <BookmarkButton
               type="media"
               id={id}
               saved={bookmarks}
               back={here}
             />
           )}
-          {item.caption && (
-            <h1 className="font-pixel text-2xl leading-snug break-words">
-              {item.caption}
-            </h1>
-          )}
-          {!item.caption && <h1 className="sr-only">Скриншот</h1>}
-          <p className="text-ink-muted text-sm">
-            Автор:{" "}
-            <Link
-              href={`/social/gallery?author=${encodeURIComponent(item.owner)}`}
-              className="text-ink font-semibold underline underline-offset-4"
-            >
-              {item.owner}
-            </Link>{" "}
-            · {fmt(item.createdAt)} · {CATEGORIES[item.category]}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {item.visibility === "private" && (
-              <StatusBadge>Только автор</StatusBadge>
-            )}
-            {item.hidden && (
-              <StatusBadge tone="danger">Скрыто модерацией</StatusBadge>
-            )}
-          </div>
-          {item.hidden &&
-            item.hiddenReason &&
-            (isOwner || viewer.canModerate) && (
-              <p className="text-danger text-sm">
-                Причина: {item.hiddenReason}
-              </p>
-            )}
-          {(isOwner || viewer.canModerate) && usedIn > 0 && (
-            <p className="text-ink-muted text-sm">
-              Используется в публикациях: {usedIn}
-            </p>
-          )}
-          {isOwner && (
-            <p>
-              <Link
-                href="/social/gallery?mine=1"
-                className="text-brand-700 text-sm font-semibold underline underline-offset-4"
-              >
-                Изменить подпись, категорию или удалить
-              </Link>
-            </p>
-          )}
-        </Card>
-
-        {!isOwner && viewer.cls !== "guest" && !item.hidden && (
-          <details className="relative">
-            <summary className="text-ink-muted hover:bg-brand-50 rounded-btn flex min-h-11 w-fit cursor-pointer list-none items-center px-4 text-sm">
-              Пожаловаться
-            </summary>
-            <form
-              action={reportMediaAction}
-              className="border-line bg-paper mt-2 flex max-w-md flex-col gap-2 rounded-2xl border p-3"
-            >
-              <input type="hidden" name="media_id" value={item.id} />
-              <input type="hidden" name="return_to" value={here} />
-              <label className="text-sm font-medium" htmlFor="rep">
-                Что не так?
-              </label>
-              <textarea
-                id="rep"
-                name="reason"
-                required
-                minLength={3}
-                maxLength={500}
-                rows={3}
-                className="bg-paper text-ink border-line rounded-xl border px-3 py-2 text-sm"
-              />
-              <PendingButton
-                className="min-h-11 px-4 text-sm"
-                pendingText="Отправляем…"
-              >
-                Отправить жалобу
-              </PendingButton>
-            </form>
-          </details>
-        )}
-
-        {viewer.canModerate && (
-          <Card className="flex flex-col gap-3">
-            <h2 className="text-xl">Модерация</h2>
-            <form
-              action={moderateMediaAction}
-              className="flex flex-wrap items-end gap-3"
-            >
-              <input type="hidden" name="media_id" value={item.id} />
-              <input type="hidden" name="return_to" value={here} />
-              <div className="flex min-w-48 flex-1 flex-col gap-1.5">
-                <label htmlFor="mod-reason" className="text-sm font-medium">
-                  Причина (обязательна для «Скрыть» и «Удалить»)
-                </label>
-                <input id="mod-reason" name="reason" className={field} />
-              </div>
-              {item.hidden ? (
-                <PendingButton
-                  name="action"
-                  value="unhide"
-                  variant="secondary"
-                  className="min-h-11 px-4 text-sm"
-                  pendingText="…"
-                >
-                  Вернуть
-                </PendingButton>
-              ) : (
-                <PendingButton
-                  name="action"
-                  value="hide"
-                  variant="secondary"
-                  className="min-h-11 px-4 text-sm"
-                  pendingText="…"
-                >
-                  Скрыть
-                </PendingButton>
-              )}
-              <PendingButton
-                name="action"
-                value="delete"
-                variant="danger"
-                className="min-h-11 px-4 text-sm"
-                pendingText="…"
-              >
-                Удалить
-              </PendingButton>
-            </form>
-          </Card>
-        )}
+          <Menu
+            label="Действия со снимком"
+            entries={entries.filter((entry) => !!entry)}
+          />
+        </div>
       </div>
-    </div>
+    </Page>
   );
 }
-import { BookmarkControl } from "@/components/social/thread-controls";
-import { discussionsEnabled, isBookmarked } from "@/lib/community/discussions";

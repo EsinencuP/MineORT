@@ -32,9 +32,7 @@ const framed = () => {
 
 /** The bars of Telegram take the colours of the page under them. */
 function paint(app: WebApp) {
-  const style = getComputedStyle(
-    document.querySelector(".platform") ?? document.documentElement,
-  );
+  const style = getComputedStyle(document.documentElement);
   const colour = (name: string) => style.getPropertyValue(name).trim();
   if (app.isVersionAtLeast("6.9")) {
     app.setHeaderColor(colour("--paper"));

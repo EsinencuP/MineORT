@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Composer } from "@/components/social/composer";
 import { FeedComposerPanel } from "@/components/social/feed-composer-panel";
 import { FeedFrame, FeedList } from "@/components/social/feed-frame";
-import { FeedMore } from "@/components/social/feed-more";
-import { NowColumn } from "@/components/social/now-column";
+import { NowColumn, TagList } from "@/components/social/now-column";
 import { chronicleKinds, listChronicle } from "@/lib/community/chronicle";
 import { discussionsEnabled } from "@/lib/community/discussions";
 import { ButtonLink } from "@/components/ui/button";
-import { Notice } from "@/components/ui/notice";
+import { Banner } from "@/components/ui/notice";
+import { Page, PageHead } from "@/components/ui/page";
+import { Pager } from "@/components/ui/pager";
+import { TabLinks } from "@/components/ui/tab-links";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { requireFlag } from "@/lib/flags";
 import { safely } from "@/lib/safe";
@@ -21,7 +22,7 @@ import { getViewer } from "@/lib/social/viewer";
 import { weave } from "@/lib/social/weave";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Сообщество" };
+export const metadata: Metadata = { title: "Лента" };
 
 const FILTERS: { id: FeedFilter; label: string }[] = [
   { id: "all", label: "Всё" },
@@ -34,7 +35,6 @@ const OK_TEXTS = {
   edited: "Изменения сохранены.",
   deleted: "Публикация удалена.",
   pinned: "Закрепление изменено.",
-  liked: "Готово.",
   reported: "Жалоба отправлена. Модерация рассмотрит её в течение суток.",
 };
 
@@ -136,119 +136,77 @@ export default async function SocialPage({
     return `/social${s ? `?${s}` : ""}`;
   };
   const back = href(filter, page, through);
-  const filters = advanced
-    ? [
+  const filters = !advanced
+    ? FILTERS
+    : [
+        ...FILTERS.filter((entry) => entry.id !== "posts"),
         ...(viewer.userId
           ? [{ id: "following" as const, label: "Подписки" }]
           : []),
-        ...FILTERS.filter((entry) => entry.id !== "posts"),
-      ]
-    : FILTERS;
+      ];
 
-  const accessNotice = viewer.canPublish ? null : viewer.cls === "guest" ? (
-    <div className="border-line bg-surface rounded-card flex flex-col items-start gap-3 border p-4 text-sm">
-      <p>
-        Гостям доступны официальные новости. Войдите, чтобы читать публикации
-        игроков.
-      </p>
-      <ButtonLink href="/login" className="min-h-11 px-5 text-sm">
-        Войти через Telegram
-      </ButtonLink>
-    </div>
-  ) : (
-    <p className="border-line bg-surface rounded-card border p-4 text-sm">
-      {viewer.cls === "restricted"
-        ? "Ваш допуск приостановлен: доступны только открытые публикации."
-        : "Публиковать могут участники сервера. Получите допуск, и здесь появится форма публикации."}{" "}
-      {viewer.cls === "user" && (
-        <Link
-          href="/onboarding/minecraft"
-          className="text-brand-700 font-semibold underline underline-offset-4"
-        >
-          Получить допуск
-        </Link>
-      )}
-    </p>
-  );
+  const isGuest = viewer.cls === "guest";
 
   return (
-    <div className="px-4 py-4 sm:px-8 sm:py-10">
-      <FeedFrame
-        now={
-          <>
-            {accessNotice}
-            <NowColumn tiles={tiles} tags={tags} tag={tag} />
-          </>
-        }
-        posting={
-          viewer.canPublish && (
-            <FeedComposerPanel
-              key={`${aboutCard?.href ?? ""}:${sp.ok === "posted"}`}
-              initiallyExpanded={!!aboutCard}
-            >
-              <Composer
-                viewer={viewer}
-                gallery={gallery}
-                back={back}
-                advanced={advanced}
-                published={sp.ok === "posted"}
-                about={aboutCard}
-              />
-            </FeedComposerPanel>
+    <Page feedback={sp} okTexts={OK_TEXTS}>
+      <PageHead
+        title={tag ? `#${tag}` : "Лента"}
+        action={
+          tag && (
+            <ButtonLink href="/social" variant="secondary">
+              Вся лента
+            </ButtonLink>
           )
         }
-        header={
-          <>
-            <p className="eyebrow hidden sm:block">Сообщество</p>
-            <h1 className="text-[clamp(1.75rem,5vw,2.8rem)] leading-tight sm:mt-2">
-              Что нового в MineOrt
-            </h1>
-            <p className="text-ink-muted mt-2 hidden sm:block">
-              Новости сервера и истории игроков: постройки, находки, планы.
-            </p>
-            {tag && (
-              <p className="mt-4 flex flex-wrap items-center gap-3">
-                <b className="text-xl break-all">#{tag}</b>
-                <Link
-                  href="/social"
-                  className="text-brand-700 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
-                >
-                  Показать всю ленту
-                </Link>
-              </p>
-            )}
-
-            <nav
-              aria-label="Фильтр ленты"
-              className="mt-5 flex flex-wrap items-center gap-2"
-            >
-              {filters.map((f) => (
-                <Link
-                  key={f.id}
-                  href={href(f.id)}
-                  aria-current={filter === f.id ? "page" : undefined}
-                  className={`rounded-btn inline-flex min-h-11 items-center px-4 text-sm font-semibold transition-colors ${
-                    filter === f.id
-                      ? "bg-brand-600 text-on-brand"
-                      : "border-line hover:bg-brand-50 border"
-                  }`}
-                >
-                  {f.label}
-                </Link>
-              ))}
-              {advanced && viewer.userId && (
-                <Link
-                  href="/dashboard/bookmarks"
-                  className="text-brand-700 text-sm underline"
-                >
-                  Закладки
-                </Link>
-              )}
-            </nav>
-          </>
-        }
+      />
+      <FeedFrame
+        now={<NowColumn tiles={tiles} />}
+        tags={<TagList tags={tags} tag={tag} />}
       >
-        <Notice error={sp.error} ok={sp.ok} okTexts={OK_TEXTS} />
+        {viewer.canPublish ? (
+          <FeedComposerPanel
+            key={`${aboutCard?.href ?? ""}:${sp.ok === "posted"}`}
+            initiallyExpanded={!!aboutCard || sp.new === "1"}
+          >
+            <Composer
+              viewer={viewer}
+              gallery={gallery}
+              back={back}
+              advanced={advanced}
+              published={sp.ok === "posted"}
+              about={aboutCard}
+            />
+          </FeedComposerPanel>
+        ) : (
+          <Banner
+            tone="info"
+            action={
+              isGuest ? (
+                <ButtonLink href="/login?return_to=%2Fsocial">
+                  Войти через Telegram
+                </ButtonLink>
+              ) : viewer.cls === "user" ? (
+                <ButtonLink href="/onboarding/minecraft">
+                  Получить доступ
+                </ButtonLink>
+              ) : null
+            }
+          >
+            {isGuest
+              ? "Гостям видны новости сервера. Записи игроков откроются после входа."
+              : viewer.cls === "restricted"
+                ? "Ваш допуск приостановлен: читать можно, писать нельзя."
+                : "Писать в ленту могут участники сервера."}
+          </Banner>
+        )}
+        <TabLinks
+          label="Фильтр ленты"
+          items={filters.map((f) => ({
+            href: href(f.id),
+            label: f.label,
+            current: filter === f.id,
+          }))}
+        />
 
         {feed === null ? (
           <ErrorState
@@ -266,8 +224,8 @@ export default async function SocialPage({
             }
             description={
               viewer.canPublish
-                ? "Опубликуйте первую запись: покажите скриншот или расскажите о планах."
-                : "Как только появятся публикации, они будут здесь."
+                ? "Покажите снимок или расскажите о планах."
+                : "Как только появятся записи, они будут здесь."
             }
           />
         ) : (
@@ -280,32 +238,22 @@ export default async function SocialPage({
           />
         )}
 
-        {feed && (page > 0 || feed.hasMore) && (
-          <div className="flex items-center justify-between">
-            {page > 0 ? (
-              <Link
-                href={href(filter, page - 1)}
-                className="text-brand-700 min-h-11 py-2 font-semibold underline underline-offset-4"
-              >
-                ← Новее
-              </Link>
-            ) : (
-              <span />
-            )}
-            {feed.hasMore && advanced && through < 10 && (
-              <FeedMore href={href(filter, page, through + 1)} />
-            )}
-            {feed.hasMore && (!advanced || through === 10) && (
-              <Link
-                href={href(filter, page + through)}
-                className="text-brand-700 min-h-11 py-2 font-semibold underline underline-offset-4"
-              >
-                Старше →
-              </Link>
-            )}
-          </div>
+        {feed?.hasMore && advanced && through < 10 ? (
+          <ButtonLink
+            href={href(filter, page, through + 1)}
+            replace
+            scroll={false}
+            variant="secondary"
+          >
+            Показать ещё
+          </ButtonLink>
+        ) : (
+          <Pager
+            newer={page > 0 && href(filter, page - 1)}
+            older={feed?.hasMore && href(filter, page + through)}
+          />
         )}
       </FeedFrame>
-    </div>
+    </Page>
   );
 }

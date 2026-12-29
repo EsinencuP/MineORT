@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// Every preview state of the three screens: renders, has one h1, never scrolls sideways, in both themes.
+// Every preview state of the screens: renders, has one h1, never scrolls sideways, in both themes.
 const STATES: Record<string, string[]> = {
   login: ["default", "loading", "cancelled", "error", "blocked"],
   onboarding: [
@@ -21,8 +21,9 @@ const STATES: Record<string, string[]> = {
     "ready",
     "code",
     "active",
-    "offline",
+    "invited",
   ],
+  home: ["guest", "step", "code", "player", "empty"],
   tg: [
     "entry",
     "home",
@@ -43,7 +44,6 @@ const STATES: Record<string, string[]> = {
     "project",
     "project-owner",
     "events",
-    "events-week",
     "event",
     "event-joined",
     "event-done",
@@ -106,30 +106,37 @@ test("theme toggle switches and remembers the choice", async ({
   await expect(html).toHaveAttribute("data-theme", "light");
 });
 
-test("the cabinet groups personal projects and settings into their own views", async ({
+test("the cabinet opens on what is planned, the settings are pages of their own", async ({
   page,
 }) => {
   await page.goto("/design/dashboard/active");
-  const tabs = page.getByRole("navigation", { name: "Разделы кабинета" });
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { name: "Мои планы" })).toBeVisible();
+  await expect(main.getByRole("heading", { name: "Моя игра" })).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Моя статистика" }),
+    main.getByRole("link", { name: "Все мои проекты" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("region", { name: "Состояние сервера" }),
+    main.getByRole("heading", { name: "Состояние сервера" }),
   ).toHaveCount(0);
-  await tabs.getByRole("link", { name: "Мои проекты" }).click();
-  await expect(page).toHaveURL(/tab=projects$/);
-  await expect(
-    page.getByRole("heading", { name: "Мои активные проекты" }),
-  ).toBeVisible();
-  await tabs.getByRole("link", { name: "Настройки" }).click();
-  await expect(page).toHaveURL(/tab=settings$/);
-  await expect(
-    page.getByRole("heading", { name: "Настройки и привязки" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("link", { name: "Мой профиль: кто что видит" }),
-  ).toBeVisible();
+});
+
+test("a long page is cut into tabs, and the address remembers the open one", async ({
+  page,
+}) => {
+  await page.goto("/design/platform/project");
+  const tabs = page.getByRole("tablist");
+  await expect(tabs.getByRole("tab", { name: /Что нужно/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await tabs.getByRole("tab", { name: /Этапы/ }).click();
+  await expect(page).toHaveURL(/tab=/);
+  await page.reload();
+  await expect(tabs.getByRole("tab", { name: /Этапы/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
 });
 
 test("the nick field previews the avatar and validates the format", async ({

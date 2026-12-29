@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { saveEventAction } from "@/app/actions/social";
 import { EventFields } from "@/components/events/event-fields";
 import { PendingButton } from "@/components/social/pending-button";
-import { Breadcrumbs } from "@/components/ui/breadcrumbs";
+import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Notice } from "@/components/ui/notice";
+import { Page, PageHead } from "@/components/ui/page";
+import { EmptyState } from "@/components/ui/states";
 import { requireUser } from "@/lib/auth/guards";
 import { requireFlag } from "@/lib/flags";
 import { eventFormOptions } from "@/lib/social/event-options";
@@ -30,19 +30,12 @@ export default async function NewEventPage({
     project: text("project"),
   };
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-8">
-      <Breadcrumbs
-        items={[
-          { label: "События", href: "/social/calendar" },
-          { label: "Новое событие" },
-        ]}
-      />
-      <h1 className="my-4 text-[clamp(1.5rem,4vw,2.1rem)] leading-tight">
-        Новое событие
-      </h1>
-      <div className="mb-4 empty:hidden">
-        <Notice error={sp.error} />
-      </div>
+    <Page
+      narrow
+      up={{ label: "События", href: "/social/calendar" }}
+      feedback={{ error: sp.error }}
+    >
+      <PageHead title="Новое событие" />
       {viewer.canPublish ? (
         <Card>
           <form action={saveEventAction} className="flex flex-col gap-4">
@@ -57,16 +50,15 @@ export default async function NewEventPage({
           </form>
         </Card>
       ) : (
-        <p>
-          События создают участники сервера.{" "}
-          <Link
-            href="/onboarding/minecraft"
-            className="font-semibold underline underline-offset-4"
-          >
-            Получить допуск
-          </Link>
-        </p>
+        <EmptyState
+          title="События создают участники сервера"
+          action={
+            <ButtonLink href="/onboarding/minecraft">
+              Получить доступ
+            </ButtonLink>
+          }
+        />
       )}
-    </div>
+    </Page>
   );
 }

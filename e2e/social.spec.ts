@@ -1,7 +1,13 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import sharp from "sharp";
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Browser,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 import { adminCode, ensureAdminTotp } from "./support";
 
 // Social wave P1a against a real staging database and storage: publishing with a screenshot, upload
@@ -113,13 +119,24 @@ test.afterAll(async () => {
   await db.from("access_memberships").delete().eq("user_id", bobId);
 });
 
+/** The panel "Что нового?" unfolds into the form. */
+async function openComposer(page: Page) {
+  await page.goto("/social");
+  await page.getByRole("button", { name: "Что нового?" }).click();
+}
+/** An item of the menu behind the three dots of a post. */
+async function postMenu(card: Locator, item: string) {
+  await card.getByRole("button", { name: "Действия с записью" }).click();
+  await card.getByRole("button", { name: item, exact: true }).click();
+}
+
 async function publish(
   page: Page,
   text: string,
   opts: { image?: Buffer; private?: boolean } = {},
 ) {
-  await page.goto("/social");
-  await page.getByLabel("Чем хотите поделиться?").fill(text);
+  await openComposer(page);
+  await page.getByLabel("Текст записи").fill(text);
   if (opts.image) {
     await page.locator('input[type="file"]').setInputFiles({
       name: "shot.png",
@@ -128,7 +145,10 @@ async function publish(
     });
     await expect(page.getByText("Готово", { exact: true })).toBeVisible();
   }
-  if (opts.private) await page.getByLabel("Только я").check();
+  if (opts.private) {
+    await page.getByRole("button", { name: "Ещё", exact: true }).click();
+    await page.getByLabel("Только я").check();
+  }
   const [submitted] = await Promise.all([
     page.waitForResponse(
       (response) =>
@@ -174,8 +194,8 @@ test("a disguised SVG is refused and no post is created", async ({
   browser,
 }) => {
   const bob = await asUser(browser, "bob");
-  await bob.goto("/social");
-  await bob.getByLabel("Чем хотите поделиться?").fill(`Ловушка ${TAG}`);
+  await openComposer(bob);
+  await bob.getByLabel("Текст записи").fill(`Ловушка ${TAG}`);
   await bob.locator('input[type="file"]').setInputFiles({
     name: "trap.png",
     mimeType: "image/png",
@@ -213,8 +233,9 @@ test("visibility: guest sees only news; a player without admission reads but can
     .getAttribute("src");
 
   const alice = await asUser(browser, "alice");
-  await alice.goto("/social");
-  await alice.getByLabel("Чем хотите поделиться?").fill(`Новость ${TAG}`);
+  await openComposer(alice);
+  await alice.getByLabel("Текст записи").fill(`Новость ${TAG}`);
+  await alice.getByRole("button", { name: "Ещё", exact: true }).click();
   await alice.getByLabel("Официальная новость").check();
   await alice.getByLabel("Закрепить").check();
   await alice.getByRole("button", { name: "Опубликовать" }).click();
@@ -280,32 +301,23 @@ test("reactions toggle, reports are deduplicated and a moderator hides the post"
   const card = carol.locator("[data-post-id]", {
     hasText: `Моя стройка ${TAG}`,
   });
-  await card.getByRole("button", { name: "Нравится" }).click();
-  await expect(
-    carol
-      .locator("[data-post-id]", { hasText: `Моя стройка ${TAG}` })
-      .getByRole("button", { name: /Убрать отметку/ }),
-  ).toBeVisible();
+  const like = card.getByRole("button", { name: /^Нравится/ });
+  await like.click();
+  await expect(like).toHaveAttribute("aria-pressed", "true");
+  await expect(like).toHaveAccessibleName("Нравится, 1");
 
   const target = carol.locator("[data-post-id]", {
     hasText: `Моя стройка ${TAG}`,
   });
-  await target.getByText("Пожаловаться").click();
-  await target.getByLabel("Что не так?").fill("Реклама сторонних серверов");
-  await target.getByRole("button", { name: "Отправить жалобу" }).click();
+  const complain = async (reason: string) => {
+    await postMenu(target, "Пожаловаться");
+    const dialog = carol.getByRole("dialog", { name: "Пожаловаться" });
+    await dialog.getByRole("textbox").fill(reason);
+    await dialog.getByRole("button", { name: "Отправить жалобу" }).click();
+  };
+  await complain("Реклама сторонних серверов");
   await expect(carol.getByText(/Жалоба отправлена/)).toBeVisible();
-  await carol
-    .locator("[data-post-id]", { hasText: `Моя стройка ${TAG}` })
-    .getByText("Пожаловаться")
-    .click();
-  await carol
-    .locator("[data-post-id]", { hasText: `Моя стройка ${TAG}` })
-    .getByLabel("Что не так?")
-    .fill("Ещё раз");
-  await carol
-    .locator("[data-post-id]", { hasText: `Моя стройка ${TAG}` })
-    .getByRole("button", { name: "Отправить жалобу" })
-    .click();
+  await complain("Ещё раз");
   await expect(
     carol.getByText("Вы уже отправили жалобу на эту публикацию."),
   ).toBeVisible();
@@ -313,10 +325,15 @@ test("reactions toggle, reports are deduplicated and a moderator hides the post"
   // the author sees no report button on their own post
   const bob = await asUser(browser, "bob");
   await bob.goto("/social");
+  await bob
+    .locator("[data-post-id]", { hasText: `Моя стройка ${TAG}` })
+    .getByRole("button", { name: "Действия с записью" })
+    .click();
   await expect(
-    bob
-      .locator("[data-post-id]", { hasText: `Моя стройка ${TAG}` })
-      .getByText("Пожаловаться"),
+    bob.getByRole("button", { name: "Изменить", exact: true }),
+  ).toBeVisible();
+  await expect(
+    bob.getByRole("button", { name: "Пожаловаться", exact: true }),
   ).toHaveCount(0);
 
   // moderator: a decision needs a comment, then the post disappears from feed and by direct URL
@@ -381,8 +398,11 @@ test("deleting a post removes it at once and schedules the file for purge in 30 
     .eq("target_id", post!.id)
     .single();
   const card = bob.locator("[data-post-id]", { hasText: `Удаляемый ${TAG}` });
-  await card.getByText("Удалить", { exact: true }).click();
-  await card.getByRole("button", { name: "Удалить публикацию" }).click();
+  await postMenu(card, "Удалить");
+  await bob
+    .getByRole("dialog")
+    .getByRole("button", { name: /^Удалить/ })
+    .click();
   await expect(bob.getByText("Публикация удалена.")).toBeVisible();
   await expect(bob.getByText(`Удаляемый ${TAG}`)).toHaveCount(0);
   expect(

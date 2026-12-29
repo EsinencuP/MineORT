@@ -18,7 +18,7 @@ export function OpenLink({
   return (
     <Link
       href={href}
-      className="group block min-w-0"
+      className="hover:bg-well flex min-w-0 flex-1 items-start gap-3 px-4 py-3"
       onClick={() =>
         unread && navigator.sendBeacon("/api/notifications/read", id)
       }

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/current-user";
-import { Card } from "@/components/ui/card";
 import { ButtonLink } from "@/components/ui/button";
 import { TelegramLoginButton } from "@/components/portal/telegram-login";
 
@@ -18,25 +17,17 @@ export default async function InvitePage({
 
   const next = `/onboarding/minecraft?code=${encodeURIComponent(code)}`;
   return (
-    <div className="mx-auto w-full max-w-xl px-4 py-10 sm:px-8">
-      <p className="eyebrow">Приглашение</p>
-      <h1 className="mt-3 text-3xl">Вас пригласили в MineOrt</h1>
-      <p className="text-ink-muted mt-3">
-        Войдите через Telegram, и мы подставим код приглашения на следующем
-        шаге.
+    <div className="mx-auto w-full max-w-md px-4 py-8 sm:py-12">
+      <h1>Вас пригласили в MineOrt</h1>
+      <p className="mt-2 mb-6 text-lg leading-7">
+        Войдите через Telegram, и мы сами подставим код приглашения.
       </p>
-      <Card className="mt-6 flex flex-col gap-4">
-        <TelegramLoginButton
-          href={`/api/auth/telegram/start?return_to=${encodeURIComponent(next)}`}
-        />
-        <ButtonLink
-          href="/rules"
-          variant="ghost"
-          className="self-center text-sm"
-        >
-          Прочитать правила сервера
-        </ButtonLink>
-      </Card>
+      <TelegramLoginButton
+        href={`/api/auth/telegram/start?return_to=${encodeURIComponent(next)}`}
+      />
+      <ButtonLink href="/rules" variant="ghost" className="mt-3 w-full">
+        Прочитать правила сервера
+      </ButtonLink>
     </div>
   );
 }

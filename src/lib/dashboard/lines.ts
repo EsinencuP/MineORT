@@ -5,28 +5,28 @@ export type Line = { tone: BadgeTone; text: string };
 export function applicationLine(status: string | undefined): Line {
   switch (status) {
     case "pending":
-      return { tone: "warn", text: "Заявка на рассмотрении" };
+      return { tone: "warn", text: "На рассмотрении" };
     case "approved":
-      return { tone: "ok", text: "Заявка одобрена" };
+      return { tone: "ok", text: "Одобрена" };
     case "rejected":
-      return { tone: "danger", text: "Заявка отклонена" };
+      return { tone: "danger", text: "Отклонена" };
     case "withdrawn":
-      return { tone: "neutral", text: "Заявка отозвана" };
+      return { tone: "neutral", text: "Отозвана" };
     default:
-      return { tone: "neutral", text: "Заявки нет" };
+      return { tone: "neutral", text: "Нет" };
   }
 }
 
 export function membershipLine(status: string | undefined): Line {
   switch (status) {
     case "approved":
-      return { tone: "ok", text: "Допуск получен" };
+      return { tone: "ok", text: "Получен" };
     case "pending":
-      return { tone: "warn", text: "Допуск ожидает решения" };
+      return { tone: "warn", text: "Ждёт решения" };
     case "suspended":
-      return { tone: "danger", text: "Допуск приостановлен" };
+      return { tone: "danger", text: "Приостановлен" };
     default:
-      return { tone: "neutral", text: "Допуска пока нет" };
+      return { tone: "neutral", text: "Пока нет" };
   }
 }
 
@@ -35,27 +35,27 @@ export function whitelistLine(
   wl: { desired: string; applied_state: string } | null,
 ): Line {
   if (!wl || wl.desired === "off")
-    return { tone: "neutral", text: "Доступ на сервере не оформлен" };
+    return { tone: "neutral", text: "Не оформлен" };
   switch (wl.applied_state) {
     case "applied":
-      return { tone: "ok", text: "Доступ готов: сервер подтвердил" };
+      return { tone: "ok", text: "Открыт" };
     case "failed":
       return {
         tone: "danger",
-        text: "Не удалось применить на сервере: задержка, администратор уведомлён",
+        text: "Сбой, администратор знает",
       };
     case "drift":
-      return { tone: "warn", text: "Задержка: сервер сверяет доступ" };
+      return { tone: "warn", text: "Сервер сверяет" };
     default:
-      return { tone: "warn", text: "Применяется на сервере" };
+      return { tone: "warn", text: "Сервер добавляет" };
   }
 }
 
 export function identityLine(confirmed: boolean): Line {
   return confirmed
-    ? { tone: "ok", text: "Подтверждена" }
+    ? { tone: "ok", text: "Подтверждён" }
     : {
         tone: "neutral",
-        text: "Не подтверждена: введите код из игры при первом входе",
+        text: "Ждёт код из игры",
       };
 }

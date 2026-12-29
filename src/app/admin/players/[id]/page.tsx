@@ -33,7 +33,7 @@ export default async function PlayerPage({
 
   return (
     <>
-      <h1 className="mb-2 text-2xl font-bold">
+      <h1 className="mb-2">
         {p.identities[0]?.nickname ?? p.user.display_name ?? "Игрок"}
       </h1>
       <Notice
@@ -84,7 +84,7 @@ export default async function PlayerPage({
 
       {!deleted && !self && (
         <Card className="flex flex-col gap-4" aria-label="Действия">
-          <h2 className="text-lg font-semibold">Действия</h2>
+          <h2>Действия</h2>
           {!fresh && (
             <p role="status">
               <StatusBadge tone="info">

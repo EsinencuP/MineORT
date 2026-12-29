@@ -1,3 +1,4 @@
+import { buttonClass } from "@/components/ui/button-styles";
 import type { Dim } from "@/lib/map/dims";
 import { routeStart } from "@/lib/map/route-geometry";
 import type { TrailPoint } from "@/lib/map/trail-geometry";
@@ -25,7 +26,7 @@ const line = (points: TrailPoint[]) =>
 
 /**
  * A still piece of the Atlas map around a point or along a route: the same pictures of regions, one
- * block to a unit of the drawing. A region nobody has explored simply stays dark.
+ * block to a unit of the drawing. A region nobody has explored stays the colour of an empty sheet.
  */
 export function MiniMap({ dim, x, z, icon, label, route }: MiniMapProps) {
   const points = route?.geometry.flat() ?? [];
@@ -59,7 +60,7 @@ export function MiniMap({ dim, x, z, icon, label, route }: MiniMapProps) {
       role="img"
       aria-label={label}
       viewBox={`${middleX - w} ${middleZ - h} ${w * 2} ${h * 2}`}
-      className="rounded-btn h-44 w-full bg-[#1d2521]"
+      className="rounded-btn h-44 w-full bg-[#cdbb96]"
     >
       {regions.length <= MAX_REGIONS &&
         regions.map(({ rx, rz }) => (
@@ -112,9 +113,6 @@ export function MiniMap({ dim, x, z, icon, label, route }: MiniMapProps) {
   );
 }
 
-const MAP_LINK =
-  "hover:bg-well rounded-btn inline-flex min-h-11 w-full items-center justify-center border border-(--btn-line) px-4 font-semibold text-(--btn-ink)";
-
 export const mapHref = (markerId: string, back: string) =>
   `/map?m=${markerId}&back=${encodeURIComponent(back)}`;
 
@@ -137,7 +135,10 @@ export function PlaceCard({
         route={route}
       />
       <p className="font-medium break-words">{place.name}</p>
-      <a href={mapHref(place.id, back)} className={MAP_LINK}>
+      <a
+        href={mapHref(place.id, back)}
+        className={buttonClass("secondary", "w-full")}
+      >
         Открыть карту
       </a>
     </>

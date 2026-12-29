@@ -17,9 +17,9 @@ import { EventRange } from "@/components/events/event-time";
 import { ImagePicker } from "@/components/social/image-picker";
 import { LocalDateTimeInput } from "@/components/social/local-datetime-input";
 import { PendingButton } from "@/components/social/pending-button";
-import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Card } from "@/components/ui/card";
-import { Notice } from "@/components/ui/notice";
+import { Page, PageHead } from "@/components/ui/page";
+import { Tabs } from "@/components/ui/tabs";
 import { requireUser } from "@/lib/auth/guards";
 import { requireFlag } from "@/lib/flags";
 import { MAX_EVENT_IMAGES, MAX_WINNERS } from "@/lib/social/event-rules";
@@ -63,7 +63,7 @@ async function Results({
   return (
     <>
       <Card>
-        <h2 className="mb-1 text-lg">Итоги</h2>
+        <h2 className="mb-1">Итоги</h2>
         <p className="text-ink-muted mb-4">
           Призёров, рассказ и снимки увидят все, кому видно событие. Любое поле
           можно оставить пустым.
@@ -139,7 +139,7 @@ async function Results({
       </Card>
       {results.images.length > 0 && (
         <Card>
-          <h2 className="mb-3 text-lg">Снимки события</h2>
+          <h2 className="mb-3">Снимки события</h2>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {results.images.map((media, n) => (
               <li key={media}>
@@ -181,97 +181,136 @@ export default async function EditEventPage({
   const event = <input type="hidden" name="event_id" value={id} />;
   const back = <input type="hidden" name="return_to" value={here} />;
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-8">
-      <Breadcrumbs
-        items={[
-          { label: "События", href: "/social/calendar" },
-          { label: e.title, href: eventPath(id) },
-          { label: e.past ? "Итоги" : "Настройки" },
-        ]}
-      />
-      <h1 className="text-[clamp(1.5rem,4vw,2.1rem)] leading-tight">
-        {e.past ? "Итоги события" : "Настроить событие"}
-      </h1>
-      <Notice error={sp.error} ok={sp.ok} okTexts={OK_TEXTS} />
+    <Page
+      narrow
+      up={{ label: e.title, href: eventPath(id) }}
+      feedback={sp}
+      okTexts={OK_TEXTS}
+    >
+      <PageHead title={e.past ? "Итоги события" : "Настроить событие"} />
       {e.past ? (
-        <Results event={e} viewer={viewer} />
+        <div className="flex flex-col gap-5">
+          <Results event={e} viewer={viewer} />
+        </div>
       ) : (
-        <>
-          {organizer && (
-            <Card>
-              <form action={saveEventAction} className="flex flex-col gap-4">
-                {event}
-                <EventFields
-                  value={e}
-                  advanced={calendarEnabled()}
-                  {...await eventFormOptions(viewer.userId!)}
-                />
-                <PendingButton className="self-start" pendingText="Сохраняем…">
-                  Сохранить
-                </PendingButton>
-              </form>
-            </Card>
-          )}
-          <Card>
-            <h2 className="mb-1 text-lg">Перенести</h2>
-            <p className="text-ink-muted mb-4">
-              Сейчас: <EventRange from={e.startsAt} to={e.endsAt} />
-            </p>
-            <form
-              action={rescheduleEventAction}
-              className="flex flex-col items-start gap-4"
-            >
-              {event}
-              {back}
-              <LocalDateTimeInput label="Новое время" withZone={false} />
-              <PendingButton variant="secondary" pendingText="Переносим…">
-                Перенести
-              </PendingButton>
-            </form>
-          </Card>
-          {organizer && calendarEnabled() && !e.started && (
-            <Card>
-              <h2 className="mb-3 text-lg">Пригласить игрока</h2>
-              <form
-                action={inviteEventPlayerAction}
-                className="flex flex-wrap items-end gap-3"
-              >
-                {event}
-                {back}
-                <label className={`${eventLabel} min-w-48 flex-1`}>
-                  Ник игрока
-                  <input
-                    name="nick"
-                    required
-                    pattern="[A-Za-z0-9_]{3,16}"
-                    className={eventField}
-                  />
-                </label>
-                <PendingButton variant="secondary" pendingText="…">
-                  Пригласить
-                </PendingButton>
-              </form>
-            </Card>
-          )}
-          <Card>
-            <h2 className="mb-3 text-lg">Отменить событие</h2>
-            <form
-              action={cancelEventAction}
-              className="flex flex-wrap items-end gap-3"
-            >
-              {event}
-              <input type="hidden" name="return_to" value={eventPath(id)} />
-              <label className={`${eventLabel} min-w-48 flex-1`}>
-                Причина
-                <input name="reason" maxLength={300} className={eventField} />
-              </label>
-              <PendingButton variant="danger" pendingText="Отменяем…">
-                Отменить событие
-              </PendingButton>
-            </form>
-          </Card>
-        </>
+        <Tabs
+          label="Что изменить"
+          tabs={[
+            ...(organizer
+              ? [
+                  {
+                    id: "main",
+                    label: "Событие",
+                    content: (
+                      <Card aria-label="Событие">
+                        <form
+                          action={saveEventAction}
+                          className="flex flex-col gap-4"
+                        >
+                          {event}
+                          <EventFields
+                            value={e}
+                            advanced={calendarEnabled()}
+                            {...await eventFormOptions(viewer.userId!)}
+                          />
+                          <PendingButton
+                            className="self-start"
+                            pendingText="Сохраняем…"
+                          >
+                            Сохранить
+                          </PendingButton>
+                        </form>
+                      </Card>
+                    ),
+                  },
+                ]
+              : []),
+            {
+              id: "move",
+              label: "Время",
+              content: (
+                <Card aria-label="Время">
+                  <p className="text-ink-muted mb-4">
+                    Сейчас: <EventRange from={e.startsAt} to={e.endsAt} />
+                  </p>
+                  <form
+                    action={rescheduleEventAction}
+                    className="flex flex-col items-start gap-4"
+                  >
+                    {event}
+                    {back}
+                    <LocalDateTimeInput label="Новое время" withZone={false} />
+                    <PendingButton variant="secondary" pendingText="Переносим…">
+                      Перенести
+                    </PendingButton>
+                  </form>
+                </Card>
+              ),
+            },
+            ...(organizer && calendarEnabled() && !e.started
+              ? [
+                  {
+                    id: "invite",
+                    label: "Пригласить",
+                    content: (
+                      <Card aria-label="Пригласить игрока">
+                        <form
+                          action={inviteEventPlayerAction}
+                          className="flex flex-wrap items-end gap-3"
+                        >
+                          {event}
+                          {back}
+                          <label className={`${eventLabel} min-w-48 flex-1`}>
+                            Ник игрока
+                            <input
+                              name="nick"
+                              required
+                              pattern="[A-Za-z0-9_]{3,16}"
+                              className={eventField}
+                            />
+                          </label>
+                          <PendingButton variant="secondary" pendingText="…">
+                            Пригласить
+                          </PendingButton>
+                        </form>
+                      </Card>
+                    ),
+                  },
+                ]
+              : []),
+            {
+              id: "cancel",
+              label: "Отменить",
+              content: (
+                <Card aria-label="Отменить событие">
+                  <form
+                    action={cancelEventAction}
+                    className="flex flex-wrap items-end gap-3"
+                  >
+                    {event}
+                    <input
+                      type="hidden"
+                      name="return_to"
+                      value={eventPath(id)}
+                    />
+                    <label className={`${eventLabel} min-w-48 flex-1`}>
+                      Причина
+                      <input
+                        name="reason"
+                        maxLength={300}
+                        className={eventField}
+                      />
+                    </label>
+                    <PendingButton variant="danger" pendingText="Отменяем…">
+                      Отменить событие
+                    </PendingButton>
+                  </form>
+                </Card>
+              ),
+            },
+          ]}
+        />
       )}
-    </div>
+    </Page>
   );
 }

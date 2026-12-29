@@ -3,9 +3,12 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { ProfileView } from "@/components/players/profile-view";
 import { FollowControl } from "@/components/social/thread-controls";
-import { Breadcrumbs } from "@/components/ui/breadcrumbs";
+import { ButtonLink } from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
+import { Page } from "@/components/ui/page";
 import { discussionsEnabled, isFollowing } from "@/lib/community/discussions";
 import { getProfile } from "@/lib/community/profile";
+import { smsEnabled } from "@/lib/community/sms";
 import { isEnabled, requireFlag } from "@/lib/flags";
 import { safeBack, withBack } from "@/lib/nav/back";
 import { safely } from "@/lib/safe";
@@ -45,6 +48,7 @@ export default async function PlayerPage({
     !profile.mine &&
     viewer.userId &&
     viewer.cls !== "restricted";
+  const canWrite = smsEnabled() && !profile.mine && viewer.canPublish;
   const [builds, shots, following, discoveries] = await Promise.all([
     buildsEnabled()
       ? safely(
@@ -65,42 +69,43 @@ export default async function PlayerPage({
   ]);
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8">
-      <Breadcrumbs
-        items={[
-          { label: "Игроки", href: "/players" },
-          { label: profile.nickname },
-        ]}
-        back={
-          listBack ? { href: listBack, label: "← К результатам" } : undefined
-        }
-      />
-      <div className="mt-3">
-        <ProfileView
-          profile={profile}
-          discoveries={discoveries}
-          works={(builds?.builds ?? []).map((b) =>
-            buildTile(b, profile.nickname),
-          )}
-          shots={(shots?.items ?? []).map((g) => ({
-            id: g.id,
-            href: `/social/gallery/${g.id}`,
-            image: `/api/media/${g.id}?size=thumb`,
-            title: g.caption || "Скриншот",
-            note: fullDate(g.createdAt),
-          }))}
-          follow={
-            canFollow && (
+    <Page
+      up={{ label: "Игроки", href: "/players" }}
+      from={listBack ? { href: listBack, label: "К списку" } : undefined}
+      feedback={sp}
+    >
+      <ProfileView
+        profile={profile}
+        discoveries={discoveries}
+        works={(builds?.builds ?? []).map((b) =>
+          buildTile(b, profile.nickname),
+        )}
+        shots={(shots?.items ?? []).map((g) => ({
+          id: g.id,
+          href: `/social/gallery/${g.id}`,
+          image: `/api/media/${g.id}?size=thumb`,
+          title: g.caption || "Скриншот",
+          note: fullDate(g.createdAt),
+        }))}
+        actions={
+          <>
+            {canWrite && (
+              <ButtonLink href={`/dashboard/messages?with=${profile.nickname}`}>
+                <Icon name="mail" />
+                Написать
+              </ButtonLink>
+            )}
+            {canFollow && (
               <FollowControl
                 type="author"
                 id={profile.userId}
                 following={following}
                 back={withBack(`/players/${profile.nickname}`, listBack)}
               />
-            )
-          }
-        />
-      </div>
-    </div>
+            )}
+          </>
+        }
+      />
+    </Page>
   );
 }

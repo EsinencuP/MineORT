@@ -36,8 +36,6 @@ export type GalleryItem = {
 export type GalleryFilter = {
   author?: string;
   category?: string;
-  since?: string;
-  sort?: string;
   page?: number;
 };
 
@@ -123,17 +121,10 @@ export async function listPublicGallery(
     if (!uid) return { items: [] as GalleryItem[], hasMore: false };
     q = q.eq("media.uploader_id", uid);
   }
-  if (f.since === "week" || f.since === "month")
-    q = q.gte(
-      "created_at",
-      new Date(
-        Date.now() - (f.since === "week" ? 7 : 30) * 86_400_000,
-      ).toISOString(),
-    );
   const page = Math.max(0, f.page ?? 0);
   const from = page * limit;
   const { data, error } = await q
-    .order("created_at", { ascending: f.sort === "old" })
+    .order("created_at", { ascending: false })
     .range(from, from + limit); // one extra row tells whether there is a next page
   if (error) throw new Error(`gallery: ${error.message}`);
   const rows = (data ?? []) as unknown as Row[];

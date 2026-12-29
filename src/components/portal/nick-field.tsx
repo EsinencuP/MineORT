@@ -27,7 +27,7 @@ export function NickField({
 
   return (
     <div>
-      <label htmlFor={id} className="mb-2 block font-semibold">
+      <label htmlFor={id} className="mb-2 block font-medium">
         Как вас зовут в Minecraft?
       </label>
       <div className="flex items-center gap-3">
@@ -48,7 +48,7 @@ export function NickField({
           required
           aria-invalid={error ? true : undefined}
           aria-describedby={`${id}-hint`}
-          className={`bg-paper text-ink min-h-14 min-w-0 flex-1 rounded-2xl border px-4 text-lg ${error ? "border-danger" : "border-line"}`}
+          className={"field min-h-14 min-w-0 flex-1 text-lg"}
         />
       </div>
       <p

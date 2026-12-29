@@ -25,7 +25,7 @@ export function CreateInvitationForm({ origin }: { origin: string }) {
         </p>
       )}
       {link && (
-        <div role="status" className="border-line rounded-lg border p-3">
+        <div role="status" className="border-line rounded-btn border p-3">
           <p className="mb-1 text-sm font-medium">
             Ссылка показана один раз, скопируйте её сейчас:
           </p>
@@ -33,7 +33,7 @@ export function CreateInvitationForm({ origin }: { origin: string }) {
             readOnly
             value={link}
             aria-label="Ссылка-приглашение"
-            className="border-line bg-paper text-ink min-h-11 w-full rounded-lg border px-3 font-mono text-sm"
+            className="field min-h-11 w-full font-mono"
           />
         </div>
       )}
