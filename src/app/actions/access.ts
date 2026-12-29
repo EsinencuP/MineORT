@@ -12,7 +12,7 @@ import {
   withdrawApplication,
 } from "@/lib/access/store";
 import { getCurrentUser } from "@/lib/auth/current-user";
-import { confirmGameLogin } from "@/lib/bridge/login";
+import { confirmGameLogin, unlinkGame } from "@/lib/bridge/login";
 import { safeReturnTo } from "@/lib/auth/session-policy";
 
 const str = (v: FormDataEntryValue | null) =>
@@ -94,6 +94,10 @@ export async function confirmGameLoginAction(formData: FormData) {
   return run(formData, "/dashboard", "game_confirmed", (uid) =>
     confirmGameLogin(uid, str(formData.get("code"))),
   );
+}
+
+export async function unlinkGameAction(formData: FormData) {
+  return run(formData, "/dashboard", "game_unlinked", unlinkGame);
 }
 
 export async function withdrawApplicationAction(formData: FormData) {

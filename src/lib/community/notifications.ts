@@ -354,6 +354,23 @@ export async function maintainWaitlists() {
   if (error) throw new Error(`event waitlists: ${error.message}`);
 }
 
+export type DeliveryRow = {
+  channel: "telegram" | "minecraft";
+  kind: string;
+  delivered: number;
+  stopped: number;
+  waiting: number;
+  late: number;
+  last_delivered: string | null;
+};
+
+/** What became of the messages, by channel and kind. */
+export async function deliveryReport() {
+  const { data, error } = await db().rpc("delivery_report");
+  if (error) throw new Error(`delivery report: ${error.message}`);
+  return data as DeliveryRow[];
+}
+
 /** On Monday morning the past week is counted and told once; the database decides when. */
 export async function closeWeek() {
   if (!isEnabled("ff_p1a")) return;

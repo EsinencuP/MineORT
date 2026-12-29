@@ -105,6 +105,8 @@ export default async function DashboardPage({
             ok={sp.ok}
             okTexts={{
               game_confirmed: "Ник подтверждён. Возвращайтесь в игру!",
+              game_unlinked:
+                "Minecraft отвязан. При следующем входе игра покажет новый код.",
               joined: "Вы вступили в гильдию.",
               declined: "Приглашение отклонено.",
               left: "Вы покинули гильдию.",

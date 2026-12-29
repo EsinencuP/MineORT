@@ -39,6 +39,7 @@ export const MENU: MenuItem[] = [
         icon: "bell",
       },
       { label: "Голосования", href: "/social/polls", flag: "ff_p1b_social" },
+      { label: "Хроника", href: "/social/chronicle" },
     ],
   },
   { label: "Как играть", href: "/guide" },

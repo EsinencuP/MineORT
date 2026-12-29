@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { unlinkGameAction } from "@/app/actions/access";
+import { PendingButton } from "@/components/social/pending-button";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { StatusBadge, type BadgeTone } from "@/components/ui/status-badge";
@@ -471,6 +473,24 @@ export function DashboardView(p: DashboardProps) {
             <p>
               Ник в Minecraft: <strong>{p.nick ?? "не указан"}</strong>
             </p>
+            {p.minecraftConfirmed && (
+              <details>
+                <summary className="text-brand-700 inline-flex min-h-11 cursor-pointer items-center underline underline-offset-4">
+                  Отвязать Minecraft
+                </summary>
+                <form
+                  action={unlinkGameAction}
+                  className="flex max-w-prose flex-col items-start gap-3 pb-2"
+                >
+                  <p>
+                    Сайт перестанет получать вашу статистику и точки смерти. Ник
+                    останется за вами, доступ на сервер тоже. Чтобы подключить
+                    игру снова, зайдите на сервер и введите новый код.
+                  </p>
+                  <PendingButton variant="secondary">Отвязать</PendingButton>
+                </form>
+              </details>
+            )}
             <p>
               Правила: {p.settings.rulesAccepted ? "приняты" : "не приняты"}
             </p>

@@ -159,6 +159,7 @@ export const SCREENS = [
         title: "Настройка уведомлений",
         note: "Что и куда присылать",
       },
+      { id: "chronicle", title: "Хроника мира", note: "По дням, с итогами" },
       { id: "wiki", title: "Энциклопедия", note: "Все статьи" },
       {
         id: "wiki-article",

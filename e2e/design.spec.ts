@@ -50,6 +50,7 @@ const STATES: Record<string, string[]> = {
     "event-requests",
     "notifications",
     "notification-settings",
+    "chronicle",
     "wiki",
     "wiki-article",
   ],

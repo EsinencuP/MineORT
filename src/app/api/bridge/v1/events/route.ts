@@ -1,8 +1,7 @@
 import type { NextRequest } from "next/server";
 import { authenticateBridge, bridgeJson, isAuthError } from "@/lib/bridge/auth";
 import { parseGameEvent } from "@/lib/bridge/events";
-import { isEnabled } from "@/lib/flags";
-import { db } from "@/lib/supabase-admin";
+import { keepFailures, recordEvents } from "@/lib/bridge/intake";
 
 export const dynamic = "force-dynamic";
 
@@ -22,18 +21,21 @@ export async function POST(req: NextRequest) {
     return bridgeJson({ error: "ERR_BAD_REQUEST" }, 400);
 
   const events = list.map((e) => parseGameEvent(e));
-  const { data, error } = await db().rpc("bridge_record_events", {
-    p_server: auth.serverId,
-    p_events: events.filter(Boolean),
-    p_markers: isEnabled("ff_p1c_atlas"),
-  });
-  if (error) throw new Error(`bridge_record_events: ${error.message}`);
-  // the database answers in the same order
-  const recorded = (data as { out_result: string }[]).values();
+  const recorded = (
+    await recordEvents(
+      auth.serverId,
+      events.filter((e) => e !== null),
+    )
+  ).values();
+  // diagnostics must not make the server repeat what has been recorded
+  await keepFailures(
+    auth.serverId,
+    list.filter((_, i) => !events[i]),
+  ).catch((e) => console.error("[bridge] refused events are not kept:", e));
   return bridgeJson({
     results: events.map((e, i) =>
       e
-        ? { event_id: e.event_id, result: recorded.next().value!.out_result }
+        ? { event_id: e.event_id, result: recorded.next().value! }
         : {
             event_id: list[i]?.event_id ?? null,
             result: "rejected",

@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { requireStaff } from "@/lib/auth/guards";
 import { JOBS, findProblems, readHealth, type JobName } from "@/lib/ops/health";
 import { listAppErrors } from "@/lib/ops/errors";
+import { DeliveryReport } from "@/components/admin/delivery-report";
+import { deliveryReport } from "@/lib/community/notifications";
+import { safely } from "@/lib/safe";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/states";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -16,7 +19,11 @@ const when = (iso: string | null | undefined) =>
 
 export default async function SystemPage() {
   await requireStaff(["admin"]);
-  const [state, errors] = await Promise.all([readHealth(), listAppErrors()]);
+  const [state, errors, deliveries] = await Promise.all([
+    readHealth(),
+    listAppErrors(),
+    safely("delivery report", deliveryReport, []),
+  ]);
   const problems = findProblems(state);
   const byName = new Map(state.jobs.map((j) => [j.job, j]));
   return (
@@ -77,6 +84,13 @@ export default async function SystemPage() {
             );
           })}
         </ul>
+      </section>
+
+      <section aria-labelledby="deliveries" className="mb-8">
+        <h2 id="deliveries" className="mb-3 text-xl font-semibold">
+          Уведомления за 7 дней
+        </h2>
+        <DeliveryReport rows={deliveries} />
       </section>
 
       <section aria-labelledby="errors">

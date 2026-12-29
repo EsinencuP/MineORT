@@ -61,6 +61,10 @@ export async function confirmGameLogin(userId: string, code: string) {
   if (result !== "ok") throw new AccessError(result);
 }
 
+/** The site forgets which game player this is; the next login asks for a code again. */
+export const unlinkGame = (userId: string) =>
+  rpc<void>("unlink_game", { p_user: userId });
+
 /** True while a code is waiting to be entered: the player has reached the server. */
 export async function hasOpenLoginCode(identityId: string) {
   const { data, error } = await db()

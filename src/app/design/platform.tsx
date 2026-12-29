@@ -26,6 +26,7 @@ import { NotificationSettingsForm } from "@/components/notifications/settings-fo
 import { TelegramCard } from "@/components/notifications/telegram-card";
 import { DEFAULT_PREFERENCES } from "@/lib/community/preferences";
 import { Card } from "@/components/ui/card";
+import { ChronicleView } from "@/components/community/chronicle-view";
 import { WikiArticle, WikiIndex } from "@/components/wiki/wiki-view";
 import { WIKI, wikiEntry } from "@/lib/wiki/catalogue";
 
@@ -545,6 +546,40 @@ export const platformScreens: Record<string, () => React.ReactNode> = {
         </div>
       </div>
     </>
+  ),
+  chronicle: () => (
+    <ChronicleView
+      lines={(
+        [
+          [0, "build", "Чайный дом у водопада", "SunnyDay"],
+          [0, "discovery", "Вишнёвая роща", "Steve_01"],
+          [-1, "event", "Прогулка за лепестками", "Alex"],
+          [-1, "discovery", "Древний город", null],
+          [-3, "project", "Мост через залив", "LongNickname_16x"],
+          [-3, "guild", "Строители севера", null],
+          [-6, "player", "Newbie_7", null],
+        ] as const
+      ).map(([day, kind, title, who], i) => ({
+        kind,
+        title,
+        who,
+        at: at(day, 12).toISOString(),
+        href: `/design/platform/chronicle#${i}`,
+      }))}
+      next={at(-7, 12).toISOString()}
+      kinds={["discovery", "build", "project", "event", "guild", "player"]}
+      kind={null}
+      weeks={[
+        {
+          startsAt: at(-7, 0).toISOString(),
+          numbers: { players: 14, builds: 3, events: 2, discoveries: 5 },
+        },
+        {
+          startsAt: at(-14, 0).toISOString(),
+          numbers: { players: 11, projects: 1 },
+        },
+      ]}
+    />
   ),
   wiki: () => <WikiIndex facts={wikiDemo()} />,
   "wiki-article": () => (

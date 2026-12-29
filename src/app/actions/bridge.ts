@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { AccessError } from "@/lib/access/store";
+import { writeAudit } from "@/lib/audit";
 import { messageFor } from "@/lib/access/messages";
 import { isStepUpFresh } from "@/lib/admin/store";
 import { requireStaff, requireStepUp } from "@/lib/auth/guards";
@@ -15,6 +16,7 @@ import {
   revokeKey,
 } from "@/lib/bridge/admin";
 import { publicKeyBase64, sigKid } from "@/lib/bridge/crypto";
+import { replayFailures } from "@/lib/bridge/intake";
 
 const PATH = "/admin/bridge";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -106,6 +108,13 @@ export async function resendWhitelistAction(formData: FormData) {
 export async function retryActionAction(formData: FormData) {
   const action = id(formData, "action_id");
   return run("retried", (actor) => retryAction(actor, action));
+}
+
+export async function replayFailuresAction() {
+  return run("replayed", async (actor) => {
+    const count = await replayFailures();
+    await writeAudit(actor, "bridge.events_replayed", { count });
+  });
 }
 
 export async function resolveDriftAction(formData: FormData) {

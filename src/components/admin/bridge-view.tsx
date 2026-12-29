@@ -2,12 +2,14 @@ import type { ReactNode } from "react";
 import {
   createServerAction,
   pauseServerAction,
+  replayFailuresAction,
   resendWhitelistAction,
   resolveDriftAction,
   retryActionAction,
   revokeKeyAction,
 } from "@/app/actions/bridge";
 import type { AdminAction, AdminDrift, AdminServer } from "@/lib/bridge/admin";
+import type { EventFailures } from "@/lib/bridge/intake";
 import type { ServerStatus } from "@/lib/site/server-status";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -22,6 +24,7 @@ export type BridgeViewProps = {
   failed: AdminAction[];
   done: AdminAction[];
   drift: AdminDrift[];
+  failures: EventFailures;
   siteUrl: string;
   /** A code was entered in the last 15 minutes: changes are allowed. */
   confirmed: boolean;
@@ -348,6 +351,33 @@ export function BridgeView(p: BridgeViewProps) {
           </ul>
         )}
       </Section>
+
+      {p.failures.length > 0 && (
+        <Section id="events" title="События, которые сайт не понял">
+          <Card className="flex flex-col items-start gap-3">
+            <ul className="flex flex-col gap-1">
+              {p.failures.map((f) => (
+                <li key={f.type}>
+                  <span className="font-mono">{f.type || "без типа"}</span>
+                  <span className="text-ink-muted">
+                    {" "}
+                    · {f.count} · последнее {when(f.last)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="text-ink-muted text-sm">
+              Обычно так бывает, когда плагин новее сайта. Обновите сайт и
+              прочитайте события ещё раз. Они хранятся 30 дней.
+            </p>
+            <form action={replayFailuresAction}>
+              <Button type="submit" variant="secondary">
+                Прочитать ещё раз
+              </Button>
+            </form>
+          </Card>
+        </Section>
+      )}
 
       {p.done.length > 0 && (
         <Section id="done" title="Последние выполненные">
