@@ -222,7 +222,7 @@ export function EventCard({
               <Countdown target={startsAt} />
             </div>
             {joined ? (
-              <StatusBadge tone="ok">Ты участвуешь</StatusBadge>
+              <StatusBadge tone="ok">Вы участвуете</StatusBadge>
             ) : (
               <ButtonLink href={href} className="min-h-11 px-5 text-sm">
                 Участвовать
@@ -327,7 +327,7 @@ export function VoteCard({
       </p>
       <div className="mt-auto">
         {voted ? (
-          <StatusBadge tone="ok">Твой голос учтён</StatusBadge>
+          <StatusBadge tone="ok">Ваш голос учтён</StatusBadge>
         ) : (
           <ButtonLink href={href} className="min-h-11 px-5 text-sm">
             Проголосовать

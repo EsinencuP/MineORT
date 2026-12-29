@@ -31,6 +31,7 @@ export async function sendSmsAction(form: FormData) {
   } catch (error) {
     if (!(error instanceof SocialError)) throw error;
     result = `error=${encodeURIComponent(error.code)}`;
+    if (form.has("with")) result += `&with=${encodeURIComponent(to)}`;
   }
   redirect(`${BACK}?${result}`);
 }

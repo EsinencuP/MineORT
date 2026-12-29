@@ -1,4 +1,5 @@
 import "server-only";
+import { writeAudit } from "@/lib/audit";
 import { isEnabled } from "@/lib/flags";
 import { EVENT_ID } from "@/lib/social/events";
 import { SocialError } from "@/lib/social/errors";
@@ -193,11 +194,17 @@ export async function addComment(
 /** The author takes a comment back; answers to it stay. */
 export async function deleteComment(viewer: Viewer, id: string) {
   const comment = await getComment(viewer, id);
-  if (!comment || comment.author_id !== viewer.userId)
+  const own = comment?.author_id === viewer.userId;
+  if (!comment || !(own || viewer.canModerate))
     throw new SocialError("comment_not_found");
   const { error } = await db()
     .from("community_comments")
     .update({ hidden_at: new Date().toISOString(), pinned: false })
     .eq("id", id);
   if (error) throw new Error(`comment delete: ${error.message}`);
+  if (!own)
+    await writeAudit(viewer.userId!, "comment.hidden_by_moderator", {
+      comment_id: id,
+      author_id: comment.author_id,
+    });
 }

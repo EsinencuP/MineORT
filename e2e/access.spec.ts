@@ -102,7 +102,7 @@ test("admin publishes rules, creates an invitation; a player redeems it", async 
   const bob = await asUser(browser, "bob");
   await bob.goto(path);
   await expect(bob).toHaveURL(/\/onboarding\/minecraft\?code=/);
-  await bob.getByPlaceholder("Твой Minecraft-ник").fill("Bob_E2E");
+  await bob.getByPlaceholder("Ваш Minecraft-ник").fill("Bob_E2E");
   await bob.getByRole("button", { name: "Продолжить" }).click();
   await expect(bob.getByText("Bob_E2E")).toBeVisible();
 
@@ -118,7 +118,7 @@ test("admin publishes rules, creates an invitation; a player redeems it", async 
   // single use: the same code no longer works for anybody else
   const carol = await asUser(browser, "carol");
   await carol.goto(path);
-  await carol.getByPlaceholder("Твой Minecraft-ник").fill("Carol_Inv");
+  await carol.getByPlaceholder("Ваш Minecraft-ник").fill("Carol_Inv");
   await carol.getByRole("button", { name: "Продолжить" }).click();
   await carol.locator("#rules-invite").check();
   await carol.getByRole("button", { name: "Использовать приглашение" }).click();
@@ -140,7 +140,7 @@ test("a player applies and a moderator decision gives access", async ({
   await db.from("rules_acceptances").delete().eq("user_id", carolId);
   const carol = await asUser(browser, "carol");
   await carol.goto("/onboarding/minecraft");
-  const nick = carol.getByPlaceholder("Твой Minecraft-ник");
+  const nick = carol.getByPlaceholder("Ваш Minecraft-ник");
   await nick.fill("ab");
   await expect(
     carol.getByText("3–16 символов", { exact: false }),
@@ -153,7 +153,7 @@ test("a player applies and a moderator decision gives access", async ({
   // an application without the rules checkbox is refused, with it it goes through
   await carol.getByText("Заполнить заявку").click();
   await carol
-    .getByLabel("Почему хочешь присоединиться к MineOrt?")
+    .getByLabel("Почему вы хотите присоединиться к MineOrt?")
     .fill("Хочу играть");
   await carol.getByRole("button", { name: "Отправить заявку" }).click();
   await carol.locator("#rules-app").check();
@@ -179,7 +179,7 @@ test("a player applies and a moderator decision gives access", async ({
   // within 7 days a new application is refused
   await carol.getByText("Заполнить заявку").click();
   await carol
-    .getByLabel("Почему хочешь присоединиться к MineOrt?")
+    .getByLabel("Почему вы хотите присоединиться к MineOrt?")
     .fill("Ещё раз");
   await carol.getByRole("button", { name: "Отправить заявку" }).click();
   await expect(
@@ -201,7 +201,7 @@ test("a player applies and a moderator decision gives access", async ({
   await carol.goto("/onboarding/minecraft");
   await carol.getByText("Заполнить заявку").click();
   await carol
-    .getByLabel("Почему хочешь присоединиться к MineOrt?")
+    .getByLabel("Почему вы хотите присоединиться к MineOrt?")
     .fill("Повторная заявка");
   await carol.getByRole("button", { name: "Отправить заявку" }).click();
   await admin.goto("/admin/applications");

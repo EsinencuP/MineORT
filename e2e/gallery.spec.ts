@@ -319,7 +319,7 @@ test("an image can be reused in a post; deleting it warns, removes it everywhere
   const bob = await asUser(browser, "bob");
   await bob.goto("/social");
   await bob
-    .getByLabel("Чем хочешь поделиться?")
+    .getByLabel("Чем хотите поделиться?")
     .fill(`Пост с картинкой ${RUN}`);
   await bob.getByText("Выбрать из моей галереи").click();
   await bob.getByAltText(CAP1).click();

@@ -28,6 +28,11 @@ export const ACCESS_MESSAGES: Record<string, string> = {
   reason_too_short: "Укажите причину (не короче 3 символов).",
   media_not_found: "Изображение не найдено.",
   comment_not_found: "Комментарий не найден.",
+  collection_invalid:
+    "Проверьте подборку: название от 3 до 80 символов и от 1 до 24 мест.",
+  collection_place_gone:
+    "Одно из мест больше не видно на карте. Обновите страницу и выберите заново.",
+  collection_not_found: "Подборка не найдена.",
   build_forbidden: "Постройки публикуют участники сервера.",
   build_invalid:
     "Проверьте постройку: название от 3 до 120 символов, рассказ до 2000.",

@@ -12,6 +12,7 @@ import {
   createPost,
   decideReport,
   deletePost,
+  editPost,
   reportPost,
   setPinned,
   toggleLike,
@@ -74,6 +75,12 @@ export async function publishPostAction(formData: FormData) {
       incomingPaths: strs(formData, "upload"),
       galleryMediaIds: strs(formData, "gallery_media"),
     }),
+  );
+}
+
+export async function editPostAction(formData: FormData) {
+  return run(formData, "/social", "edited", (viewer) =>
+    editPost(viewer, str(formData.get("post_id")), str(formData.get("body"))),
   );
 }
 

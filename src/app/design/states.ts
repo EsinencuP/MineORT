@@ -160,6 +160,13 @@ export const SCREENS = [
         note: "Что и куда присылать",
       },
       { id: "chronicle", title: "Хроника мира", note: "По дням, с итогами" },
+      { id: "post", title: "Публикация", note: "Своя, с комментариями" },
+      { id: "messages", title: "Личные сообщения", note: "Все собеседники" },
+      { id: "progress", title: "Достижения", note: "И статистика игры" },
+      { id: "bookmarks", title: "Закладки", note: "Всех видов" },
+      { id: "collections", title: "Подборки мест", note: "Список" },
+      { id: "collection", title: "Подборка мест", note: "Своя, открытая" },
+      { id: "collection-form", title: "Подборка: правка", note: "Выбор мест" },
       { id: "wiki", title: "Энциклопедия", note: "Все статьи" },
       {
         id: "wiki-article",

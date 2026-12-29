@@ -168,7 +168,7 @@ test("the wizard cannot be skipped: access forms stay closed until rules and nic
   await expect(
     carol.getByRole("heading", { level: 1, name: /подключим Minecraft/ }),
   ).toBeVisible();
-  await expect(carol.getByPlaceholder("Твой Minecraft-ник")).toBeVisible();
+  await expect(carol.getByPlaceholder("Ваш Minecraft-ник")).toBeVisible();
   await expect(
     carol.getByRole("button", { name: "Отправить заявку" }),
   ).toHaveCount(0);

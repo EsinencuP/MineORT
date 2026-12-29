@@ -7,7 +7,7 @@ import { safely } from "@/lib/safe";
 import { getPublicServerStatus } from "@/lib/site/server-status";
 import { OnboardingView } from "@/components/portal/onboarding-view";
 
-export const metadata: Metadata = { title: "Подключи своего персонажа" };
+export const metadata: Metadata = { title: "Подключите своего персонажа" };
 export const dynamic = "force-dynamic";
 
 const CODE = /^[A-Za-z0-9_-]{8,64}$/;

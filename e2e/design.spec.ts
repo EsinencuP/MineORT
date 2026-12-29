@@ -51,6 +51,13 @@ const STATES: Record<string, string[]> = {
     "notifications",
     "notification-settings",
     "chronicle",
+    "post",
+    "messages",
+    "progress",
+    "bookmarks",
+    "collections",
+    "collection",
+    "collection-form",
     "wiki",
     "wiki-article",
   ],
@@ -102,7 +109,7 @@ test("the nick field previews the avatar and validates the format", async ({
   page,
 }) => {
   await page.goto("/design/onboarding/empty");
-  const nick = page.getByPlaceholder("Твой Minecraft-ник");
+  const nick = page.getByPlaceholder("Ваш Minecraft-ник");
   await nick.fill("ab");
   await expect(page.getByText(/3–16 символов/)).toBeVisible();
   await nick.fill("Steve_01");

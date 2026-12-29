@@ -74,7 +74,7 @@ export function CommentList({
   back,
 }: {
   comments: Comment[];
-  viewer: Pick<Viewer, "userId" | "canPublish">;
+  viewer: Pick<Viewer, "userId" | "canPublish"> & { canModerate?: boolean };
   type: ThreadType;
   id: string;
   back?: string;
@@ -129,7 +129,7 @@ export function CommentList({
                     />
                   </details>
                 )}
-                {mine && (
+                {(mine || viewer.canModerate) && (
                   <details className="open:w-full">
                     <summary className={SUMMARY}>Удалить</summary>
                     <form

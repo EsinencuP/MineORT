@@ -1,12 +1,12 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MuteControl } from "@/components/social/thread-controls";
 import { Thread } from "@/components/social/thread";
-import { Notice } from "@/components/ui/notice";
+import { Page, PageTitle } from "@/components/ui/page";
 import {
   discussionsEnabled,
   threadType,
   threadVisible,
+  type ThreadType,
 } from "@/lib/community/discussions";
 import {
   mutedScopes,
@@ -16,6 +16,42 @@ import { capsFor, levelInGuild } from "@/lib/guilds/store";
 import { getViewer } from "@/lib/social/viewer";
 
 export const metadata = { title: "Обсуждение MineOrt" };
+const ABOUT: Record<
+  ThreadType,
+  { title: string; label: string; href: (id: string) => string }
+> = {
+  post: {
+    title: "Обсуждение",
+    label: "Публикация",
+    href: (id) => `/social/post/${id}`,
+  },
+  event: {
+    title: "Обсуждение",
+    label: "Событие",
+    href: (id) => `/social/calendar/${id}`,
+  },
+  project: {
+    title: "Обсуждение",
+    label: "Проект",
+    href: (id) => `/social/projects/${id}`,
+  },
+  build: {
+    title: "Обсуждение",
+    label: "Постройка",
+    href: (id) => `/social/builds/${id}`,
+  },
+  marker: {
+    title: "Книга гостей",
+    label: "Место на карте",
+    href: (id) => `/map?m=${id}`,
+  },
+  guild: {
+    title: "Доска объявлений",
+    label: "Гильдии",
+    href: () => "/players?tab=guilds",
+  },
+};
+
 export default async function DiscussionPage({
   params,
   searchParams,
@@ -40,42 +76,22 @@ export default async function DiscussionPage({
       ? await levelInGuild(id, viewer.userId)
       : null;
   const canPin = level !== null && capsFor(level).isLeader;
+  const about = ABOUT[type];
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6 sm:px-8 sm:py-10">
-      <Link
-        href={
-          type === "post"
-            ? `/social/post/${id}`
-            : type === "event"
-              ? `/social/calendar/${id}`
-              : type === "project"
-                ? `/social/projects/${id}`
-                : type === "build"
-                  ? `/social/builds/${id}`
-                  : type === "marker"
-                    ? `/map?m=${id}`
-                    : "/players?tab=guilds"
-        }
-        className="text-brand-700 text-sm underline"
-      >
-        ← Назад
-      </Link>
-      <h1 className="text-3xl">
-        {type === "guild"
-          ? "Доска объявлений"
-          : type === "marker"
-            ? "Книга гостей"
-            : "Обсуждение"}
-      </h1>
-      <Notice
-        error={feedback.error}
-        ok={feedback.ok}
-        okTexts={{
-          reported: "Жалоба отправлена.",
-          comment_deleted: "Комментарий удалён.",
-        }}
-      />
-      <div className="flex flex-wrap items-center gap-2">
+    <Page
+      narrow
+      crumbs={[
+        { label: about.label, href: about.href(id) },
+        { label: about.title },
+      ]}
+      feedback={feedback}
+      okTexts={{
+        reported: "Жалоба отправлена.",
+        comment_deleted: "Комментарий удалён.",
+      }}
+    >
+      <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <PageTitle>{about.title}</PageTitle>
         {muted && (
           <MuteControl
             scope={scope}
@@ -83,7 +99,7 @@ export default async function DiscussionPage({
             back={`/social/discussion/${type}/${id}`}
           />
         )}
-      </div>
+      </header>
       <Thread
         viewer={viewer}
         type={type}
@@ -92,6 +108,6 @@ export default async function DiscussionPage({
         canPin={canPin}
         title="Сообщения"
       />
-    </div>
+    </Page>
   );
 }

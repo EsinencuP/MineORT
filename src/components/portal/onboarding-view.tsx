@@ -140,16 +140,16 @@ export function OnboardingView(p: OnboardingProps) {
             ? "Заявка отклонена"
             : "Осталось получить доступ";
   const sub = !hasNick
-    ? "Укажи свой игровой ник, чтобы мы могли подготовить доступ на сервер."
+    ? "Укажите свой игровой ник, чтобы мы могли подготовить доступ на сервер."
     : ready
-      ? "Сервер подтвердил твой допуск. Осталось установить игру и зайти."
+      ? "Сервер подтвердил ваш допуск. Осталось установить игру и зайти."
       : approved
-        ? "Сервер ещё применяет твой допуск. Мы покажем «Можно подключаться», когда он подтвердит."
+        ? "Сервер ещё применяет ваш допуск. Мы покажем «Можно подключаться», когда он подтвердит."
         : pending
           ? "Администрация рассмотрит заявку. Мы сообщим о решении."
           : rejected
-            ? "Решение принято, но ты можешь попробовать снова позже."
-            : "Выбери, как попасть на сервер: по приглашению или заявкой.";
+            ? "Решение принято, но вы можете попробовать снова позже."
+            : "Выберите, как попасть на сервер: по приглашению или заявкой.";
 
   // status line for the final step
   const timeline: { label: string; state: StepState }[] = [
@@ -322,7 +322,7 @@ export function OnboardingView(p: OnboardingProps) {
               <IconBadge>{TicketIcon}</IconBadge>
               <h3 className="font-pixel text-xl">У меня есть приглашение</h3>
               <p className="text-ink-muted text-sm leading-relaxed">
-                Тебя пригласил участник MineOrt? Используй его персональную
+                Вас пригласил участник MineOrt? Используйте его персональную
                 ссылку или код.
               </p>
               <form
@@ -356,7 +356,7 @@ export function OnboardingView(p: OnboardingProps) {
               <IconBadge>{DocIcon}</IconBadge>
               <h3 className="font-pixel text-xl">Хочу подать заявку</h3>
               <p className="text-ink-muted text-sm leading-relaxed">
-                Нет приглашения? Расскажи немного о себе, и администрация
+                Нет приглашения? Расскажите немного о себе, и администрация
                 рассмотрит заявку.
               </p>
               <details
@@ -376,7 +376,7 @@ export function OnboardingView(p: OnboardingProps) {
                     value="/onboarding/minecraft"
                   />
                   <label htmlFor="why" className="text-sm font-medium">
-                    Почему хочешь присоединиться к MineOrt?
+                    Почему вы хотите присоединиться к MineOrt?
                   </label>
                   <textarea
                     id="why"
@@ -387,7 +387,7 @@ export function OnboardingView(p: OnboardingProps) {
                     className="bg-paper text-ink border-line rounded-2xl border px-4 py-3 text-sm"
                   />
                   <label htmlFor="referrer" className="text-sm font-medium">
-                    Кто тебя пригласил или откуда узнал о сервере?{" "}
+                    Кто вас пригласил или откуда вы узнали о сервере?{" "}
                     <span className="text-ink-muted">(необязательно)</span>
                   </label>
                   <input
@@ -478,8 +478,8 @@ export function OnboardingView(p: OnboardingProps) {
                 className="bg-info-bg text-info rounded-2xl px-4 py-3 text-sm font-medium"
               >
                 {p.serverState === "unknown"
-                  ? "Игровой сервер ещё не подключён к сайту. Допуск сохранён: как только сервер заработает, мы добавим тебя в whitelist сами. Сайт и сообщество доступны уже сейчас."
-                  : "Сервер ещё применяет твой допуск. Обычно это занимает пару минут. Сайт и сообщество доступны уже сейчас."}
+                  ? "Игровой сервер ещё не подключён к сайту. Допуск сохранён: как только сервер заработает, мы добавим вас в whitelist сами. Сайт и сообщество доступны уже сейчас."
+                  : "Сервер ещё применяет ваш допуск. Обычно это занимает пару минут. Сайт и сообщество доступны уже сейчас."}
               </p>
               <ButtonLink
                 href="/dashboard"

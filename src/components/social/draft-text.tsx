@@ -28,7 +28,7 @@ export function DraftText({
       maxLength={2000}
       rows={4}
       ref={ref}
-      placeholder="Расскажи о постройке, находке или планах"
+      placeholder="Расскажите о постройке, находке или планах"
       onChange={(event) => {
         try {
           sessionStorage.setItem(key, event.target.value);

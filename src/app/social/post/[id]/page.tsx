@@ -1,6 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PostCard } from "@/components/social/post-card";
+import { Thread } from "@/components/social/thread";
+import { Page } from "@/components/ui/page";
 import { discussionsEnabled } from "@/lib/community/discussions";
 import { getFeedPost } from "@/lib/social/store";
 import { getViewer } from "@/lib/social/viewer";
@@ -12,23 +13,39 @@ export const metadata = {
 
 export default async function PostPage({
   params,
+  searchParams,
 }: PageProps<"/social/post/[id]">) {
   if (!discussionsEnabled()) notFound();
-  const [{ id }, viewer] = await Promise.all([params, getViewer()]);
+  const [{ id }, sp, viewer] = await Promise.all([
+    params,
+    searchParams,
+    getViewer(),
+  ]);
   const post = await getFeedPost(viewer, id);
   if (!post) notFound();
+  const here = `/social/post/${id}`;
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6 sm:px-8 sm:py-10">
-      <Link href="/social" className="text-brand-700 text-sm underline">
-        ← Лента
-      </Link>
-      <h1 className="sr-only">Публикация</h1>
-      <PostCard
-        post={post}
-        viewer={viewer}
-        back={`/social/post/${id}`}
-        advanced
-      />
-    </div>
+    <Page
+      narrow
+      crumbs={[{ label: "Лента", href: "/social" }, { label: "Публикация" }]}
+      feedback={sp}
+      okTexts={{
+        edited: "Изменения сохранены.",
+        reported: "Жалоба отправлена модераторам.",
+        comment_deleted: "Комментарий удалён.",
+      }}
+    >
+      <h1 className="sr-only">Публикация игрока {post.author.name}</h1>
+      <div className="flex flex-col gap-6">
+        <PostCard post={post} viewer={viewer} back={here} advanced />
+        <Thread
+          viewer={viewer}
+          type="post"
+          id={id}
+          back={here}
+          focus={typeof sp.focus === "string" ? sp.focus : undefined}
+        />
+      </div>
+    </Page>
   );
 }

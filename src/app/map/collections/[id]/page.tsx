@@ -1,56 +1,47 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Card } from "@/components/ui/card";
+import { CollectionView } from "@/components/map/collections";
+import { Page } from "@/components/ui/page";
 import { getCollection } from "@/lib/map/collections";
 import { getMarkersForCollection, getMarkerViewer } from "@/lib/map/markers";
+import { authorsOf } from "@/lib/social/authors";
 
-export const metadata = { title: "Подборка атласа MineOrt" };
+export const metadata = { title: "Подборка мест" };
 
 export default async function CollectionPage({
   params,
+  searchParams,
 }: PageProps<"/map/collections/[id]">) {
-  const [{ id }, viewer] = await Promise.all([params, getMarkerViewer()]);
+  const [{ id }, viewer, feedback] = await Promise.all([
+    params,
+    getMarkerViewer(),
+    searchParams,
+  ]);
   const collection = await getCollection(viewer.userId, id);
   if (!collection) notFound();
-  const markers = await getMarkersForCollection(viewer, collection.marker_ids);
+  const [places, authors] = await Promise.all([
+    getMarkersForCollection(viewer, collection.marker_ids),
+    authorsOf([collection.author_id]),
+  ]);
+  const author = authors.get(collection.author_id)?.name ?? "Игрок";
+  const mine = collection.author_id === viewer.userId;
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6 sm:px-8 sm:py-10">
-      <Link
-        href="/map/collections"
-        className="text-brand-700 text-sm underline"
-      >
-        ← Подборки атласа
-      </Link>
-      <h1 className="text-3xl break-words">{collection.title}</h1>
-      {collection.description && (
-        <p className="text-ink-muted break-words whitespace-pre-line">
-          {collection.description}
-        </p>
-      )}
-      {!markers.length && (
-        <p className="text-ink-muted text-sm">
-          В этой подборке пока нет доступных мест.
-        </p>
-      )}
-      <ol className="flex flex-col gap-3">
-        {markers.map((marker) => (
-          <li key={marker.id}>
-            <Card className="flex flex-col gap-2">
-              <Link
-                href={`/map?m=${marker.id}&back=${encodeURIComponent(`/map/collections/${id}`)}`}
-                className="text-brand-700 font-semibold underline"
-              >
-                {marker.name}
-              </Link>
-              {marker.description && (
-                <p className="text-ink-muted text-sm break-words">
-                  {marker.description}
-                </p>
-              )}
-            </Card>
-          </li>
-        ))}
-      </ol>
-    </div>
+    <Page
+      crumbs={[
+        { label: "Карта", href: "/map" },
+        { label: "Подборки мест", href: "/map/collections" },
+        { label: collection.title },
+      ]}
+      feedback={feedback}
+      okTexts={{ saved: "Подборка сохранена." }}
+    >
+      <CollectionView
+        collection={{ ...collection, places: places.length, author }}
+        author={author}
+        places={places}
+        mine={mine}
+        canDelete={mine || viewer.moderator}
+        url={`${process.env.APP_URL?.replace(/\/$/, "") ?? ""}/map/collections/${id}`}
+      />
+    </Page>
   );
 }

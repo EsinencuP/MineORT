@@ -26,9 +26,21 @@ import { NotificationSettingsForm } from "@/components/notifications/settings-fo
 import { TelegramCard } from "@/components/notifications/telegram-card";
 import { DEFAULT_PREFERENCES } from "@/lib/community/preferences";
 import { Card } from "@/components/ui/card";
+import { BookmarksView } from "@/components/community/bookmarks-view";
 import { ChronicleView } from "@/components/community/chronicle-view";
+import { MessagesView } from "@/components/community/messages-view";
+import { ProgressView } from "@/components/community/progress-view";
+import {
+  CollectionForm,
+  CollectionList,
+  CollectionView,
+} from "@/components/map/collections";
+import { PostCard } from "@/components/social/post-card";
 import { WikiArticle, WikiIndex } from "@/components/wiki/wiki-view";
 import { WIKI, wikiEntry } from "@/lib/wiki/catalogue";
+import type { PlaceOption } from "@/lib/map/collections";
+import type { FeedPost } from "@/lib/social/store";
+import type { Viewer } from "@/lib/social/viewer";
 
 // Screens of the platform on demonstration data: the same components as on the real pages.
 
@@ -171,6 +183,53 @@ const build = (): BuildViewProps => ({
     </section>
   ),
 });
+
+const me: Viewer = {
+  userId: "demo",
+  cls: "member",
+  canPublish: true,
+  canModerate: false,
+} as Viewer;
+
+const post: FeedPost = {
+  id: "1",
+  kind: "post",
+  body: "Закончили причал на восточном берегу. Лодки берите в сундуке слева, верните потом, пожалуйста.",
+  visibility: "public",
+  pinned: false,
+  createdAt: inDays(-1),
+  editedAt: inDays(0),
+  author: { id: "demo", name: "SunnyDay", nick: "SunnyDay" },
+  images: [],
+  likes: 7,
+  liked: true,
+  mine: true,
+  reactions: Object.fromEntries(
+    ["like", "fire", "build", "wow"].map((k, i) => [
+      k,
+      { count: i, mine: false },
+    ]),
+  ) as FeedPost["reactions"],
+  linked: null,
+  followingAuthor: false,
+  bookmarked: false,
+};
+
+const collection = {
+  id: "1",
+  title: "Первый день на сервере",
+  description:
+    "Куда зайти новичку: еда, инструменты и дорога до портала. Весь путь занимает десять минут.",
+  visibility: "public" as "public" | "private",
+  places: 3,
+  author: "SunnyDay",
+};
+const places: PlaceOption[] = [
+  { id: "1", name: "Порт", icon: "boat", dim: "overworld" },
+  { id: "2", name: "Общая ферма", icon: "house", dim: "overworld" },
+  { id: "3", name: "Хаб порталов", icon: "portal", dim: "nether" },
+  { id: "4", name: "Маяк", icon: "sun", dim: "overworld" },
+];
 
 const project = (over: Partial<ProjectDetail> = {}): ProjectViewProps => ({
   project: {
@@ -580,6 +639,128 @@ export const platformScreens: Record<string, () => React.ReactNode> = {
         },
       ]}
     />
+  ),
+  post: () => (
+    <div className="mx-auto max-w-3xl">
+      <h1 className="sr-only">Публикация</h1>
+      <PostCard post={post} viewer={me} back="/social/post/1" advanced />
+      <section className="mt-6">
+        <h2 className="text-lg">Комментарии, 2</h2>
+        <CommentList
+          comments={[
+            comment(2, "Noor_K", "Лестницу бы пошире."),
+            comment(1, "demo", "Сделаем на выходных."),
+          ]}
+          viewer={me}
+          type="post"
+          id="1"
+        />
+      </section>
+    </div>
+  ),
+  messages: () => (
+    <MessagesView
+      operation="demo"
+      mode="limited"
+      contacts={[
+        { nick: "Noor_K", relation: "allow" },
+        { nick: "LongNickname_16x", relation: "block" },
+      ]}
+      messages={[
+        {
+          id: "1",
+          incoming: true,
+          body: "Привет! Можно взять у тебя пшеницы для склада? Отдам рельсами.",
+          created_at: inDays(0),
+          peer: { name: "Kai_Stone", nick: "Kai_Stone" },
+        },
+        {
+          id: "2",
+          incoming: false,
+          body: "Завтра в 19:00 у порта.",
+          created_at: inDays(-1),
+          peer: { name: "Alex_B", nick: "Alex_B" },
+        },
+      ]}
+    />
+  ),
+  progress: () => (
+    <ProgressView
+      progress={{
+        metrics: [
+          { metric: "play_ticks", label: "Время в игре", text: "42 ч" },
+          { metric: "mined", label: "Добыто блоков", text: "18 320" },
+          { metric: "deaths", label: "Смерти", text: "14" },
+          { metric: "walked", label: "Пройдено", text: "126 км" },
+        ],
+        awards: [
+          { code: "marker", earned_at: inDays(-12) },
+          { code: "build", earned_at: inDays(-4) },
+        ],
+      }}
+      seasons={[]}
+    />
+  ),
+  bookmarks: () => (
+    <div className="mx-auto max-w-3xl">
+      <BookmarksView
+        items={[
+          {
+            id: "1",
+            type: "build",
+            title: "Мельница в Медовой долине",
+            href: "/design/platform/build",
+          },
+          {
+            id: "2",
+            type: "post",
+            title:
+              "Собираем команду на экспедицию к океанскому монументу в субботу вечером",
+            href: "/design/platform/post",
+          },
+          { id: "3", type: "marker", title: "Порт", href: "/map" },
+          { id: "4", type: "media", title: null, href: "/social/gallery" },
+        ]}
+      />
+    </div>
+  ),
+  collections: () => (
+    <>
+      <h1 className="mb-5 text-3xl">Подборки мест</h1>
+      <CollectionList
+        items={[
+          collection,
+          {
+            ...collection,
+            id: "2",
+            title: "Мои заначки",
+            description: "",
+            visibility: "private",
+            places: 1,
+          },
+        ]}
+      />
+    </>
+  ),
+  collection: () => (
+    <CollectionView
+      collection={collection}
+      author="SunnyDay"
+      places={places.map((p) => ({ ...p, description: "Вход с воды." }))}
+      mine
+      canDelete
+      url="https://mineort.example/map/collections/1"
+    />
+  ),
+  "collection-form": () => (
+    <div className="mx-auto max-w-3xl">
+      <h1 className="mb-4 text-3xl">Изменить подборку</h1>
+      <CollectionForm
+        value={{ ...collection, author_id: "demo", marker_ids: ["1", "2"] }}
+        places={["1", "2"]}
+        options={places}
+      />
+    </div>
   ),
   wiki: () => <WikiIndex facts={wikiDemo()} />,
   "wiki-article": () => (

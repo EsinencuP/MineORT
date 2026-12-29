@@ -451,6 +451,29 @@ async function loadPost(id: string) {
 }
 
 /** Soft delete by the author or a moderator; images lose their link at once, files go after 30 days. */
+/** The author corrects the text; the pictures and the audience stay as they were published. */
+export async function editPost(viewer: Viewer, postId: string, text: string) {
+  if (!viewer.userId || !viewer.canPublish)
+    throw new SocialError("post_forbidden");
+  const body = text.trim();
+  if (body.length < 1 || body.length > 2000)
+    throw new SocialError("post_empty");
+  if (!(await withinLimit(`post-edit:${viewer.userId}`, 3600, 30)))
+    throw new SocialError("post_rate_limited");
+  const { data, error } = await db()
+    .from("posts")
+    .update({ body, edited_at: new Date().toISOString() })
+    .eq("id", postId)
+    .eq("author_id", viewer.userId)
+    .eq("moderation_status", "approved")
+    .is("deleted_at", null)
+    .select("kind");
+  if (error) throw new Error(`post edit: ${error.message}`);
+  if (!data.length) throw new SocialError("post_not_found");
+  if (data[0].kind === "news")
+    await writeAudit(viewer.userId, "news.edited", { post_id: postId });
+}
+
 export async function deletePost(
   viewer: Viewer,
   postId: string,

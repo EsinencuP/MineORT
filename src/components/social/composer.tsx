@@ -26,7 +26,7 @@ export function Composer({
         <input type="hidden" name="return_to" value={back} />
         <div className="flex flex-col gap-2">
           <label htmlFor="post-body" className="font-semibold">
-            Чем хочешь поделиться?
+            Чем хотите поделиться?
           </label>
           {viewer.userId ? (
             <DraftText
@@ -41,7 +41,7 @@ export function Composer({
               required
               maxLength={2000}
               rows={4}
-              placeholder="Расскажи о постройке, находке или планах"
+              placeholder="Расскажите о постройке, находке или планах"
               className="bg-paper text-ink border-line rounded-2xl border px-4 py-3"
             />
           )}

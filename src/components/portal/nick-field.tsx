@@ -28,7 +28,7 @@ export function NickField({
   return (
     <div>
       <label htmlFor={id} className="mb-2 block font-semibold">
-        Как тебя зовут в Minecraft?
+        Как вас зовут в Minecraft?
       </label>
       <div className="flex items-center gap-3">
         <MinecraftAvatar
@@ -40,7 +40,7 @@ export function NickField({
           name="nick"
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          placeholder="Твой Minecraft-ник"
+          placeholder="Ваш Minecraft-ник"
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
@@ -57,7 +57,7 @@ export function NickField({
         aria-live="polite"
       >
         {error ??
-          "Введи точное имя, с которым будешь подключаться к серверу. Лицензия не нужна."}
+          "Введите точное имя, с которым будете подключаться к серверу. Лицензия не нужна."}
       </p>
     </div>
   );

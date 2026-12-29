@@ -9,15 +9,15 @@ export type LoginError =
 const ERRORS: Record<LoginError, { title: string; text: string }> = {
   cancelled: {
     title: "Вход отменён",
-    text: "Ты закрыл окно Telegram до подтверждения. Ничего страшного: попробуй ещё раз.",
+    text: "Окно Telegram закрылось до подтверждения. Попробуйте ещё раз.",
   },
   invalid: {
     title: "Не удалось подтвердить вход",
-    text: "Что-то пошло не так при проверке. Начни вход заново.",
+    text: "Что-то пошло не так при проверке. Начните вход заново.",
   },
   rate_limited: {
     title: "Слишком много попыток",
-    text: "Подожди минуту и попробуй снова.",
+    text: "Подождите минуту и попробуйте снова.",
   },
   blocked: {
     title: "Этот аккаунт не может войти",
@@ -25,7 +25,7 @@ const ERRORS: Record<LoginError, { title: string; text: string }> = {
   },
   not_configured: {
     title: "Вход временно недоступен",
-    text: "Мы уже разбираемся. Попробуй чуть позже.",
+    text: "Мы уже разбираемся. Попробуйте чуть позже.",
   },
 };
 
@@ -98,16 +98,16 @@ export function LoginView({
       <div className="relative z-10">
         <p className="eyebrow">Добро пожаловать в MineOrt</p>
         <h1 className="mt-4 text-[clamp(2.3rem,6vw,3.6rem)] leading-[1.02]">
-          Твоё приключение начинается здесь
+          Ваше приключение начинается здесь
         </h1>
         <p className="text-ink-muted mt-4 max-w-md text-base leading-relaxed">
-          Присоединяйся к MineOrt — миру, который мы создаём вместе.
+          Присоединяйтесь к MineOrt: этот мир мы создаём вместе.
         </p>
 
         <Card className="mt-7 max-w-md">
           <h2 className="text-2xl">Войти в MineOrt</h2>
           <p className="text-ink-muted mt-2 text-sm leading-relaxed">
-            Используй Telegram, чтобы получить доступ к игровому порталу.
+            Используйте Telegram, чтобы получить доступ к игровому порталу.
             Никаких дополнительных паролей.
           </p>
 
@@ -127,7 +127,7 @@ export function LoginView({
             <TelegramLoginButton href={href} startLoading={startLoading} />
           </div>
           <p className="text-ink-muted mt-3 text-center text-sm">
-            Твой Minecraft-аккаунт привяжем на следующем шаге.
+            Ваш Minecraft-аккаунт привяжем на следующем шаге.
           </p>
           <p className="text-ink-muted mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1 text-xs">
             <Link

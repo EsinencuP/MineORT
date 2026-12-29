@@ -2,6 +2,7 @@ import Link from "next/link";
 import { bookmarkAction, reactPostAction } from "@/app/actions/discussions";
 import {
   deletePostAction,
+  editPostAction,
   likePostAction,
   pinPostAction,
   reportPostAction,
@@ -11,7 +12,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { MinecraftAvatar } from "@/components/portal/minecraft-avatar";
 import { POST_REACTIONS, postLink, type FeedPost } from "@/lib/social/store";
 import type { Viewer } from "@/lib/social/viewer";
-import { FollowControl, ThreadLink } from "./thread-controls";
+import { FollowControl } from "./thread-controls";
 
 const fmt = (iso: string) =>
   new Intl.DateTimeFormat("ru-RU", {
@@ -53,6 +54,9 @@ export async function PostCard({
   const linkedHref = linked?.href.startsWith("/map?")
     ? `${linked.href}&back=${encodeURIComponent(back)}&post=${post.id}`
     : linked?.href;
+  // the page of the post itself is gone after the deletion
+  const ownPage = back.startsWith("/social/post/");
+  const afterDelete = ownPage ? "/social" : back;
   const postUrl = `${process.env.APP_URL?.replace(/\/$/, "") ?? ""}/social/post/${post.id}`;
   return (
     <Card
@@ -117,7 +121,7 @@ export async function PostCard({
         </Link>
       )}
 
-      <footer className="border-line flex flex-wrap items-center gap-2 border-t pt-3">
+      <footer className="border-line relative flex flex-wrap items-center gap-2 border-t pt-3">
         {canInteract ? (
           <form action={advanced ? reactPostAction : likePostAction}>
             <input type="hidden" name="post_id" value={post.id} />
@@ -157,7 +161,14 @@ export async function PostCard({
                   </button>
                 </form>
               ))}
-            <ThreadLink type="post" id={post.id} />
+            {!ownPage && (
+              <Link
+                href={`/social/post/${post.id}#comments`}
+                className="hover:bg-brand-50 rounded-btn inline-flex min-h-11 items-center px-2 text-sm"
+              >
+                Обсуждение
+              </Link>
+            )}
             {canInteract && (
               <form action={bookmarkAction}>
                 <input type="hidden" name="type" value="post" />
@@ -240,6 +251,39 @@ export async function PostCard({
               </form>
             </details>
           )}
+          {post.mine && viewer.canPublish && (
+            // on a phone the form takes the width of the card
+            <details className="sm:relative">
+              <summary className="text-ink-muted hover:bg-brand-50 flex min-h-11 cursor-pointer list-none items-center rounded-full px-3 text-sm">
+                Изменить
+              </summary>
+              <form
+                action={editPostAction}
+                className="border-line bg-paper absolute right-0 bottom-full z-10 mb-2 flex w-full flex-col gap-2 rounded-2xl border p-3 shadow-[var(--shadow-card)] sm:w-96"
+              >
+                <input type="hidden" name="post_id" value={post.id} />
+                <input type="hidden" name="return_to" value={back} />
+                <label className="text-sm font-medium" htmlFor={`e-${post.id}`}>
+                  Текст публикации
+                </label>
+                <textarea
+                  id={`e-${post.id}`}
+                  name="body"
+                  required
+                  maxLength={2000}
+                  rows={6}
+                  defaultValue={post.body}
+                  className="bg-paper text-ink border-line rounded-xl border px-3 py-2 text-base sm:text-sm"
+                />
+                <button
+                  type="submit"
+                  className="bg-brand-600 text-on-brand rounded-btn min-h-11 px-4 text-sm font-semibold"
+                >
+                  Сохранить
+                </button>
+              </form>
+            </details>
+          )}
           {canDelete && (
             <details className="relative">
               <summary className="text-danger hover:bg-danger-bg flex min-h-11 cursor-pointer list-none items-center rounded-full px-3 text-sm">
@@ -250,7 +294,7 @@ export async function PostCard({
                 className="border-line bg-paper absolute right-0 bottom-full z-10 mb-2 flex w-64 flex-col gap-2 rounded-2xl border p-3 shadow-[var(--shadow-card)]"
               >
                 <input type="hidden" name="post_id" value={post.id} />
-                <input type="hidden" name="return_to" value={back} />
+                <input type="hidden" name="return_to" value={afterDelete} />
                 {!post.mine && (
                   <>
                     <label

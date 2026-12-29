@@ -119,7 +119,7 @@ async function publish(
   opts: { image?: Buffer; private?: boolean } = {},
 ) {
   await page.goto("/social");
-  await page.getByLabel("Чем хочешь поделиться?").fill(text);
+  await page.getByLabel("Чем хотите поделиться?").fill(text);
   if (opts.image) {
     await page.locator('input[type="file"]').setInputFiles({
       name: "shot.png",
@@ -175,7 +175,7 @@ test("a disguised SVG is refused and no post is created", async ({
 }) => {
   const bob = await asUser(browser, "bob");
   await bob.goto("/social");
-  await bob.getByLabel("Чем хочешь поделиться?").fill(`Ловушка ${TAG}`);
+  await bob.getByLabel("Чем хотите поделиться?").fill(`Ловушка ${TAG}`);
   await bob.locator('input[type="file"]').setInputFiles({
     name: "trap.png",
     mimeType: "image/png",
@@ -214,7 +214,7 @@ test("visibility: guest sees only news; a player without admission reads but can
 
   const alice = await asUser(browser, "alice");
   await alice.goto("/social");
-  await alice.getByLabel("Чем хочешь поделиться?").fill(`Новость ${TAG}`);
+  await alice.getByLabel("Чем хотите поделиться?").fill(`Новость ${TAG}`);
   await alice.getByLabel("Официальная новость").check();
   await alice.getByLabel("Закрепить").check();
   await alice.getByRole("button", { name: "Опубликовать" }).click();

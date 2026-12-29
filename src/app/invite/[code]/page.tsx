@@ -20,9 +20,10 @@ export default async function InvitePage({
   return (
     <div className="mx-auto w-full max-w-xl px-4 py-10 sm:px-8">
       <p className="eyebrow">Приглашение</p>
-      <h1 className="mt-3 text-3xl">Тебя пригласили в MineOrt</h1>
+      <h1 className="mt-3 text-3xl">Вас пригласили в MineOrt</h1>
       <p className="text-ink-muted mt-3">
-        Войди через Telegram, и мы подставим код приглашения на следующем шаге.
+        Войдите через Telegram, и мы подставим код приглашения на следующем
+        шаге.
       </p>
       <Card className="mt-6 flex flex-col gap-4">
         <TelegramLoginButton
