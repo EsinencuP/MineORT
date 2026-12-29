@@ -66,6 +66,24 @@ export async function listPlayers(
   };
 }
 
+/** Which of these names have a profile the viewer can open: the name in small letters → as it is. */
+export async function playersNamed(viewer: Viewer, nicks: string[]) {
+  const wanted = [...new Set(nicks.map((nick) => nick.toLowerCase()))]
+    .filter((nick) => /^\w{3,16}$/.test(nick))
+    .slice(0, 20);
+  if (!wanted.length) return new Map<string, string>();
+  const { data, error } = await members(rankOf(viewer))
+    .select("nickname")
+    .or(wanted.map((nick) => `nickname.ilike.${nick}`).join(","));
+  if (error) throw new Error(`players by name: ${error.message}`);
+  return new Map(
+    (data as { nickname: string }[]).map((p) => [
+      p.nickname.toLowerCase(),
+      p.nickname,
+    ]),
+  );
+}
+
 export type ProfileEvent = {
   id: string;
   title: string;

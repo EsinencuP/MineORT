@@ -3,6 +3,8 @@ import { PostCard } from "@/components/social/post-card";
 import { Thread } from "@/components/social/thread";
 import { Page } from "@/components/ui/page";
 import { discussionsEnabled } from "@/lib/community/discussions";
+import { safely } from "@/lib/safe";
+import { linkCard } from "@/lib/social/linked";
 import { getFeedPost } from "@/lib/social/store";
 import { getViewer } from "@/lib/social/viewer";
 
@@ -37,7 +39,17 @@ export default async function PostPage({
     >
       <h1 className="sr-only">Публикация игрока {post.author.name}</h1>
       <div className="flex flex-col gap-6">
-        <PostCard post={post} viewer={viewer} back={here} advanced />
+        <PostCard
+          post={post}
+          viewer={viewer}
+          back={here}
+          advanced
+          about={await safely(
+            "post link",
+            () => linkCard(viewer, post.linked),
+            null,
+          )}
+        />
         <Thread
           viewer={viewer}
           type="post"

@@ -4,6 +4,7 @@ import { isEnabled } from "@/lib/flags";
 import { STATUS_LABEL } from "@/lib/projects/store";
 import { projectsAtMarker, type StageStatus } from "@/lib/projects/work";
 import { buildsAtMarker, buildsEnabled } from "@/lib/social/builds";
+import { postsAbout } from "@/lib/social/store";
 import { getViewer } from "@/lib/social/viewer";
 import { wikiEntry } from "@/lib/wiki/catalogue";
 import { wikiFacts, type WikiFacts } from "@/lib/wiki/facts";
@@ -38,6 +39,10 @@ export type MarkerLinks = {
   } | null;
   /** The latest notes of guests; null when this place has no guest book for this viewer. */
   guests: { author: string; body: string }[] | null;
+  /** Posts of the feed about this place. */
+  posts: { id: string; author: string; body: string }[];
+  /** The viewer may write a post about it. */
+  canTell: boolean;
   /** The marker is the viewer's own, so they may tell about what they built here. */
   canAddBuild: boolean;
 };
@@ -79,10 +84,13 @@ async function guestsAt(id: string) {
   return (
     thread?.comments.slice(0, 3).map((c) => ({
       author: c.nick ?? c.author,
-      body: c.body.length > 120 ? `${c.body.slice(0, 120)}…` : c.body,
+      body: cut(c.body, 120),
     })) ?? null
   );
 }
+
+const cut = (text: string, length: number) =>
+  text.length > length ? `${text.slice(0, length)}…` : text;
 
 export async function markerLinks(
   v: MarkerViewer,
@@ -90,12 +98,14 @@ export async function markerLinks(
 ): Promise<MarkerLinks> {
   const marker = await getVisibleMarkerRow(v, id);
   if (!marker) throw new MarkerError("marker_not_found");
-  const [builds, projects, events, wiki, guests] = await Promise.all([
+  const viewer = await getViewer();
+  const [builds, projects, events, wiki, guests, posts] = await Promise.all([
     buildsEnabled() ? buildsAtMarker(id) : [],
     isEnabled("ff_p1a") ? projectsAtMarker(id) : [],
     eventsAt(id),
     articleAt(marker.wiki_code),
     guestsAt(id),
+    isEnabled("ff_p1a") ? postsAbout(viewer, { type: "marker", id }) : [],
   ]);
   return {
     builds: builds.map(({ id, title, authors, image }) => ({
@@ -108,6 +118,12 @@ export async function markerLinks(
     events,
     wiki,
     guests,
+    posts: posts.map((p) => ({
+      id: p.id,
+      author: p.author.name,
+      body: cut(p.body, 90),
+    })),
+    canTell: isEnabled("ff_p1a") && discussionsEnabled() && viewer.canPublish,
     canAddBuild: buildsEnabled() && v.member && v.userId === marker.author_id,
   };
 }

@@ -3,10 +3,12 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { EventView } from "@/components/events/event-view";
 import { RaidContributions } from "@/components/social/raid-contributions";
+import { AboutPosts } from "@/components/social/about-posts";
 import { Thread } from "@/components/social/thread";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Notice } from "@/components/ui/notice";
 import { requireFlag } from "@/lib/flags";
+import { safeBack } from "@/lib/nav/back";
 import { safely } from "@/lib/safe";
 import { placeOf } from "@/lib/social/builds";
 import {
@@ -64,6 +66,7 @@ export default async function EventPage({
   const event = EVENT_ID.test(id) ? await loadEvent(id) : null;
   if (!event) notFound();
   const here = eventPath(id);
+  const fromMap = safeBack(sp.back, ["/map"]);
   const [place, project, results, people, requests] = await Promise.all([
     placeOf(event.markerId),
     eventProject(event),
@@ -78,6 +81,7 @@ export default async function EventPage({
           { label: "События", href: "/social/calendar" },
           { label: event.title },
         ]}
+        back={fromMap ? { href: fromMap, label: "← К карте" } : undefined}
       />
       <div className="mt-3 mb-4 empty:hidden">
         <Notice error={sp.error} ok={sp.ok} okTexts={OK_TEXTS} />
@@ -98,13 +102,20 @@ export default async function EventPage({
         back={here}
         extra={<RaidContributions event={event} viewer={viewer} />}
         comments={
-          <Thread
-            viewer={viewer}
-            type="event"
-            id={id}
-            back={here}
-            focus={typeof sp.focus === "string" ? sp.focus : undefined}
-          />
+          <>
+            <AboutPosts
+              viewer={viewer}
+              about={{ type: "event", id }}
+              path={here}
+            />
+            <Thread
+              viewer={viewer}
+              type="event"
+              id={id}
+              back={here}
+              focus={typeof sp.focus === "string" ? sp.focus : undefined}
+            />
+          </>
         }
       />
     </div>

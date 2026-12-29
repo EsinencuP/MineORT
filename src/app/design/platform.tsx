@@ -36,6 +36,10 @@ import {
   CollectionList,
   CollectionView,
 } from "@/components/map/collections";
+import { AboutPostsView } from "@/components/social/about-posts";
+import { Composer } from "@/components/social/composer";
+import { FeedFrame, FeedList } from "@/components/social/feed-frame";
+import { NowColumn } from "@/components/social/now-column";
 import { PostCard } from "@/components/social/post-card";
 import { WikiArticle, WikiIndex } from "@/components/wiki/wiki-view";
 import { WIKI, wikiEntry } from "@/lib/wiki/catalogue";
@@ -606,6 +610,145 @@ export const platformScreens: Record<string, () => React.ReactNode> = {
         </div>
       </div>
     </>
+  ),
+  feed: () => (
+    <FeedFrame
+      header={
+        <>
+          <p className="eyebrow">Сообщество</p>
+          <h1 className="mt-2 text-[clamp(1.9rem,5vw,2.8rem)] leading-tight">
+            Что нового в MineOrt
+          </h1>
+        </>
+      }
+      now={
+        <NowColumn
+          tag="порт"
+          tags={["порт", "ледяная_дорога", "ищу_команду", "лодки"]}
+          tiles={[
+            {
+              href: "#now-1",
+              icon: "compass",
+              kind: "В игре",
+              title: "6 из 20",
+              note: "Кто где, видно на карте",
+            },
+            {
+              href: "#now-2",
+              icon: "bell",
+              kind: "Скоро",
+              title: "Поход в древний город за отголосками",
+              at: at(2, 19).toISOString(),
+              note: "вы записаны",
+            },
+            {
+              href: "#now-3",
+              icon: "crafting",
+              kind: "Нужна помощь",
+              title: "Ледяная дорога",
+              note: "готово 64%",
+            },
+            {
+              href: "#now-4",
+              icon: "lighthouse",
+              kind: "Новое на карте",
+              title: "Маяк на мысе",
+              note: "Верхний мир",
+            },
+          ]}
+        />
+      }
+    >
+      <Composer
+        viewer={me}
+        gallery={[]}
+        back="/design/platform/feed"
+        advanced
+        about={{
+          href: "/social/projects/1",
+          icon: "crafting",
+          kind: "Проект",
+          title: "Ледяная дорога",
+          note: "Нужна помощь",
+          markerId: "1",
+        }}
+      />
+      <FeedList
+        viewer={me}
+        back="/design/platform/feed"
+        advanced
+        cards={
+          new Map([
+            [
+              "1",
+              {
+                href: "/social/builds/1",
+                icon: "house",
+                kind: "Постройка",
+                title: "Причал на восточном берегу",
+                markerId: "1",
+              },
+            ],
+            [
+              "2",
+              {
+                href: "/social/calendar/1",
+                icon: "bell",
+                kind: "Событие",
+                title: "Поход в древний город за отголосками",
+                startsAt: at(2, 19).toISOString(),
+              },
+            ],
+          ])
+        }
+        entries={[
+          {
+            post: {
+              ...post,
+              body: "Закончили причал на восточном берегу, #порт готов. Лодки берите в сундуке слева, верните потом, пожалуйста.",
+            },
+          },
+          {
+            lines: [
+              {
+                kind: "discovery",
+                title: "Вишнёвая роща",
+                who: "Steve_01",
+                at: at(-2, 12).toISOString(),
+                href: "#line-1",
+              },
+              {
+                kind: "project",
+                title: "Мост через залив",
+                who: "LongNickname_16x",
+                at: at(-2, 10).toISOString(),
+                href: "#line-2",
+              },
+            ],
+          },
+          {
+            post: {
+              ...post,
+              id: "2",
+              mine: false,
+              author: { id: "2", name: "Noor_K", nick: "Noor_K" },
+              body: "Кто с нами в субботу? Нужны двое с луками. #ищу_команду",
+            },
+          },
+        ]}
+      />
+      <AboutPostsView
+        canTell
+        path="/social/projects/1"
+        posts={[
+          {
+            ...post,
+            id: "3",
+            body: "Довели дорогу до деревни, осталось два поворота.",
+          },
+        ]}
+      />
+    </FeedFrame>
   ),
   chronicle: () => (
     <ChronicleView

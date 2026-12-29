@@ -4,6 +4,7 @@ import { cache } from "react";
 import { cancelProjectAction } from "@/app/actions/projects";
 import { ProjectView, projectField } from "@/components/projects/project-view";
 import { PendingButton } from "@/components/social/pending-button";
+import { AboutPosts } from "@/components/social/about-posts";
 import { Thread } from "@/components/social/thread";
 import { FollowControl } from "@/components/social/thread-controls";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
@@ -107,13 +108,20 @@ export default async function ProjectPage({
         }
         comments={
           p.status !== "cancelled" && (
-            <Thread
-              viewer={viewer}
-              type="project"
-              id={id}
-              back={here}
-              focus={typeof sp.focus === "string" ? sp.focus : undefined}
-            />
+            <>
+              <AboutPosts
+                viewer={viewer}
+                about={{ type: "project", id }}
+                path={`/social/projects/${id}`}
+              />
+              <Thread
+                viewer={viewer}
+                type="project"
+                id={id}
+                back={here}
+                focus={typeof sp.focus === "string" ? sp.focus : undefined}
+              />
+            </>
           )
         }
       />

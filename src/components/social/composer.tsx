@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { publishPostAction } from "@/app/actions/social";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -5,6 +6,8 @@ import type { GalleryItem } from "@/lib/social/gallery";
 import type { Viewer } from "@/lib/social/viewer";
 import { ImagePicker } from "./image-picker";
 import { DraftText } from "./draft-text";
+import { LinkedCard } from "./linked-card";
+import type { LinkCard } from "@/lib/social/linked";
 
 /** New post form: text, optional screenshots, visibility; moderators can publish pinned news. */
 export function Composer({
@@ -13,12 +16,15 @@ export function Composer({
   back,
   advanced = false,
   published = false,
+  about = null,
 }: {
   viewer: Viewer;
   gallery: GalleryItem[];
   back: string;
   advanced?: boolean;
   published?: boolean;
+  /** Written from the page of an event, a project, a build or a place. */
+  about?: LinkCard | null;
 }) {
   return (
     <Card aria-label="Новая публикация">
@@ -46,6 +52,22 @@ export function Composer({
             />
           )}
         </div>
+
+        <p className="text-ink-muted -mt-2 text-sm">
+          #тег собирает записи по теме, @ник отмечает игрока.
+        </p>
+        {about && (
+          <div className="flex flex-col gap-1">
+            <input type="hidden" name="linked" value={about.href} />
+            <LinkedCard card={about} back={back} />
+            <Link
+              href={back}
+              className="text-ink-muted inline-flex min-h-11 w-fit items-center text-sm underline"
+            >
+              Не прикреплять
+            </Link>
+          </div>
+        )}
 
         <ImagePicker max={10} />
 
@@ -87,14 +109,16 @@ export function Composer({
               Ссылка, обложка и подписи
             </summary>
             <div className="flex flex-col gap-3">
-              <label className="flex flex-col gap-1 text-sm">
-                Ссылка на метку, подборку, событие или проект
-                <input
-                  name="linked"
-                  maxLength={500}
-                  className="border-line bg-paper min-h-11 rounded-xl border px-3"
-                />
-              </label>
+              {!about && (
+                <label className="flex flex-col gap-1 text-sm">
+                  Ссылка на метку, постройку, событие, проект или подборку
+                  <input
+                    name="linked"
+                    maxLength={500}
+                    className="border-line bg-paper min-h-11 rounded-xl border px-3"
+                  />
+                </label>
+              )}
               <label className="flex flex-col gap-1 text-sm">
                 Номер снимка для обложки
                 <input

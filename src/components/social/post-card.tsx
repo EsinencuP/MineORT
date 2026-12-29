@@ -10,8 +10,11 @@ import {
 import { Card } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { MinecraftAvatar } from "@/components/portal/minecraft-avatar";
-import { POST_REACTIONS, postLink, type FeedPost } from "@/lib/social/store";
+import type { LinkCard } from "@/lib/social/linked";
+import { POST_REACTIONS, type FeedPost } from "@/lib/social/store";
 import type { Viewer } from "@/lib/social/viewer";
+import { LinkedCard } from "./linked-card";
+import { RichText } from "./rich-text";
 import { FollowControl } from "./thread-controls";
 
 const fmt = (iso: string) =>
@@ -37,23 +40,22 @@ const HeartIcon = ({ on }: { on: boolean }) => (
   </svg>
 );
 
-export async function PostCard({
+export function PostCard({
   post,
   viewer,
   back,
   advanced = false,
+  about = null,
 }: {
   post: FeedPost;
   viewer: Viewer;
   back: string;
   advanced?: boolean;
+  /** The object of the site the post is about. */
+  about?: LinkCard | null;
 }) {
   const canInteract = viewer.cls !== "guest" && viewer.cls !== "restricted";
   const canDelete = post.mine || viewer.canModerate;
-  const linked = advanced ? await postLink(viewer, post.linked) : null;
-  const linkedHref = linked?.href.startsWith("/map?")
-    ? `${linked.href}&back=${encodeURIComponent(back)}&post=${post.id}`
-    : linked?.href;
   // the page of the post itself is gone after the deletion
   const ownPage = back.startsWith("/social/post/");
   const afterDelete = ownPage ? "/social" : back;
@@ -67,7 +69,18 @@ export async function PostCard({
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <MinecraftAvatar nick={post.author.nick} size={40} />
         <div className="min-w-[8rem] flex-1">
-          <p className="truncate font-semibold">{post.author.name}</p>
+          <p className="truncate font-semibold">
+            {post.author.nick ? (
+              <Link
+                href={`/players/${encodeURIComponent(post.author.nick)}`}
+                className="hover:underline"
+              >
+                {post.author.name}
+              </Link>
+            ) : (
+              post.author.name
+            )}
+          </p>
           <p className="text-ink-muted text-xs">
             <time dateTime={post.createdAt}>{fmt(post.createdAt)}</time>
             {post.editedAt && " · изменено"}
@@ -83,7 +96,7 @@ export async function PostCard({
       </header>
 
       <p className="leading-relaxed break-words whitespace-pre-line">
-        {post.body}
+        <RichText body={post.body} />
       </p>
 
       {post.images.length > 0 && (
@@ -112,13 +125,8 @@ export async function PostCard({
           ))}
         </ul>
       )}
-      {linked && linkedHref && (
-        <Link
-          href={linkedHref}
-          className="text-brand-700 inline-flex min-h-11 w-fit items-center font-semibold underline"
-        >
-          {linked.label}
-        </Link>
+      {about && (
+        <LinkedCard card={about} back={back} anchor={`&post=${post.id}`} />
       )}
 
       <footer className="border-line relative flex flex-wrap items-center gap-2 border-t pt-3">

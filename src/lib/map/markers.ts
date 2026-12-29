@@ -201,6 +201,21 @@ export async function getMarker(v: MarkerViewer, id: string) {
   return (await toDtos(v, [row]))[0];
 }
 
+/** The places everyone may see that were marked last. */
+export async function newestPlaces(limit: number) {
+  const { data, error } = await db()
+    .from("map_markers")
+    .select("id, name, icon, dim, created_at")
+    .eq("visibility", "public")
+    .eq("moderation_status", "approved")
+    .in("kind", ["point", "path"])
+    .is("deleted_at", null)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(`newest places: ${error.message}`);
+  return data as { id: string; name: string; icon: string; dim: Dim }[];
+}
+
 export async function getMarkersForCollection(v: MarkerViewer, ids: string[]) {
   if (!ids.length) return [];
   const { data, error } = await db()

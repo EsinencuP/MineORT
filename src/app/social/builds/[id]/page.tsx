@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { BuildView } from "@/components/builds/build-view";
+import { AboutPosts } from "@/components/social/about-posts";
 import { Thread } from "@/components/social/thread";
 import { Breadcrumbs } from "@/components/ui/breadcrumbs";
 import { Notice } from "@/components/ui/notice";
@@ -81,13 +82,20 @@ export default async function BuildPage({
         back={here}
         comments={
           !build.hidden && (
-            <Thread
-              viewer={viewer}
-              type="build"
-              id={id}
-              back={here}
-              focus={typeof sp.focus === "string" ? sp.focus : undefined}
-            />
+            <>
+              <AboutPosts
+                viewer={viewer}
+                about={{ type: "build", id }}
+                path={`/social/builds/${id}`}
+              />
+              <Thread
+                viewer={viewer}
+                type="build"
+                id={id}
+                back={here}
+                focus={typeof sp.focus === "string" ? sp.focus : undefined}
+              />
+            </>
           )
         }
       />

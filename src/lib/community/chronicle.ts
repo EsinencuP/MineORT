@@ -33,7 +33,7 @@ export const CHRONICLE_KINDS = {
   project: {
     title: "Проекты",
     note: "Проект завершён",
-    icon: "anvil",
+    icon: "crafting",
     flag: "ff_p1a",
     href: (t) => `/social/projects/${t}`,
   },

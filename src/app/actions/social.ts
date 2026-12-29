@@ -30,42 +30,18 @@ import {
   saveEvent,
   saveEventResults,
 } from "@/lib/social/events";
+import { linkedFrom } from "@/lib/social/linked";
 import { castVote, closePoll, createPoll } from "@/lib/social/polls";
 import { run, str, strs } from "./run";
 
 const visibilityOf = (v: string): "public" | "private" =>
   v === "private" ? "private" : "public";
 
-const LINKED = {
-  calendar: "event",
-  projects: "project",
-  builds: "build",
-} as const;
-
-function linkedObject(value: string) {
-  const path = URL.parse(value, "https://mineort.invalid");
-  const marker = path?.pathname === "/map" ? path.searchParams.get("m") : null;
-  if (marker) return { type: "marker" as const, id: marker };
-  const collection = /^\/map\/collections\/([0-9a-f-]+)$/i.exec(
-    path?.pathname ?? "",
-  );
-  if (collection) return { type: "collection" as const, id: collection[1] };
-  const match = /^\/social\/(calendar|projects|builds)\/([0-9a-f-]+)$/i.exec(
-    path?.pathname ?? "",
-  );
-  return match
-    ? {
-        type: LINKED[match[1].toLowerCase() as keyof typeof LINKED],
-        id: match[2],
-      }
-    : null;
-}
-
 export async function publishPostAction(formData: FormData) {
   return run(formData, "/social", "posted", (viewer) =>
     createPost(viewer, {
       body: str(formData.get("body")),
-      linked: linkedObject(str(formData.get("linked"))),
+      linked: linkedFrom(str(formData.get("linked"))),
       coverPosition: Number(formData.get("cover_position") ?? 1),
       captions: str(formData.get("captions")).split(/\r?\n/),
       kind: str(formData.get("kind")) === "news" ? "news" : "post",

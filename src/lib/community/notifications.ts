@@ -190,7 +190,9 @@ export async function notificationTarget(
           ? post.body.length > 300
             ? `${post.body.slice(0, 300)}…`
             : post.body
-          : "Открыть публикацию",
+          : notification.kind === "comment_reply"
+            ? `${post.author.name}: ${post.body.length > 120 ? `${post.body.slice(0, 120)}…` : post.body}`
+            : "Открыть публикацию",
       href: `/social/post/${post.id}`,
       deadline: null,
       scope: `post:${post.id}`,

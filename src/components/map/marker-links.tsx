@@ -148,7 +148,7 @@ export function MarkerLinks({ id }: { id: string }) {
           {links.events.map((e) => (
             <Line
               key={e.id}
-              href={`/social/calendar/${e.id}`}
+              href={`/social/calendar/${e.id}${back}`}
               title={e.title}
               note={shortDate(e.startsAt)}
             />
@@ -191,6 +191,27 @@ export function MarkerLinks({ id }: { id: string }) {
           >
             {links.guests.length > 0 ? "Вся книга" : "Оставить запись"}
           </a>
+        </Section>
+      )}
+      {(links.posts.length > 0 || links.canTell) && (
+        <Section title="В ленте">
+          {links.posts.map((p) => (
+            <Line
+              key={p.id}
+              href={`/social/post/${p.id}`}
+              title={p.body}
+              note={p.author}
+            />
+          ))}
+          {links.canTell && (
+            <a
+              href={`/social?about=${encodeURIComponent(`/map?m=${id}`)}#post-body`}
+              className="atlas-text-btn w-full"
+              style={{ marginTop: "calc(var(--g) * 3)" }}
+            >
+              Рассказать в ленте
+            </a>
+          )}
         </Section>
       )}
       {links.canAddBuild && links.builds.length === 0 && (

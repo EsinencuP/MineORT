@@ -7,6 +7,7 @@ import {
 } from "@/app/actions/discussions";
 import { MinecraftAvatar } from "@/components/portal/minecraft-avatar";
 import { PendingButton } from "@/components/social/pending-button";
+import { RichText } from "@/components/social/rich-text";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
   discussionsEnabled,
@@ -115,7 +116,7 @@ export function CommentList({
                 </Link>
               )}
               <p className="mt-1 break-words whitespace-pre-wrap">
-                {comment.body}
+                <RichText body={comment.body} />
               </p>
               <div className="flex flex-wrap gap-x-5">
                 {viewer.canPublish && (

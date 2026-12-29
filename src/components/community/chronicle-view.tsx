@@ -10,6 +10,7 @@ import {
 } from "@/lib/community/chronicle";
 import { fullDate, shortDate } from "@/lib/site/dates";
 import { weekLine } from "@/lib/site/week";
+import { ChronicleLines } from "./chronicle-lines";
 
 const CHIP =
   "border-line bg-surface hover:border-brand-500 rounded-btn inline-flex min-h-11 items-center border px-4 text-sm font-medium aria-[current=page]:border-brand-500 aria-[current=page]:bg-well";
@@ -86,34 +87,7 @@ export function ChronicleView({
               <h2 className="text-ink-muted mb-2 text-sm font-semibold">
                 {day}
               </h2>
-              <ul className="border-line bg-surface divide-line rounded-card divide-y border">
-                {list.map((l) => (
-                  <li key={`${l.kind}:${l.href}`}>
-                    <Link
-                      href={l.href}
-                      className="hover:bg-well flex min-h-14 items-center gap-3 px-4 py-2.5"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={`/map/ui/markers/${CHRONICLE_KINDS[l.kind].icon}.png`}
-                        alt=""
-                        width={28}
-                        height={28}
-                        className="pixelated shrink-0"
-                      />
-                      <span className="min-w-0">
-                        <b className="block font-semibold break-words">
-                          {l.title}
-                        </b>
-                        <span className="text-ink-muted block text-sm break-words">
-                          {CHRONICLE_KINDS[l.kind].note}
-                          {l.who && `, ${l.who}`}
-                        </span>
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <ChronicleLines lines={list} />
             </section>
           ))}
           {next && (

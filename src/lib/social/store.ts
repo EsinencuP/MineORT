@@ -13,11 +13,11 @@ import {
 import { removeBuild } from "./builds";
 import { moderateMedia } from "./gallery";
 import { canSeePost, type Viewer } from "./viewer";
-import { discussionsEnabled, threadVisible } from "@/lib/community/discussions";
+import { discussionsEnabled } from "@/lib/community/discussions";
+import { likeTerm } from "@/lib/admin/players";
 import { EVENT_ID } from "./events";
-import { getMarker, getMarkerViewer } from "@/lib/map/markers";
-import { getCollection } from "@/lib/map/collections";
-import { isEnabled } from "@/lib/flags";
+import { linkCard, type LinkedRef } from "./linked";
+import { piecesOf, tagsIn } from "./rich-text";
 
 export const PAGE_SIZE = 20;
 export type FeedFilter = "all" | "news" | "posts" | "following";
@@ -43,10 +43,7 @@ export type FeedPost = {
   liked: boolean;
   mine: boolean;
   reactions: Record<Reaction, { count: number; mine: boolean }>;
-  linked: {
-    type: "marker" | "event" | "project" | "guild" | "collection" | "build";
-    id: string;
-  } | null;
+  linked: LinkedRef | null;
   followingAuthor: boolean;
   bookmarked: boolean;
 };
@@ -209,64 +206,61 @@ export async function getFeedPost(viewer: Viewer, id: string) {
   return (await hydrate([data], viewer))[0];
 }
 
-export async function postLink(
-  viewer: Viewer,
-  link: FeedPost["linked"],
-): Promise<{ href: string; label: string } | null> {
-  if (!link || !EVENT_ID.test(link.id)) return null;
-  const { type, id } = link;
-  if (type === "collection") {
-    return (await getCollection(viewer.userId, id))
-      ? { href: `/map/collections/${id}`, label: "Открыть подборку" }
-      : null;
-  }
-  if (type === "marker") {
-    if (
-      !isEnabled("ff_p1c_atlas") ||
-      !(await getMarker(await getMarkerViewer(), id))
-    )
-      return null;
-    return { href: `/map?m=${id}`, label: "Открыть карту" };
-  }
-  if (type === "guild" && isEnabled("ff_p1b_guilds")) {
-    const { data } = await db()
-      .from("guilds")
-      .select("slug")
-      .eq("id", id)
-      .eq("status", "active")
-      .maybeSingle();
-    return data
-      ? { href: `/guilds/${data.slug}`, label: "Открыть гильдию" }
-      : null;
-  }
-  if (!(await threadVisible(viewer, type, id))) return null;
-  if (type === "event")
-    return { href: `/social/calendar/${id}`, label: "Открыть событие" };
-  if (type === "build")
-    return { href: `/social/builds/${id}`, label: "Открыть постройку" };
-  return { href: `/social/projects/${id}`, label: "Помочь стройке" };
+/** The posts this viewer is allowed to see (SC-SOC-06): the filter is applied in the query. */
+function visiblePosts(viewer: Viewer, columns: string) {
+  const q = db()
+    .from("posts")
+    .select(columns)
+    .eq("moderation_status", "approved")
+    .is("deleted_at", null);
+  if (viewer.cls === "guest")
+    return q.eq("kind", "news").eq("visibility", "public");
+  if (viewer.cls === "member" || viewer.cls === "staff")
+    return q.or(
+      `visibility.eq.public,and(visibility.eq.private,author_id.eq.${viewer.userId})`,
+    );
+  return q.eq("visibility", "public");
 }
 
-/** The feed as this viewer is allowed to see it (SC-SOC-06): the filter is applied in the query. */
+/** The latest posts about an object of the site: the other end of the link in a post. */
+export async function postsAbout(viewer: Viewer, about: LinkedRef, limit = 3) {
+  if (!discussionsEnabled() || !EVENT_ID.test(about.id)) return [];
+  const { data, error } = await visiblePosts(viewer, POST_CARD_COLUMNS)
+    .eq("linked_type", about.type)
+    .eq("linked_id", about.id)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(`posts about: ${error.message}`);
+  return hydrate(data as unknown as Record<string, unknown>[], viewer);
+}
+
+/** The tags people use now, the most used first. */
+export async function popularTags(viewer: Viewer, limit = 8) {
+  const { data, error } = await visiblePosts(viewer, "body")
+    .like("body", "%#%")
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (error) throw new Error(`tags: ${error.message}`);
+  const uses = new Map<string, number>();
+  for (const { body } of data as unknown as { body: string }[])
+    for (const tag of tagsIn(body)) uses.set(tag, (uses.get(tag) ?? 0) + 1);
+  return [...uses]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([tag]) => tag);
+}
+
+/** The feed, newest first after the pinned posts; with a tag, only the posts that have it. */
 export async function listFeed(
   viewer: Viewer,
   filter: FeedFilter,
   page = 0,
+  tag: string | null = null,
 ): Promise<{ posts: FeedPost[]; hasMore: boolean }> {
-  let q = db()
-    .from("posts")
-    .select(POST_CARD_COLUMNS)
-    .eq("moderation_status", "approved")
-    .is("deleted_at", null);
-  if (viewer.cls === "guest")
-    q = q.eq("kind", "news").eq("visibility", "public");
-  else if (viewer.cls === "member" || viewer.cls === "staff")
-    q = q.or(
-      `visibility.eq.public,and(visibility.eq.private,author_id.eq.${viewer.userId})`,
-    );
-  else q = q.eq("visibility", "public");
+  let q = visiblePosts(viewer, POST_CARD_COLUMNS);
   if (filter === "news") q = q.eq("kind", "news");
   if (filter === "posts") q = q.eq("kind", "post");
+  if (tag) q = q.ilike("body", `%#${likeTerm(tag)}%`);
   const from = page * PAGE_SIZE;
   if (filter === "following") {
     if (!viewer.userId || !discussionsEnabled())
@@ -288,11 +282,52 @@ export async function listFeed(
     .order("created_at", { ascending: false })
     .range(from, from + PAGE_SIZE); // one extra row tells whether there is a next page
   if (error) throw new Error(`feed: ${error.message}`);
-  const rows = data ?? [];
+  const rows = data as unknown as Record<string, unknown>[];
   return {
-    posts: await hydrate(rows.slice(0, PAGE_SIZE), viewer),
+    posts: await hydrate(
+      rows
+        .slice(0, PAGE_SIZE)
+        // the query also finds longer tags that start the same way
+        .filter((row) => !tag || tagsIn(row.body as string).includes(tag)),
+      viewer,
+    ),
     hasMore: rows.length > PAGE_SIZE,
   };
+}
+
+/** Players marked with @nick in a public post get a notification, except the author. */
+async function tellMentioned(viewer: Viewer, postId: string, body: string) {
+  const nicks = [
+    ...new Set(
+      piecesOf(body)
+        .filter((p) => p.kind === "player")
+        .map((p) => p.text.slice(1).toLowerCase()),
+    ),
+  ].slice(0, 10);
+  if (!nicks.length || !discussionsEnabled()) return;
+  // "_" matches any character here, so the names are compared once more below
+  const { data, error } = await db()
+    .from("minecraft_identities")
+    .select("user_id, nickname")
+    .eq("binding_status", "confirmed")
+    .neq("user_id", viewer.userId!)
+    .or(nicks.map((nick) => `nickname.ilike.${nick}`).join(","));
+  if (error) throw new Error(`mentioned players: ${error.message}`);
+  await Promise.all(
+    data
+      .filter((row) => nicks.includes((row.nickname as string).toLowerCase()))
+      .map(async (row) => {
+        const told = await db().rpc("queue_community_notification", {
+          p_user: row.user_id,
+          p_category: "social",
+          p_kind: "comment_reply",
+          p_target_type: "post",
+          p_target_id: postId,
+          p_key: `mention:${postId}`,
+        });
+        if (told.error) throw new Error(`mention: ${told.error.message}`);
+      }),
+  );
 }
 
 /** Latest official news for the dashboard (public, no personal data). */
@@ -337,7 +372,7 @@ export async function createPost(viewer: Viewer, input: NewPost) {
   const pinned = kind === "news" && viewer.canModerate && input.pinned;
   const galleryIds = [...new Set(input.galleryMediaIds)];
   const linked = discussionsEnabled() ? (input.linked ?? null) : null;
-  if (linked && !(await postLink(viewer, linked)))
+  if (linked && !(await linkCard(viewer, linked)))
     throw new SocialError("thread_not_found");
   if (input.incomingPaths.length + galleryIds.length > MAX_IMAGES_PER_POST)
     throw new SocialError("too_many_images");
@@ -410,6 +445,11 @@ export async function createPost(viewer: Viewer, input: NewPost) {
         throw new Error(`attachments: ${attErr.message}`);
       }
     }
+    if (visibility === "public")
+      // the post is out already: a second attempt to publish would only repeat it
+      await tellMentioned(viewer, post.id, body).catch((e) =>
+        console.error(`mentions: ${(e as Error).message}`),
+      );
     if (kind === "news")
       await writeAudit(viewer.userId, "news.published", {
         post_id: post.id,
