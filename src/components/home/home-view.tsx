@@ -65,7 +65,10 @@ function Block({
 }) {
   if (!block) return null;
   return (
-    <Card aria-label={block.label} className="flex min-w-0 flex-col">
+    <Card
+      aria-label={block.label}
+      className="mb-4 flex min-w-0 break-inside-avoid flex-col"
+    >
       <h2 className="mb-2 flex items-center gap-2.5 text-lg">
         <Icon name={block.icon} size={24} className="text-brand-700" />
         {block.label}
@@ -189,7 +192,8 @@ export function HomeView(p: HomeProps) {
         <Hero {...p} />
         <ServerOverview info={p.server} address={p.address} />
       </div>
-      <div className="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
+      {/* columns of even height, however much there is to show in each block */}
+      <div className="-mb-4 items-start gap-4 md:max-lg:grid md:max-lg:grid-cols-2 md:max-lg:gap-y-0 lg:columns-3">
         <Block
           block={block("Планы")}
           empty={!plans && "Пока ничего не запланировано."}
@@ -284,7 +288,7 @@ export function HomeView(p: HomeProps) {
             ))}
           </ul>
         </Block>
-        <div className="grid gap-4 max-md:hidden md:max-lg:col-span-2 md:max-lg:grid-cols-2">
+        <div className="contents max-md:hidden">
           <Block
             block={block("Карта")}
             empty={!p.places.length && "Мир, его места и дороги."}

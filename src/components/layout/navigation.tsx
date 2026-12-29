@@ -304,17 +304,9 @@ function Panel({
           {bell && <Bell unread={unread} />}
           <ThemeToggle />
         </span>
-        {account === null && (
-          <ButtonLink
-            href="/login"
-            className="wide:hidden min-h-11 w-full px-1 text-[13px]"
-          >
-            Войти
-          </ButtonLink>
-        )}
       </div>
       {account === null && (
-        <ButtonLink href="/login" className="wide:inline-flex hidden w-full">
+        <ButtonLink href="/login" className="w-full">
           Войти
         </ButtonLink>
       )}
