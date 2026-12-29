@@ -57,7 +57,10 @@ export function BuildView({
               {b.authors[0].name} указывает вас соавтором этой постройки. Ваш
               ник появится здесь после согласия.
             </p>
-            <form action={answerBuildInviteAction} className="flex gap-2">
+            <form
+              action={answerBuildInviteAction}
+              className="flex flex-wrap gap-2"
+            >
               {id}
               {returnTo}
               <PendingButton name="answer" value="yes" pendingText="…">
@@ -179,7 +182,7 @@ export function BuildView({
                     className={`${field} min-h-11`}
                   />
                 </label>
-                <span className="flex gap-2">
+                <span className="flex flex-wrap gap-2">
                   <PendingButton name="mode" value="hide" pendingText="…">
                     Скрыть
                   </PendingButton>

@@ -415,7 +415,7 @@ export function MarkerCard(props: {
       <MarkerMedia key={m.id} id={m.id} canEdit={m.canEdit} />
       <MarkerLinks key={`links-${m.id}`} id={m.id} />
       <div className="flex-1" />
-      <div className="grid grid-cols-2" style={{ gap: u(g, 4) }}>
+      <div className="grid grid-cols-[auto_auto]" style={{ gap: u(g, 4) }}>
         <TextButton
           theme={theme}
           icon={icon(props.hiddenForMe ? "eye" : "eye_off")}
@@ -629,7 +629,11 @@ export function MarkerEditor(props: {
             <div style={{ color: "var(--ink-soft)", marginTop: u(g, 4) }}>
               Кто видит
             </div>
-            <div className="grid grid-cols-3" style={{ gap: u(g, 2) }}>
+            <div
+              // the longer word gets the wider button
+              className="grid grid-cols-[auto_auto_auto]"
+              style={{ gap: u(g, 2) }}
+            >
               {(["public", "guild", "private"] as const).map((v) => (
                 <button
                   key={v}
@@ -669,7 +673,7 @@ export function MarkerEditor(props: {
                 set({ kind: d.kind === "label" ? "point" : "label" })
               }
             >
-              Ориентир (подпись места): {d.kind === "label" ? "да" : "нет"}
+              Ориентир-подпись: {d.kind === "label" ? "да" : "нет"}
             </TextButton>
           )}
 
@@ -735,7 +739,7 @@ export function MarkerEditor(props: {
         )}
         <div className="flex-1" />
         <div
-          className="grid grid-cols-2"
+          className="grid grid-cols-[auto_auto]"
           style={{ gap: u(g, 4), marginTop: u(g, 4) }}
         >
           <button
@@ -998,7 +1002,7 @@ export function ReportDialog(props: {
             {props.error}
           </div>
         )}
-        <div className="grid grid-cols-2" style={{ gap: u(g, 4) }}>
+        <div className="grid grid-cols-[auto_auto]" style={{ gap: u(g, 4) }}>
           <button
             type="submit"
             className="atlas-text-btn"

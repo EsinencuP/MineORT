@@ -57,7 +57,10 @@ export function DashboardGuild({
             Вас приглашают в гильдию <strong>{i.guild.name}</strong> · до{" "}
             {new Date(i.expiresAt).toLocaleDateString("ru-RU")}
           </p>
-          <form action={respondInvitationAction} className="flex gap-2">
+          <form
+            action={respondInvitationAction}
+            className="flex flex-wrap gap-2"
+          >
             <input type="hidden" name="invitation_id" value={i.id} />
             <input type="hidden" name="return_to" value="/dashboard" />
             <PendingButton

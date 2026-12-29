@@ -1,5 +1,6 @@
 import { BuildView, type BuildViewProps } from "@/components/builds/build-view";
 import { WorkGrid } from "@/components/players/profile-view";
+import { PageTitle } from "@/components/ui/page";
 import { CommentList } from "@/components/social/thread";
 import { ProfileView } from "@/components/players/profile-view";
 import { PrivacyForm } from "@/components/players/privacy-form";
@@ -795,8 +796,18 @@ export const platformScreens: Record<string, () => React.ReactNode> = {
       hasMap
     />
   ),
-  events: () => calendar("month"),
-  "events-week": () => calendar("week"),
+  events: () => (
+    <>
+      <PageTitle>События</PageTitle>
+      <div className="mt-5">{calendar("month")}</div>
+    </>
+  ),
+  "events-week": () => (
+    <>
+      <PageTitle>События</PageTitle>
+      <div className="mt-5">{calendar("week")}</div>
+    </>
+  ),
   event: () => (
     <EventView
       {...eventPage(event(1, "Новогодняя ярмарка на спавне", 3, 17))}
@@ -830,7 +841,14 @@ export const platformScreens: Record<string, () => React.ReactNode> = {
   "profile-closed": () => (
     <ProfileView profile={closed()} works={[]} shots={[]} />
   ),
-  builds: () => <WorkGrid works={works} />,
+  builds: () => (
+    <>
+      <PageTitle>Постройки</PageTitle>
+      <div className="mt-5">
+        <WorkGrid works={works} />
+      </div>
+    </>
+  ),
   build: () => <BuildView {...build()} />,
   "build-invited": () => (
     <BuildView

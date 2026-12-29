@@ -23,7 +23,7 @@
 
 ## 2. Приложение (Mini App)
 
-1. Задайте `FF_TELEGRAM_MINIAPP=true` и выпустите сайт заново. Именно заново: разрешение открывать сайт внутри Telegram Web записывается при сборке.
+1. Задайте `FF_TELEGRAM_MINIAPP=true` и выпустите сайт заново. Именно заново: Vercel применяет новые переменные только к следующему выпуску.
 2. В BotFather: `/mybots` → ваш бот → **Bot Settings** → **Configure Mini App** → **Enable Mini App**. Адрес: `https://адрес-сайта/tg`. После этого работают ссылки `https://t.me/имя_бота?startapp`.
 
 ## 3. Команды, кнопка меню и webhook

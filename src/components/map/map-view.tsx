@@ -1059,6 +1059,8 @@ export function MapView({
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
+          // the tap that opens a card must not also press the button that appears under the finger
+          onTouchEnd={(e) => e.cancelable && e.preventDefault()}
           onPointerLeave={() => {
             mouse.current = null;
             if (cursorText.current) cursorText.current.textContent = "";

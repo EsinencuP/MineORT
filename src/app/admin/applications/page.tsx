@@ -69,7 +69,7 @@ export default async function ApplicationsPage({
                     name="reason"
                     className="border-line bg-paper text-ink min-h-11 rounded-lg border px-3"
                   />
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <Button type="submit" name="decision" value="approve">
                       Одобрить
                     </Button>

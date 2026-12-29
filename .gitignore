@@ -51,3 +51,6 @@ next-env.d.ts
 
 # raw material handed over by the owner; the derived files live in public/
 image_album/
+
+# the ready JAR with its guide, built from plugin/ and docs/operations/server-install.md
+/release/

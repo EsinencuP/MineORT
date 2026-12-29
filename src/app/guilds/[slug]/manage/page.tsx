@@ -260,7 +260,10 @@ export default async function ManageGuildPage({
                         </p>
                       )}
                     </div>
-                    <form action={decideRequestAction} className="flex gap-2">
+                    <form
+                      action={decideRequestAction}
+                      className="flex flex-wrap gap-2"
+                    >
                       <input type="hidden" name="request_id" value={r.id} />
                       <input type="hidden" name="return_to" value={back} />
                       <PendingButton
