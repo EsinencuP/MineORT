@@ -124,12 +124,6 @@ export default async function SocialPage({
             {f.label}
           </Link>
         ))}
-        <Link
-          href="/social/gallery"
-          className="text-brand-700 ml-auto inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
-        >
-          Галерея
-        </Link>
         {advanced && viewer.userId && (
           <Link
             href="/dashboard/bookmarks"

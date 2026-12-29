@@ -23,7 +23,6 @@ import {
 import { GameCodeForm } from "./game-code-form";
 import { MinecraftAvatar } from "./minecraft-avatar";
 import { pageIsOn } from "@/lib/menu";
-import { PortalNav } from "./portal-nav";
 
 export type Line = { tone: BadgeTone; text: string };
 
@@ -247,7 +246,6 @@ export function DashboardView(p: DashboardProps) {
 
   return (
     <div className="pb-4">
-      <PortalNav nick={p.nick} />
       <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8">
         {/* welcome */}
         <header className="flex flex-wrap items-center gap-4">
@@ -279,6 +277,13 @@ export function DashboardView(p: DashboardProps) {
               </StatusBadge>
             </p>
           </div>
+          <ButtonLink
+            href="#settings"
+            variant="secondary"
+            className="min-h-11 px-4 text-sm"
+          >
+            Настройки
+          </ButtonLink>
         </header>
 
         <PriorityCard

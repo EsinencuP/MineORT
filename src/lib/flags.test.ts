@@ -8,8 +8,8 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-import { flagGuard, isEnabled, requireFlag } from "./flags";
-import { visibleMenu } from "./menu";
+import { flagGuard, isEnabled, requireFlag, WAVE_FLAGS } from "./flags";
+import { MENU, railMenu, visibleMenu } from "./menu";
 
 describe("flags", () => {
   it("is off by default and on when the env var is set", () => {
@@ -65,5 +65,34 @@ describe("menu", () => {
       "Каталог игроков",
       "Гильдии",
     ]);
+  });
+
+  it("puts every page into the side panel, with an icon and four places in the phone bar", () => {
+    const env = Object.fromEntries(
+      [
+        ...WAVE_FLAGS,
+        ...MENU.flatMap((i) => [i, ...(i.children ?? [])]),
+      ].flatMap((i) => {
+        const flag = typeof i === "string" ? i : i.flag;
+        return flag ? [[flag.toUpperCase(), "true"]] : [];
+      }),
+    );
+    const { groups, cabinet } = railMenu(env);
+    const items = [...groups, cabinet].flatMap((g) => g.items);
+    const pages = MENU.filter((i) => i.href !== "/").flatMap(
+      (i) => i.children ?? [i],
+    );
+    expect(items.map((i) => i.href).sort()).toEqual(
+      pages.map((i) => i.href).sort(),
+    );
+    for (const item of items) expect(item.icon, item.href).toBeTruthy();
+    expect(items.filter((i) => i.dock)).toHaveLength(4);
+  });
+
+  it("keeps the panel usable with every flag off", () => {
+    const { groups, cabinet } = railMenu({});
+    expect(groups.map((g) => g.label)).toEqual(["Как играть"]);
+    expect(cabinet.items.map((i) => i.href)).toEqual(["/dashboard"]);
+    expect(cabinet.items[0].icon).toBeTruthy();
   });
 });

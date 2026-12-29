@@ -3,10 +3,13 @@
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-// The sections of the platform have the side panel (approved design A); the home page, the guide,
-// the login and the map keep the page card over the sky.
+// The sections of the platform have the side panel (approved design A); the home page, the guide and
+// the login keep the page card over the sky.
 const PLATFORM =
   /^\/(social|players|guilds|dashboard|wiki|map\/collections|design\/(dashboard|platform))(\/|$)/;
+
+/** The map has the same panel, narrow, and fills the rest of the window in its own colours. */
+const MAP = /^\/map\/?$/;
 
 /** The own pages of the Mini App: Telegram draws the header, the tabs are in mini-app.tsx. */
 const MINI_APP = /^\/(design\/)?tg(\/|$)/;
@@ -33,13 +36,20 @@ export function Shell({
         </main>
       </div>
     );
-  if (PLATFORM.test(pathname))
+  const map = MAP.test(pathname);
+  if (map || PLATFORM.test(pathname))
     return (
-      <div className="platform bg-paper text-ink min-h-dvh md:grid md:grid-cols-[84px_minmax(0,1fr)] xl:grid-cols-[216px_minmax(0,1fr)]">
-        {rail}
-        <div className="min-w-0 pb-20 md:pb-0">
+      <div className={map ? "rail-frame map-frame" : "rail-frame"}>
+        <div className="platform bg-paper text-ink">{rail}</div>
+        <div
+          className={
+            map
+              ? undefined
+              : "platform bg-paper text-ink min-h-dvh min-w-0 pb-20 md:pb-0"
+          }
+        >
           <main>{children}</main>
-          {footer}
+          {!map && footer}
         </div>
       </div>
     );

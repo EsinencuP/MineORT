@@ -38,13 +38,6 @@ test("a pressed link answers at once and the menu marks the new section", async 
   );
 });
 
-test("a section with one page has no row of pages", async ({ page }) => {
-  await page.goto("/guide");
-  await expect(page.getByRole("navigation", { name: /^Раздел «/ })).toHaveCount(
-    0,
-  );
-});
-
 test("a back address that points off the site is ignored", async ({ page }) => {
   // The article page is a 404 for an unknown slug, so use the list; it must not echo the value.
   const res = await page.goto("/guide?back=//evil.test");
@@ -66,20 +59,6 @@ test("the mobile menu closes once the new page has arrived", async ({
   await expect(page).toHaveURL(/\/guide$/);
   await expect(page.locator("#mobile-menu")).toBeHidden();
   await expect(page.getByRole("button", { name: "Меню" })).toBeVisible();
-});
-
-test("a section shows its own pages in one bar and marks the open one", async ({
-  page,
-}) => {
-  test.skip(process.env.FF_P1A !== "true", "needs the social wave");
-  await page.goto("/social/gallery");
-  const bar = page.getByRole("navigation", { name: "Раздел «Общение»" });
-  // one list only: the sections themselves are in the menu at the top
-  await expect(bar.getByRole("list")).toHaveCount(1);
-  for (const link of await bar.getByRole("link").all())
-    await expect(link).toBeVisible();
-  await expect(bar.locator("a[aria-current=page]")).toHaveText("Галерея");
-  await expect(bar.getByRole("link", { name: "Проекты" })).toBeVisible();
 });
 
 test("reading text is not set in the pixel face", async ({ page }) => {

@@ -488,7 +488,7 @@ export function MapView({
       fontFamily.current = getComputedStyle(cv).fontFamily;
       const dpr = window.devicePixelRatio || 1;
       const { width: w, height: h } = el.getBoundingClientRect();
-      const nextG = guiScale(w, h);
+      const nextG = guiScale(window.innerWidth, window.innerHeight);
       if (nextG !== gRef.current) {
         cam.current = {
           ...cam.current,

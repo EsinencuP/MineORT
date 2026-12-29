@@ -8,7 +8,8 @@
   .atlas {
     --g: 2px;
     position: fixed;
-    inset: 0;
+    /* the menu of the site stands beside the map, see .map-frame in globals.css */
+    inset: 0 0 var(--atlas-bottom, 0px) var(--atlas-left, 0px);
     z-index: 60;
     overflow: hidden;
     touch-action: none;

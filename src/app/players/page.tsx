@@ -60,7 +60,8 @@ export default async function PlayersPage({
       {guildsOn && (
         <nav
           aria-label="Раздел"
-          className="mt-5 flex flex-wrap items-center gap-2"
+          // the side panel has both; a phone and Telegram have no room for it
+          className="mt-5 flex flex-wrap items-center gap-2 md:hidden"
         >
           <Link
             href="/players"

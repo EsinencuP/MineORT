@@ -7,8 +7,9 @@ import { collectionsEnabled } from "@/lib/map/collections";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Карта" };
 
-// The map opens full screen over the site, like the map screen of the AtlasMap mod it copies;
-// its toolbar has a button back to the site, and the author credit is in its settings.
+// The map takes the window beside the menu of the site, like the map screen of the AtlasMap mod it
+// copies; its toolbar has a button back to where the visitor came from, and the author credit is in
+// its settings.
 export default async function Page({ searchParams }: PageProps<"/map">) {
   await requireFlag("ff_p1c_atlas");
   const params = await searchParams;

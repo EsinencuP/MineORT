@@ -218,6 +218,55 @@ body {
   letter-spacing: 0;
 }
 
+/* The side panel: narrow on a tablet and beside the map, with room for the names on a wide screen. */
+@custom-variant wide {
+  @media (width >= 80rem) {
+    .rail-frame:not(.map-frame) & {
+      @slot;
+    }
+  }
+}
+.rail-frame {
+  --rail: 0px;
+}
+@media (width >= 48rem) {
+  .rail-frame {
+    --rail: 92px;
+    display: grid;
+    grid-template-columns: var(--rail) minmax(0, 1fr);
+  }
+  .rail-name {
+    display: none;
+  }
+}
+/* On a low window the list scrolls: it fades out where there is more of it. */
+.rail-scroll {
+  scrollbar-width: none;
+  padding-bottom: 1rem;
+  mask-image: linear-gradient(to top, transparent, black 1.25rem);
+}
+@media (width >= 80rem) {
+  .rail-frame:not(.map-frame) {
+    --rail: 216px;
+  }
+  .rail-frame:not(.map-frame) .rail-name {
+    display: inline;
+  }
+}
+/* The map stands beside the panel, on a phone above the bar; atlas.css reads these two. */
+.map-frame {
+  --atlas-left: var(--rail);
+  --atlas-bottom: calc(3.75rem + 1px + env(safe-area-inset-bottom));
+}
+@media (width >= 48rem) {
+  .map-frame {
+    --atlas-bottom: 0px;
+  }
+}
+.map-frame .phone-header {
+  display: none;
+}
+
 /* The Mini App: Telegram draws the header and the app has its own tabs, so the site leaves out its
    menu; the page ends above the tabs. */
 :root {
@@ -232,10 +281,12 @@ body {
 [data-app="tg"] .site-chrome {
   display: none;
 }
-[data-app="tg"] .platform:has(> div > main) {
+[data-app="tg"] .rail-frame {
+  --rail: 0px;
+  --atlas-bottom: 0px;
   display: block;
 }
-[data-app="tg"] .platform > div {
+[data-app="tg"] .rail-frame > .platform {
   padding-bottom: 0;
 }
 [data-app="tg"] main {
@@ -298,8 +349,7 @@ h4 {
 /* Short labels stay in the pixel face: buttons, menus and section tabs. Sentences never do. */
 button,
 summary,
-header nav a,
-.section-tabs a {
+header nav a {
   font-family: var(--app-font);
   letter-spacing: 0.02em;
 }

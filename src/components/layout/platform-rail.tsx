@@ -2,11 +2,12 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { MinecraftAvatar } from "@/components/portal/minecraft-avatar";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { isEnabled } from "@/lib/flags";
 import { railMenu } from "@/lib/menu";
 import { safely } from "@/lib/safe";
 import { getPublicServerInfo } from "@/lib/site/server-status";
 import { authorsOf } from "@/lib/social/authors";
-import { RailLinks } from "./rail-links";
+import { RailDock, RailLinks } from "./rail-links";
 import { ThemeToggle } from "./theme-toggle";
 
 function Logo() {
@@ -14,18 +15,21 @@ function Logo() {
     <Link
       href="/"
       aria-label="MineOrt V: на главную"
-      className="flex min-h-11 items-center gap-2.5 md:max-xl:justify-center xl:px-2"
+      className="wide:justify-start wide:px-2 flex min-h-11 items-center justify-center gap-2.5"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/brand/logo-160.webp" alt="" width={36} height={36} />
-      <span className="font-display text-xl leading-none md:max-xl:hidden">
+      <span className="rail-name font-display text-xl leading-none">
         MineOrt<span className="text-accent"> V</span>
       </span>
     </Link>
   );
 }
 
-/** Navigation of the platform: a panel on the left, icons only on a tablet, a bar below on a phone. */
+/**
+ * The only navigation of the platform and of the map: a panel on the left with every page (narrow,
+ * with small captions, on a tablet and beside the map), and a bar at the bottom of a phone.
+ */
 export async function PlatformRail() {
   await connection();
   const [user, server] = await Promise.all([
@@ -36,48 +40,71 @@ export async function PlatformRail() {
     ? await safely("rail nickname", () => authorsOf([user.userId]), null)
     : null;
   const nick = user && names?.get(user.userId)?.nick;
-  const items = railMenu();
-  const account = (
-    <Link
-      href={user ? "/dashboard" : "/login"}
-      className="hover:bg-well flex min-h-11 items-center gap-2.5 rounded-xl text-sm font-semibold md:max-xl:flex-col md:max-xl:justify-center md:max-xl:gap-1 md:max-xl:text-[11px] xl:px-2"
-    >
-      {user && <MinecraftAvatar nick={nick} size={32} />}
-      <span className={user ? "max-md:hidden" : "max-md:px-2"}>
-        {user ? "Кабинет" : "Войти"}
-      </span>
-      {user && <span className="sr-only md:hidden">Личный кабинет</span>}
-    </Link>
-  );
+  const { groups, cabinet } = railMenu();
+  const links = {
+    groups,
+    cabinet: user ? cabinet : undefined,
+    bell: !!user && isEnabled("ff_community_notifications"),
+  };
+  const accountHref = user ? "/dashboard" : "/login";
   return (
     <>
-      <header className="site-chrome border-line flex min-h-14 items-center justify-between border-b px-4 md:hidden">
+      <header className="site-chrome phone-header border-line flex min-h-14 items-center justify-between border-b px-4 md:hidden">
         <Logo />
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          {account}
+          <Link
+            href={accountHref}
+            aria-label={user ? "Личный кабинет" : undefined}
+            className="flex min-h-11 items-center text-sm font-semibold"
+          >
+            {user ? (
+              <MinecraftAvatar nick={nick} size={32} />
+            ) : (
+              <span className="px-2">Войти</span>
+            )}
+          </Link>
         </div>
       </header>
-      <aside className="site-chrome border-line sticky top-0 hidden h-dvh flex-col gap-4 overflow-y-auto border-r px-1.5 py-4 md:flex xl:px-3">
+      <aside className="site-chrome border-line wide:px-3 sticky top-0 hidden h-dvh flex-col gap-3 border-r px-1.5 py-3 md:flex">
         <Logo />
-        <RailLinks items={items} />
-        <div className="mt-auto grid gap-3 md:max-xl:justify-items-center">
+        <RailLinks {...links} />
+        <div className="border-line wide:justify-items-stretch grid justify-items-center gap-1 border-t pt-2">
           {server?.status === "online" && server.players !== null && (
             <p
-              className="text-ink-muted flex items-center gap-2 text-sm xl:px-2"
+              className="text-ink-muted wide:px-2 wide:text-sm flex items-center gap-2 text-xs"
               title="Сейчас на сервере"
             >
               <span aria-hidden="true" className="bg-brand-600 size-2" />
-              <span className="md:max-xl:sr-only">В игре:</span>{" "}
+              <span className="wide:not-sr-only sr-only">В игре:</span>{" "}
               {server.players}
               {server.maxPlayers ? ` из ${server.maxPlayers}` : ""}
             </p>
           )}
-          {account}
-          <ThemeToggle />
+          <div className="wide:flex-row wide:justify-between flex flex-col items-center gap-1">
+            <Link
+              href={accountHref}
+              className="hover:bg-well wide:flex-1 wide:flex-row wide:justify-start wide:gap-2.5 wide:px-2 wide:text-sm flex min-h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold"
+            >
+              {user && <MinecraftAvatar nick={nick} size={32} />}
+              {user ? "Кабинет" : "Войти"}
+            </Link>
+            <ThemeToggle />
+          </div>
         </div>
       </aside>
-      <RailLinks items={items} dock />
+      <RailDock
+        {...links}
+        account={
+          <Link
+            href={accountHref}
+            className="flex min-h-11 items-center gap-2.5 font-semibold"
+          >
+            {user && <MinecraftAvatar nick={nick} size={32} />}
+            {user ? "Кабинет" : "Войти через Telegram"}
+          </Link>
+        }
+      />
     </>
   );
 }
