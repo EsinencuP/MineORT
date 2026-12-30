@@ -40,7 +40,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },
       { source: "/admin/:path*", headers: framing("/admin") },
-      ...["art", "brand", "community", "avatars"].map((dir) => ({
+      ...["art", "brand", "community", "avatars", "map/ui"].map((dir) => ({
         source: `/${dir}/:path*`,
         headers: [{ key: "Cache-Control", value: STATIC_CACHE }],
       })),

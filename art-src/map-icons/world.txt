@@ -1,0 +1,288 @@
+# world | Структуры
+* bell
+
+@ancient_city = | Древний город | Ancient City | варден хранитель скалк тёмные глубины
+KKKKKKK
+KSKKSKK
+KKkkkkk
+KKkkkkk
+KSkkkkz
+KKkkkzQ
+KKkkkkz
+SKkkkkk
+KKkkkkk
+ddzdddz
+dzddzdd
+
+@stronghold = | Крепость с порталом | Stronghold | портал энда край око
+.XXXXX
+XnNXnN
+XNkkkk
+XXkPkk
+XnkkkM
+XNkkPk
+XXkkkk
+XnkPkk
+XNkkkk
+XnNXnN
+.XXXXX
+
+@trial_chamber = | Испытательные камеры | Trial Chambers | вихрь спавнер медь ключ
+cccccc
+cSSSSS
+cSkkkk
+cSkkAA
+cSkAYY
+cSkAYW
+cSkkAA
+cSkkkk
+cSSSSS
+cccccc
+
+@spawner = | Спавнер | Spawner | подземелье сокровищница мобы опыт
+SKSKSK
+KkKkKk
+SKSKSK
+KkKkAA
+SKSKAY
+KkKkAY
+SKSKFA
+KkKkKk
+SKSKSK
+
+@mob_farm = | Моб-ферма | Mob Farm | ферма опыт гриндер
+SSSSSS
+SkkkkK
+SkkGGG
+SkkGkG
+SkkGGk
+SkkGkk
+SkkGkG
+SkkkkK
+SkNkkN
+SSSSSS
+
+@mineshaft = | Заброшенная шахта | Mineshaft | рельсы пещерный паук
+BBBBBBB
+tBBtBBt
+.Bkkkkk
+.tkkkkY
+.BkkkkA
+.Bkkkkk
+.tkkkkk
+.BkkkLk
+.BkbbLb
+LBLLkLk
+
+@mansion = | Лесной особняк | Woodland Mansion | вызыватель поборник тёмный лес
+....bbb
+..bbbbb
+bbbbbbb
+.WWWBWW
+.WIWBIW
+.BBBBBB
+.WIWBWW
+.WWWBWB
+.WIWBWB
+.LLLLLB
+
+@outpost = | Аванпост разбойников | Pillager Outpost | рейд тихоня башня
+bbbbbb
+.bbbbb
+..WkWW
+.bbbbb
+..WWWW
+..WLLL
+..BLkL
+..BLLk
+..BWLL
+..BBWW
+.LLLBB
+.LLLBB
+
+* temple
+
+@desert_pyramid = | Пирамида в пустыне | Desert Pyramid | храм сокровище
+......X
+.....XX
+X...XXX
+XX.XXAA
+XAXXXAA
+XXXXXXX
+XAXXXXX
+XXXXXkk
+XXXXXkk
+TTTTTTT
+
+@jungle_temple = | Храм в джунглях | Jungle Temple | ловушка мох
+...LLLL
+...LgLG
+...LLkk
+..GLLkk
+..LLgLL
+.LLGLLL
+.LgLLkk
+LLLLLkk
+LGLLgkk
+gGGgGGG
+
+@witch_hut = | Хижина ведьмы | Swamp Hut | болото зелья
+....bbb
+..bbbbb
+.bbbbbb
+..BBBBB
+..BYYBb
+..BYYBb
+..BBBBb
+.tttttt
+..b....
+..b....
+ggbgggg
+GgggGgg
+
+* igloo
+
+@monument = | Подводная крепость | Ocean Monument | страж губка океан
+.....QQ
+....zqz
+....qYq
+..zqqqq
+.QqqqqQ
+.qdqdqd
+.qdqdqd
+qqzqqqq
+qdqqddd
+qdqzddd
+QQQQQQQ
+
+@shipwreck . | Затонувший корабль | Shipwreck | обломки клад карта
+..........O...
+.....O...OW...
+......O.OWW...
+B......OWWW...
+BB....O.WW....
+BtB..O........
+.BtBBB..BB....
+.BBtBtB.BtB.B.
+..BBBtBBBtBB..
+XXXBBBBBBBBXXX
+XTXXXXXTXXXXTX
+
+* ruins
+
+@ocean_ruin <ruins L=q S=d G=X g=T | Океанские руины | Ocean Ruins | под водой
+
+@trail_ruins . | Занесённые руины | Trail Ruins | раскопки археология черепки
+.....r.r......
+..r.rrrr..rr..
+..rrrkrr.rrr..
+.rrrrkrrrrkr..
+GGGrrrrrGGrGGG
+BBBGGrGGBGGBBB
+BtBBBGBBBBBtBB
+BBBTBBBBtBBBBB
+.BBBBBBBBBBBB.
+
+@ruined_portal . | Разрушенный портал | Ruined Portal | обсидиан незер
+.VVVVVV.......
+.VVpVV........
+.VV...........
+.VV.......VV..
+.Vp..PP...VV..
+.VV.PMP...pV..
+.VV..PP...VV..
+.VV.......VV..
+.VVVVVpVVVVV..
+HHYYHVVVVHHYHH
+hHHHhHHHhHHHhH
+
+* portal
+
+@nether_fortress = | Адская крепость | Nether Fortress | незер ифрит визер-скелет
+D.D.D.D
+DDDDDDD
+hDhDhDh
+DDDDDDD
+DDkkkDD
+DDkkkkD
+DDkkkkD
+DDkkkkD
+FAFFAFF
+AFFYAFF
+
+@bastion = | Руины бастиона | Bastion Remnant | пиглин золото незер
+K.K....
+KKK..K.
+KSKK.KK
+KKKKKKK
+KkKSKKK
+KKKKYYK
+SKKKYyY
+KKKYYyY
+KSKKKKK
+FFAFFFA
+
+* end
+
+@end_city = | Город Энда | End City | элитры шалкер край
+.....O
+...PPP
+..PMPP
+..PPPP
+...XXX
+...PkP
+...PPP
+..XXXX
+.PPPPP
+.PkPPP
+.PPPVV
+XXXXXX
+
+@end_ship . | Корабль Энда | End Ship | элитры голова дракона край
+......O.......
+......OPP.....
+......OPPP....
+......OPP.....
+K.....O.......
+XXP...O...PPP.
+.PPPPPPPPPPPP.
+..PpPPpPPpPP..
+...pppppppp...
+
+@geode = | Аметистовая жеода | Amethyst Geode | кристаллы осколки
+...KKK
+.KKWWW
+.KWWPP
+KWWPMP
+KWPPPk
+KWPMkk
+KWPPkk
+KWPPPk
+KWWPMP
+.KWWPP
+.KKWWW
+...KKK
+
+@fossil . | Ископаемое | Fossil | кости скелет раскопки
+.WWWWW........
+WWWWWWW.......
+WkkWkWWWWWWWWW
+WkkWkW.W.W.W..
+WWWWWW.W.W.W..
+.WOWOW.W.W.W..
+.WOWOW........
+
+@abandoned_camp <tent R=L e=L r=w D=S G=g | Заброшенный лагерь | Abandoned Camp | палатка привал
+
+@buried_treasure . | Зарытый клад | Buried Treasure | сундук карта пляж
+...R......R...
+....R....R....
+.....RRRR.....
+......RR......
+.....RRRR.....
+....R....R....
+...R......R...
+XXXXBBBBBBXXXX
+XTXXBttttBXXTX
+XXXTBYYYYBXXXX
+.XXXBBBBBBXXX.

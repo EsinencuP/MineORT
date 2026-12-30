@@ -1,0 +1,410 @@
+# animals | Звери
+* cow pig sheep chicken horse wolf cat bee fish
+
+@villager = | Житель | Villager | крестьянин торговля обмен
+TTTTT
+TTTTT
+TTTTT
+TTbbb
+TWnTT
+TTTTt
+TTTTt
+TTTTt
+TTTTT
+BBBBB
+BbBBB
+
+@wandering_trader = | Странствующий торговец | Wandering Trader | лама торговля
+..iiii
+.iiIii
+iiiiii
+iTbbbb
+iTWnTT
+iTTTTt
+iTTTTt
+iiTTTt
+iiiTTT
+iRiiii
+iiRRYR
+
+@iron_golem = | Железный голем | Iron Golem | деревня защита ферма железа
+..wwwww
+..wwwww
+..wSSSS
+..wRkwL
+..wwwwL
+..wwwwL
+..wwwwL
+..wwwww
+...LLLL
+wwwwwww
+wwwgwww
+wwgwwww
+LLwwwww
+
+@snow_golem = | Снежный голем | Snow Golem | снеговик снег
+....gg
+.AAAAA
+.AkkAA
+.AAAAA
+.AkkkA
+.AAAAA
+..WWWW
+.WWWWW
+WWWWWO
+WWWWWW
+.xWWWO
+..xxxx
+
+@copper_golem = | Медный голем | Copper Golem | медь сортировка
+....cc
+....aa
+.....c
+.accca
+aacccc
+aOOccc
+aOQccR
+cccccR
+cccccc
+.ccOOO
+.ccccc
+
+@happy_ghast = | Счастливый гаст | Happy Ghast | полёт упряжь
+RRRRRR
+RYRRYR
+WWWWWW
+WWWWWW
+WkkWWW
+WkkWWW
+MWWkWW
+WWWWkk
+WWWWWW
+wWWwWW
+.w..ww
+
+@allay = | Тихоня | Allay | помощник аванпост
+...QQQQ
+...QQQQ
+...QkQQ
+x..QkQQ
+xx.zQQQ
+xxx.QQQ
+.xxzQQz
+...zQQQ
+....zQQ
+.....zz
+
+@dog <wolf L=T S=t W=C w=X | Собака | Dog | питомец пёс
+
+@black_cat <cat A=K r=S G=Y N=Y T=S c=S | Чёрная кошка | Black Cat | питомец ведьма
+
+@ocelot = | Оцелот | Ocelot | джунгли
+.Y.....
+.YY....
+.YMYYYY
+.YYbYYb
+.YbYYYY
+.YNkYYY
+.YYYCCM
+.bYYCCC
+..YYCCO
+...YYYY
+
+@fox = | Лиса | Fox | тайга
+A......
+AA.....
+AKA.AAA
+AAAAAAA
+AAAAAAA
+AAkAAAA
+WWkWAAA
+WWWWWWA
+.WWWWWk
+...WWWW
+
+@snow_fox <fox A=W W=x K=L | Песец | Arctic Fox | белая лиса снег
+
+@rabbit = | Кролик | Rabbit | заяц
+..TT..
+..TM..
+..TM..
+..TM..
+..TTTT
+.TTTTT
+.TkTTT
+.TkTTM
+.TTCCC
+..TCCO
+...CCC
+
+@panda = | Панда | Panda | бамбук джунгли
+.KK....
+KKKWWWW
+KKWWWWW
+.WWWWWW
+.WKKWWW
+.WKWWWW
+.WKKWWk
+.WWWWWW
+.WWWWOO
+..wwwww
+
+@polar_bear = | Белый медведь | Polar Bear | лёд снег
+.WW....
+.WLWWWW
+..WWWWW
+..WkWWW
+..WWWWW
+..WWwww
+..WWwkk
+..WWwwk
+...Wwww
+
+@goat = | Коза | Goat | горы рог
+.L.....
+.LL....
+..LWWWW
+WWWWWWW
+.wWWWWW
+..WkWWW
+..WWWWW
+...WwMM
+...WWWW
+....TTT
+.....TT
+
+@llama = | Лама | Llama | караван ковёр
+.T....
+.TT...
+.TTTTT
+.TTTTT
+.TkTTT
+.TTCCC
+.TTCOO
+..TCCC
+..TTTT
+..RRRR
+..RYRY
+..TTTT
+
+@donkey = | Осёл | Donkey | мул сундук
+LL....
+LSL...
+LSL.LL
+.LLLLL
+..LLLL
+..WkLL
+..LLLL
+..LLLL
+..WWWW
+..WOWW
+...WWW
+
+@camel . | Верблюд | Camel | пустыня деревня
+.TTT..........
+TkTT...TTT....
+TTTT..TTTTT...
+.CTT.TTTTTTT..
+..TT.TTTTTTTT.
+..TTTTTTTTTTT.
+...TTTTTTTTTTt
+....TTTTTTTT.t
+....TT.tT.tT..
+....TT.tT.tT..
+....TT.t..t...
+....BB.B..B...
+
+@camel_husk <camel T=g t=l C=t B=b | Верблюд-кадавр | Camel Husk | зомби пустыня нежить
+
+@mooshroom = | Муушрум | Mooshroom | грибная корова
+...RR..
+..RWRR.
+....C..
+LRRRRRR
+LRRRRRR
+.RRRRRR
+.RWkRWW
+.RRRRWW
+.RMMMMM
+.RMOMMM
+..MMMMM
+
+@brown_mooshroom <mooshroom R=B | Коричневый муушрум | Brown Mooshroom | грибная корова
+
+@axolotl = | Аксолотль | Axolotl | пышные пещеры
+m......
+mm.MMMM
+.mMMMMM
+mmMMMMM
+..MkMMM
+mmMkMMM
+.mMMMMM
+m.MMOOO
+...MMMM
+
+@blue_axolotl <axolotl M=I m=A | Синий аксолотль | Blue Axolotl | редкий пещеры
+
+@frog = | Лягушка | Frog | болото квакша
+.GGG...
+.GkG...
+.GGGGGG
+GGGGGGG
+GGgGGGG
+GOOOOOO
+GCCCCCC
+.CCCCCC
+GG.CCCC
+
+@orange_frog <frog G=A g=r | Рыжая лягушка | Temperate Frog | болото свет
+
+@turtle . | Черепаха | Turtle | пляж панцирь
+....gggg......
+..ggGggGgg.ZZZ
+.gGggGGggGgZkZ
+.ggGggggGggZZZ
+XXXXXXXXXXXZZ.
+.ZZ.....ZZ....
+.ZZ.....ZZ....
+
+@parrot = | Попугай | Parrot | джунгли птица
+..RRRR
+.RRRRR
+.RWWRR
+.RWkRS
+.RWWSS
+.RRRRS
+RRRRRR
+YRRRRR
+iYRRRR
+iiYRRR
+.i.RRR
+....TT
+
+@blue_parrot <parrot R=i i=y Y=I | Синий попугай | Blue Parrot | джунгли птица ара
+
+@bat = | Летучая мышь | Bat | пещера ночь
+.......
+....B..
+B...BBB
+BB..BWB
+BBB.BBB
+bBBBBtt
+bbBBBtO
+.b.bBtt
+...b.BB
+......B
+
+@squid = | Спрут | Squid | кальмар чернила
+..iiii
+.iiIii
+.iiiii
+.iWkii
+.iWkii
+.iiiii
+.iiiIO
+.i.i.i
+.i.i.i
+i..i.i
+i.....
+
+@glow_squid <squid i=q I=Q W=Q | Светящийся спрут | Glow Squid | кальмар чернила
+
+@dolphin . | Дельфин | Dolphin | океан
+......II......
+.....III......
+..IIIIIIIII...
+.IIIIIIIIIIII.
+IIkIIIIIIIIIII
+wwwwwIIIIIIIIi
+..wwwwwwwIIIIi
+.....II....IIi
+......I...iii.
+.........iiii.
+
+@nautilus . | Наутилус | Nautilus | океан раковина
+...RRCCRR.....
+..CCRCCRCCR...
+.RRCCRRCCRRC..
+.CRRCOOOCRRC..
+CCCRROCORRCCm.
+RRCCOOCORCCmmm
+CCRRCCOORRRkmm
+.CCRRRRRRCCmmm
+.RRCCRCCRRCCm.
+..RRCCRCCRR...
+....CCRRC.....
+
+@zombie_nautilus <nautilus R=q C=J m=Z | Наутилус-зомби | Zombie Nautilus | океан нежить
+
+@pufferfish = | Иглобрюх | Pufferfish | рыба фугу
+...u..u
+..YYYYY
+uYYYYYY
+.YWkYYY
+uYWkYYY
+.YYYYOO
+uCCCCCC
+.CCCCCC
+..CCCCC
+...u..u
+
+@tropical_fish . | Тропическая рыба | Tropical Fish | коралл риф
+......AA......
+....AAWAAA..AA
+..AAAWWAAWAAAA
+.AkAAWWAAWAAA.
+.AAAAWWAAWAAA.
+..AAAWWAAWAAAA
+....AAWAAA..AA
+......AA......
+
+@salmon <tropical_fish A=H W=Z | Лосось | Salmon | рыба река
+
+@sniffer = | Нюхач | Sniffer | древнее животное
+...nnnn
+..nnNnn
+.RRRRRR
+.RRRRRR
+MMRRRRR
+MMRkRRR
+MMRRYYY
+.MRYYYY
+..RYOYY
+..RYYYY
+...yyyy
+
+@armadillo . | Броненосец | Armadillo | саванна чешуя
+.....mmmm.....
+...mmamamam...
+..mamamamamm..
+.mamamamamamMM
+.mamamamamaMkM
+mmamamamamaMMM
+.MMMMMMMMMM.MM
+..MM....MM....
+
+@strider = | Страйдер | Strider | лавомерка незер лава
+O..O..
+HHHHHH
+HHHHHH
+HWkHHH
+HHHHHH
+HHOOOO
+HHHHHH
+hhhhhh
+..SS..
+..SS..
+..SS..
+.SSS..
+
+@sulfur_cube = | Серный куб | Sulfur Cube | серные пещеры
+CCXXCC
+CCCCXC
+XCCCCC
+XXCCCC
+CkkCCC
+CkkCCC
+CCCCOO
+XCCXCC
+CXXCCX
+CCXCCC

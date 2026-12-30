@@ -1,0 +1,219 @@
+# signs | Знаки
+* pin flag banner_white star heart
+
+@check . | Готово | Done | галочка сделано выполнено
+..........G.
+.........GGG
+........GGGg
+.......GGGg.
+G.....GGGg..
+GG...GGGg...
+GGG.GGGg....
+.GGGGGg.....
+..GGGg......
+...Gg.......
+
+* cross question exclamation warning
+
+@no_entry = | Вход запрещён | No Entry | закрыто нельзя стоп
+...RRR
+..RRRR
+.RRrRR
+RRRRRR
+RWWWWW
+RWWWWW
+RWWWWW
+RRRRRR
+.RRRRR
+..RRRR
+...RRR
+
+@lock = | Закрыто | Locked | замок приват частная территория
+..SSS
+.SS..
+.SS..
+.SS..
+YYYYY
+YYYYY
+YyYYk
+YyYYk
+YyYYk
+YYYYY
+yyyyy
+
+* key
+
+@target = | Цель | Target | мишень стрельба тир
+...RRR
+.RRRRR
+.RWWWW
+RRWWWW
+RRWWRR
+RRWWRF
+RRWWRF
+RRWWRR
+RRWWWW
+.RWWWW
+.RRRRR
+...RRR
+
+@eye = | Обзор | Lookout | глаз вид смотровая наблюдение
+....CCC
+..CCCCC
+.CCCiii
+CCCiiIk
+CCCiIkk
+CCCiiIk
+.CCCiii
+..CCCCC
+....CCC
+
+@camera . | Красивый вид | Scenic View | фото камера скриншот место
+...KKKK.....
+..KKKKKK....
+SSSSSSSSSSSS
+SLLLLLLLLRRS
+SLLLKKKKLLLS
+SLLKiIIiKLLS
+SLLKIxIIKLLS
+SLLKiIIiKLLS
+SLLLKKKKLLLS
+SSSSSSSSSSSS
+
+@home_point . | Мой дом | Home | дом база спавн сердце
+......RR......
+....RRRRRR....
+...RRRRRRRR...
+..RRRRRRRRRR..
+.RRRRRRRRRRRR.
+RRRRRRRRRRRRRR
+..CCCCCCCCCC..
+..CCrrCCrrCC..
+..CrRRrrRRrC..
+..CrRRRRRRrC..
+..CCrRRRRrCC..
+..CCCrRRrCCC..
+..CCCCrrCCCC..
+
+@smile = | Веселье | Fun | смайл улыбка развлечения
+...YYY
+.YYYYY
+.YYYYY
+YYYkYY
+YYYkYY
+YYYYYY
+YYkYYY
+YYYkkk
+.YYYWW
+.yYYYY
+...yyy
+
+@party . | Праздник | Party | вечеринка событие хлопушка
+.....R...Y..
+..I......P..
+......Y.....
+...G....R..I
+.AA...I.....
+.AYAA....G..
+.AAYYA..Y...
+AYAAYYA.....
+AAYAAYAA..P.
+AAAYAAA.....
+YAAAA.......
+AAA.........
+
+@gift = | Подарок | Gift | приз награда раздача
+..YY..
+.Y..Y.
+..YYYY
+RRRRRY
+RRRRRY
+DDDDDy
+RRRRRY
+RRRRRY
+RRRRRY
+RRRRRY
+DDDDDy
+
+@dice . | Игры | Games | кубик мини-игры развлечения казино
+WWWWWWWWWWW
+WWWWWWWWWWw
+WWkkWWWkkWw
+WWkkWWWkkWw
+WWWWWWWWWWw
+WWWWkkkWWWw
+WWWWkkkWWWw
+WWWWWWWWWWw
+WWkkWWWkkWw
+WWkkWWWkkWw
+wwwwwwwwwww
+
+@medal = | Награда | Medal | медаль победа рекорд
+iiI..
+iiII.
+.iiII
+..iiI
+...ii
+..YYY
+.YYyy
+.YyYY
+.YyYY
+.YYyy
+..YYY
+
+* crown trophy note hourglass
+
+@clock = | Время | Clock | часы расписание сбор
+...yyy
+.yyWWW
+.yWWWk
+yWWWWk
+yWWWWk
+yWWWWk
+yWWWWk
+yWWWWW
+yWWWWW
+.yWWWW
+.yyWWW
+...yyy
++ 9 8 kkk
+
+@letter . | Письмо | Mail | почта сообщение конверт
+CCCCCCCCCCCC
+CTCCCCCCCCTC
+CCTCCCCCCTCC
+CCCTCCCCTCCC
+CCCCTCCTCCCC
+CCCTCRRCTCCC
+CCTCCRRCCTCC
+CTCCCCCCCCTC
+CCCCCCCCCCCC
+
+@speech . | Встреча | Meeting | разговор сбор сообщение чат
+.WWWWWWWWWW.
+WWWWWWWWWWWW
+WWWWWWWWWWWW
+WWkkWkkWkkWW
+WWkkWkkWkkWW
+WWWWWWWWWWWW
+WWWWWWWWWWWW
+.WWWWWWWWWW.
+...WWW......
+...WW.......
+...W........
+
+@ban_pvp . | Без сражений | No PvP | мир нет пвп запрет безопасно
+..RRRRRRRR..
+.RRWWWWWWRR.
+RRRWWWWWSSRR
+RWRRWWWSSWWR
+RWWRRWSSWWWR
+RWWWRRSWWWWR
+RWSWSRRWWWWR
+RWWSSWRRWWWR
+RWWBSWWRRWWR
+RRBWWSWWRRRR
+.RRWWWWWWRR.
+..RRRRRRRR..
+
+* shape_circle_white shape_square_white shape_triangle_white shape_diamond_white shape_hexagon_white shape_star_white shape_plus_white shape_ring_white

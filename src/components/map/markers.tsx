@@ -8,37 +8,13 @@ import { bookmarkAction } from "@/app/actions/discussions";
 import { toolIcon, type AtlasTheme } from "./atlas-theme";
 import { IconButton, Panel, TextButton } from "./atlas-ui";
 import { fmtDistance, PALETTE } from "./drawing";
-import icons from "./icons.json";
+import { ICON_GROUPS, iconGroup, iconName, ICONS, searchIcons } from "./icons";
 import { MarkerLinks } from "./marker-links";
 import { MarkerMedia } from "./marker-media";
 import { DIM_NAMES, type Dim } from "@/lib/map/dims";
 import { routeLength } from "@/lib/map/route-geometry";
 import { WIKI, WIKI_GROUPS } from "@/lib/wiki/catalogue";
 import type { MapMarker } from "./render/markers";
-
-type IconInfo = { id: string; ru: string; en: string };
-export const ICONS = (icons as { icons: IconInfo[] }).icons;
-const NAMES = new Map(ICONS.map((i) => [i.id, i]));
-export const iconName = (id: string) => NAMES.get(id)?.ru ?? id;
-
-/** Icons whose name or id holds every word of the query; Russian adjective endings are ignored. */
-export function searchIcons(query: string): IconInfo[] {
-  const words = query
-    .toLowerCase()
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((w) =>
-      w.length >= 4 && /[а-яё](ий|ый|ой|ая|яя|ое|ее|ые|ие)$/.test(w)
-        ? w.slice(0, -2)
-        : w,
-    );
-  if (words.length === 0) return ICONS;
-  return ICONS.filter((i) => {
-    const hay = `${i.id} ${i.ru} ${i.en}`.toLowerCase();
-    return words.every((w) => hay.includes(w));
-  });
-}
 
 export const VISIBILITY_NAMES = {
   public: "Все",
@@ -55,12 +31,15 @@ export function MarkerIcon({
   size,
   g,
   faded,
+  lazy,
 }: {
   icon: string;
   color: string | null;
   size: number;
   g: number;
   faded?: boolean;
+  /** Loads the picture only when it comes into view. */
+  lazy?: boolean;
 }) {
   const box = {
     width: u(g, size),
@@ -74,6 +53,7 @@ export function MarkerIcon({
         src={`/map/ui/markers/${icon}.png`}
         alt=""
         draggable={false}
+        loading={lazy ? "lazy" : undefined}
         style={box}
       />
     );
@@ -820,7 +800,13 @@ export function IconPicker(props: {
 }) {
   const { g } = props;
   const [q, setQ] = useState("");
-  const found = useMemo(() => searchIcons(q), [q]);
+  const [group, setGroup] = useState(() => iconGroup(props.current));
+  const [pointed, setPointed] = useState("");
+  const searching = !!q.trim();
+  const found = useMemo(
+    () => (searching ? searchIcons(q) : ICONS.filter((i) => i.group === group)),
+    [searching, q, group],
+  );
   return (
     <Modal
       g={g}
@@ -844,21 +830,58 @@ export function IconPicker(props: {
           autoFocus
           className="atlas-input"
           aria-label="Поиск иконки"
-          placeholder="Поиск иконки: дом, пещера, 12, стрелка…"
+          placeholder="Поиск: варден, замок, вишня, 12…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
       </label>
-      <div style={{ color: "var(--ink-soft)", margin: `${u(g, 3)} 0` }}>
-        ЛКМ — выбрать, ПКМ — выбрать с цветом
+      <div
+        role="group"
+        aria-label="Группа иконок"
+        className="atlas-tabs flex flex-wrap"
+        style={{ gap: u(g, 2), marginTop: u(g, 4) }}
+      >
+        {ICON_GROUPS.map(({ id, ru }) => (
+          <button
+            key={id}
+            type="button"
+            className="atlas-text-btn flex-auto"
+            aria-pressed={!searching && group === id}
+            onClick={() => {
+              setQ("");
+              setGroup(id);
+            }}
+          >
+            {ru}
+          </button>
+        ))}
+      </div>
+      <div
+        className="truncate"
+        // the pixel font reaches above and below its line
+        style={{ color: "var(--ink-soft)", padding: `${u(g, 3)} 0` }}
+      >
+        {pointed || (
+          <>
+            <span className="pointer-coarse:hidden">
+              ЛКМ — выбрать, ПКМ — выбрать с цветом
+            </span>
+            <span className="hidden pointer-coarse:inline">
+              Нажмите на иконку, чтобы выбрать
+            </span>
+          </>
+        )}
       </div>
       <div className="atlas-sep" />
       <div
+        // another list starts from its top
+        key={searching ? "" : group}
         className="atlas-scroll min-h-0 flex-1"
+        onPointerLeave={() => setPointed("")}
         style={{
           display: "grid",
-          gridTemplateColumns: `repeat(auto-fill, ${u(g, 22)})`,
-          gridAutoRows: u(g, 22),
+          gridTemplateColumns: `repeat(auto-fill, ${u(g, 30)})`,
+          gridAutoRows: u(g, 30),
           justifyContent: "center",
           marginTop: u(g, 3),
         }}
@@ -871,7 +894,9 @@ export function IconPicker(props: {
             aria-label={i.ru}
             title={i.ru}
             aria-pressed={i.id === props.current}
-            style={{ width: u(g, 20), height: u(g, 20) }}
+            style={{ width: u(g, 28), height: u(g, 28) }}
+            onPointerEnter={() => setPointed(i.ru)}
+            onFocus={() => setPointed(i.ru)}
             onClick={() => props.onPick(i.id, false)}
             onContextMenu={(e) => {
               e.preventDefault();
@@ -881,8 +906,9 @@ export function IconPicker(props: {
             <MarkerIcon
               icon={i.id}
               color={i.id === props.current ? props.color : null}
-              size={16}
+              size={24}
               g={g}
+              lazy
             />
           </button>
         ))}

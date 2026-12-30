@@ -1,0 +1,559 @@
+# homes | Дома
+* house
+
+@house_blue <house R=i r=I | Дом с синей крышей | Blue-roofed House | коттедж жильё
+
+@house_green <house R=g r=G | Дом с зелёной крышей | Green-roofed House | коттедж жильё
+
+@cabin = | Изба | Log Cabin | хижина дом сруб бревно
+......b
+.....bb
+....bbB
+...bbBB
+..bbBBB
+.bbBBBB
+bbttttt
+..BBBBB
+..tYYtb
+..BYYBb
+..ttttb
+..BBBBb
+
+@house_stone = | Каменный дом | Stone House | коттедж жильё
+....iii
+..iiiii
+.iiiiii
+iiiiiii
+.LLLLLL
+.LYYLLL
+.LYYLSL
+.LLLLBB
+.LSLLBB
+.LLLLBB
+.SLLSBB
++ 11 1 SSS
++ 11 2 SLS
+
+@house_snow = | Дом в снегу | Snowy House | зима жильё
+......W
+....WWW
+...WWWW
+..WWWxx
+.WWxxRR
+WWxRRRR
+..ttttt
+..tYYtB
+..tYYtB
+..ttttB
+WWWWWWW
+
+@house_sand = | Дом в пустыне | Desert House | песчаник жильё
+.X.X.XX
+.XXXXXX
+.XXXXXX
+.XkXXkX
+.XXXXXX
+XXXXXXX
+XTXXXXB
+XXXkXXB
+XXXXXXB
+TTTTTTT
+
+@house_modern . | Современный дом | Modern House | вилла стекло бетон
+......WWWWWWW.
+......WIIIxIW.
+......WIIxIIW.
+......WWWWWWW.
+WWWWWWWWWWWWWW
+WIIxIIWWBBWWW.
+WIxIIIWWBBWIW.
+WxIIIIWWBBWIW.
+WWWWWWWWBBWWW.
+GGGGGGLLLLGGGG
+
+@manor = | Усадьба | Manor | особняк богатый дом вилла
+......R
+.RRRRRR
+RRRRRRR
+.CCCCCC
+.CIICII
+.CIICII
+.CCCCCC
+.tttttt
+.CIICCB
+.CIICCB
+.CCCCCB
+.LLLLLL
+
+@treehouse = | Дом на дереве | Treehouse | джунгли жильё
+...GGGG
+..GGGGG
+.GGRRRR
+GGRRRRR
+GGttttt
+GgtttYY
+GgtttYY
+GBBBBBB
+..g..tB
+.....tB
+.....tB
+....ttB
+
+@hobbit_house = | Землянка | Hill House | нора холм дом хоббит бункер
+....GGG
+..GGGGG
+.GGGgGG
+.GgGGGG
+GGGtttt
+GGttttB
+GgtYYtB
+GGtYYtB
+BBttttB
+GGGGGGG
+
+@mushroom_house = | Дом-гриб | Mushroom House | гриб жильё
+...RRRR
+..RRWWR
+.RRRWWR
+RWWRRRR
+RWWRRRW
+RRRRRRR
+.TTCCCC
+...CCCC
+...CYCB
+...CYCB
+...CCCB
+..GGGGG
+
+@pagoda = | Пагода | Pagoda | японский китайский дом храм
+......Y
+....RRR
+..RRRRR
+R..CCCC
+...CCOC
+..RRRRR
+RRRRRRR
+...CCCC
+...COCB
+.RRRRRR
+RRRRRRR
+..CCCCB
+..CCOCB
+
+@town . | Город | Town | улица посёлок дома
+..R.......i...
+.RRR.....iii..
+RRRRR.y.iiiii.
+TTTTTyyyWWWWW.
+TITITyyyWIWIW.
+TTTTTCCCWWWWW.
+TITITCICWIWIW.
+TTTTTCCCWWWWW.
+TTBTTCICWWBWW.
+TTBTTCCCWWBWW.
+LLLLLLLLLLLLL.
+
+@skyscraper = | Высотка | Skyscraper | небоскрёб башня дом
+....O
+....O
+..SSS
+.SSSS
+.SYSI
+.SSSS
+.SISY
+.SSSS
+.SYSI
+.SSSS
+.SISI
+.SSSS
+.SSBB
+LLLBB
+
+* castle
+
+@castle_dark <castle L=S S=K B=D | Тёмный замок | Dark Castle | чёрный крепость
+
+@castle_sand <castle L=X S=T | Песчаный замок | Sand Castle | пустыня крепость
+
+@citadel = | Цитадель | Citadel | крепость замок форт
+......O
+....RRO
+......O
+L.L.LLL
+LLLLLLL
+LkLLLYL
+LLLLLLL
+LLSLLLL
+LkLLSBB
+LLLLBBB
+LLLLBBB
+SLLSBBB
+
+* tower
+
+@wizard_tower = | Башня мага | Wizard Tower | волшебник колдун
+....p
+....p
+...pp
+...pP
+..ppP
+.pppP
+..LLL
+..LLY
+..LLY
+..LSL
+..LLL
+..SLB
+.LLLB
+
+@watchtower = | Сторожевая вышка | Watchtower | пост дозор
+.....R
+...RRR
+.RRRRR
+..tkkk
+..tkkk
+.ttttt
+.bBBbB
+..B..B
+..B.B.
+..BB..
+..BB..
+..B.B.
+.BB..B
+
+@wall = | Стена | Wall | забор защита граница
+LL.LL.L
+LL.LL.L
+LLLLLLL
+SLLLSLL
+LLSLLLL
+LLLLLSL
+LSLLLLL
+LLLLSLL
+
+@gate = | Ворота | Gate | вход въезд
+L.L....
+LLL..LL
+LLLLLLL
+LkLLLLL
+LLLBBBB
+LLBBtBt
+LLBBtBt
+LSBBtBt
+LLBBtBY
+LLBBtBt
+SLBBtBt
+
+@prison = | Тюрьма | Prison | решётка темница
+LLLLLL
+LLLLLL
+LkwkwK
+LkwkwK
+LkwkwK
+LkwkwK
+LkwkwK
+LkwkwK
+LLLLLL
+SLLLSL
+
+* church
+
+@town_hall = | Ратуша | Town Hall | администрация часы
+......R
+.....RR
+....WWW
+....WYY
+....WYO
+.RRRRRR
+RRRRRRR
+.CCCCCC
+.CICICB
+.CICICB
+.CCCCCB
+LLLLLLL
+
+@bank = | Банк | Bank | казна сокровищница деньги
+......W
+....WWW
+..WWWYY
+WWWWWWW
+.wwwwww
+.W.W.WW
+.W.W.WW
+.W.W.WW
+.W.W.WW
+wwwwwww
+WWWWWWW
+
+@library = | Библиотека | Library | книги чары книжная полка
+tttttt
+tRRiYY
+tRRiYY
+tRRiYY
+tttttt
+tnYYRi
+tnYYRi
+tnYYRi
+tttttt
++ 8 4 npRiit
++ 8 5 npRiit
++ 8 6 npRiit
++ 8 8 ippYRt
++ 8 9 ippYRt
++ 8 10 ippYRt
+
+@forge . | Кузница | Smithy | кузнец оружие плавильня
+..........LL..
+...........L..
+..........SS..
+....SSSSSSSS..
+...SSSSSSSSSS.
+..SSSSSSSSSSSS
+..LLLLLLLLLLL.
+..LkkkkkLLLLL.
+..LkAYAkLKKKL.
+..LkFAFkLLKLL.
+..LLLLLLLKKKL.
+
+@tavern . | Таверна | Tavern | бар еда напитки кафе
+..WWWWWWW...
+.WWWWWWWWW..
+.YWWYWWYWYYY
+.YYYYYYYYy.y
+.YyYYyYYyy.y
+.YyYYyYYyy.y
+.YyYYyYYyyyy
+.YyYYyYYyy..
+.YYYYYYYYy..
+..uuuuuuu...
+
+* market windmill well lighthouse bridge tent
+
+@barn = | Амбар | Barn | ферма сарай хлев
+....RRR
+..RRRRR
+.RRRWWW
+RRRRWkk
+RRRRWWW
+RRRRRRR
+RRWWWWW
+RRWDRRD
+RRWRDDR
+RRWRDDR
+RRWDRRD
+
+* farm
+
+@pen = | Загон | Animal Pen | ферма скот забор
+.t...t.
+.t...t.
+ttttttt
+.B...B.
+ttttttt
+.B...B.
+GGGGGGG
+
+@greenhouse = | Теплица | Greenhouse | ферма растения оранжерея
+.....xx
+...xxII
+..xIIxx
+.wwwwww
+.IIwIIw
+.IGwIGw
+.GGwGgw
+.GgwGGw
+.wwwwww
+.tttttt
+
+@warehouse = | Склад | Warehouse | хранилище сундуки ресурсы
+....iii
+..iiiii
+iiiiiii
+LLLLLLL
+LLwwwww
+LLSSSSS
+LLwwwww
+LLttttb
+LLtBBtb
+LLttttb
+
+@factory . | Завод | Factory | механизмы производство ферма
+..w...........
+...ww..w......
+.RR...ww......
+.RR..RR.......
+.RR..RR..R..R.
+.RR..RR.RR.RR.
+.RRLLRRLRRLRR.
+.LLLLLLLLLLLLL
+.LYYLYYLYYLYYL
+.LLLLLLLLLLLLL
+.LLLBBBLLLLLLL
+.LLLBBBLLLLLLL
+
+@station = | Станция | Train Station | поезд метро железная дорога вокзал
+..RRRR
+.RRRRR
+.RIIII
+.RIxII
+.RIIII
+.RRRRR
+.RYYRR
+.RYYLL
+.KKKKK
+..K..K
+SSSSSS
+
+@pier . | Причал | Pier | порт пристань вода
+B..B..B.......
+B..B..B..B..B.
+ttttttttttttt.
+BBBBBBBBBBBBB.
+B..B..B..B..B.
+B..B..B..B..B.
+IIxIIIIxIIIIxI
+iIIIIxIIIIxIII
+iiiiiiiiiiiiii
+
+@arena = | Арена | Arena | колизей пвп бой стадион
+..TTTTT
+TTTTTTT
+TkTkTkT
+TkTkTkT
+TTTTTTT
+TkTkTkT
+TkTkTkT
+TTTTTkk
+XXXXXXX
+
+@hospital = | Лечебница | Hospital | медпункт аптека здоровье
+.WWWWW
+WWWWWW
+WWWWRR
+WWWWRR
+WWRRRR
+WWRRRR
+WWWWRR
+WWWWRR
+WWWWWW
+.wwwww
+
+@observatory . | Обсерватория | Observatory | телескоп звёзды небо
+..........YY..
+.........YYY..
+....LLLLYYy...
+...LwLLkYy....
+..LwLLLkkLL...
+..LLLLLkLLL...
+.RRRRRRRRRRR..
+..CCCCCCCCC...
+..CICCBCCIC...
+..CICCBCCIC...
+..CCCCBCCCC...
+
+@monument_statue = | Памятник | Statue | статуя монумент
+...LL
+...LL
+..LLL
+.LLLL
+.L.LL
+...LL
+...LS
+..SSS
+.LLLL
+.LSSS
+LLLLL
+SSSSS
+
+@fountain = | Фонтан | Fountain | площадь вода
+.....II
+...I.II
+..I..xI
+..I..LL
+....LLL
+.....LL
+..I..LL
+L.....L
+LIIIIII
+LLLLLLL
+.SSSSSS
+
+@graveyard = | Кладбище | Graveyard | могила склеп
+..LLLL
+.LLLLL
+.LLLLS
+.LLSSS
+.LLLLS
+.LLLLS
+.LLLLL
+.LLLLL
+GLLLLL
+GGGGGG
+
+@sailing_ship . | Корабль | Ship | парусник фрегат флот
+......O.......
+..CCC.OCCCC...
+.CCCC.OCCCCC..
+.CCCT.OCCCCT..
+.CCTT.OCCCTT..
+..TT..OTTTT...
+......O.......
+B.....O....BB.
+BBBBBBBBBBBBB.
+.BtBtBtBtBtB..
+..BBBBBBBBB...
+.IIxIIIxIIIxI.
+
+@airship . | Дирижабль | Airship | полёт воздушный корабль
+...RRRRRRRR...
+.RRrrRRRRRRRR.
+RRrRRCCRRRRRRR
+RRRRRCCRRRRRRD
+.RRRRRRRRRRDD.
+...RRRRRRDD...
+....O....O....
+....O....O....
+....BBBBBB....
+....BYBYBB....
+.....BBBB.....
+
+@signpost . | Указатель | Signpost | дорога развилка
+.....tt.......
+..TTTTTTTTT...
+..TTbbbbTTTT..
+..TTTTTTTTT...
+.....tt.......
+..TTTTTTTTT...
+.TTTTbbbTTT...
+..TTTTTTTTT...
+.....tB.......
+.....tB.......
+.....tB.......
+...GGGGGG.....
+
+@road = | Дорога | Road | путь тракт
+.....SS
+.....SW
+....SSS
+....SSW
+...SSSW
+...SSSS
+G.SSSSW
+GGSSSSW
+GSSSSSS
+GSSSSSW
+SSSSSSW
+
+@railway = | Железная дорога | Railway | рельсы вагонетка метро
+...L..
+tttLtt
+...L..
+...L..
+tttLtt
+...L..
+...L..
+tttLtt
+...L..
+...L..
+tttLtt
+...L..

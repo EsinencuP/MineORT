@@ -42,20 +42,26 @@ const netherPlace = entry("places", "nether");
 const endPlace = entry("places", "end");
 
 export const WIKI: WikiEntry[] = [
-  land("plains", "Равнины", "horse", ["plains", "sunflower_plains"], "meadow"),
+  land(
+    "plains",
+    "Равнины",
+    "sunflower",
+    ["plains", "sunflower_plains"],
+    "meadow",
+  ),
   land("meadow", "Луг", "bee", ["meadow"], "meadow"),
   land("forest", "Лес", "tree"),
-  land("flower_forest", "Цветочный лес", "flower"),
-  land("birch_forest", "Берёзовый лес", "log", [
+  land("flower_forest", "Цветочный лес", "tulips"),
+  land("birch_forest", "Берёзовый лес", "birch", [
     "birch_forest",
     "old_growth_birch_forest",
   ]),
-  land("dark_forest", "Тёмный лес", "mushroom"),
-  land("pale_garden", "Бледный сад", "wither"),
-  land("dappled_forest", "Пёстрый лес", "tree"),
-  land("cherry_grove", "Вишнёвая роща", "flower", ["cherry_grove"], "cherry"),
+  land("dark_forest", "Тёмный лес", "dark_oak"),
+  land("pale_garden", "Бледный сад", "pale_oak"),
+  land("dappled_forest", "Пёстрый лес", "poplar"),
+  land("cherry_grove", "Вишнёвая роща", "cherry", ["cherry_grove"], "cherry"),
   land("taiga", "Тайга", "pine", ["taiga", "snowy_taiga"]),
-  land("old_growth_taiga", "Реликтовая тайга", "pine", [
+  land("old_growth_taiga", "Реликтовая тайга", "forest", [
     "old_growth_pine_taiga",
     "old_growth_spruce_taiga",
   ]),
@@ -66,11 +72,11 @@ export const WIKI: WikiEntry[] = [
     ["snowy_plains"],
     "snow",
   ),
-  land("ice_spikes", "Ледяные пики", "snowflake", ["ice_spikes"], "snow"),
+  land("ice_spikes", "Ледяные пики", "ice_spikes", ["ice_spikes"], "snow"),
   land(
     "snowy_slopes",
     "Заснеженные склоны",
-    "snowflake",
+    "snow_mountain",
     ["snowy_slopes", "grove"],
     "snow",
   ),
@@ -79,61 +85,67 @@ export const WIKI: WikiEntry[] = [
     "frozen_peaks",
     "stony_peaks",
   ]),
-  land("windswept_hills", "Выветренные холмы", "mountain", [
+  land("windswept_hills", "Выветренные холмы", "hills", [
     "windswept_hills",
     "windswept_forest",
     "windswept_gravelly_hills",
   ]),
-  land("desert", "Пустыня", "cactus"),
-  land("savanna", "Саванна", "sun", [
+  land("desert", "Пустыня", "dunes"),
+  land("savanna", "Саванна", "acacia", [
     "savanna",
     "savanna_plateau",
     "windswept_savanna",
   ]),
-  land("badlands", "Бесплодные земли", "volcano", [
+  land("badlands", "Бесплодные земли", "canyon", [
     "badlands",
     "eroded_badlands",
     "wooded_badlands",
   ]),
-  land("jungle", "Джунгли", "palm", [
+  land("jungle", "Джунгли", "jungle_tree", [
     "jungle",
     "sparse_jungle",
     "bamboo_jungle",
   ]),
-  land("swamp", "Болото", "slime", ["swamp"], "slime"),
-  land("mangrove_swamp", "Мангровое болото", "tree"),
+  land("swamp", "Болото", "swamp", ["swamp"], "slime"),
+  land("mangrove_swamp", "Мангровое болото", "mangrove"),
   land("mushroom_fields", "Грибные поля", "mushroom"),
-  land("beach", "Берег", "palm", ["beach", "snowy_beach", "stony_shore"]),
-  land("river", "Река", "fish", ["river", "frozen_river"]),
+  land("beach", "Берег", "beach", ["beach", "snowy_beach", "stony_shore"]),
+  land("river", "Река", "river", ["river", "frozen_river"]),
   land("ocean", "Океан", "wave", [
     "ocean",
     "deep_ocean",
     "cold_ocean",
     "deep_cold_ocean",
   ]),
-  land("warm_ocean", "Тёплый океан", "fish", [
+  land("warm_ocean", "Тёплый океан", "coral", [
     "warm_ocean",
     "lukewarm_ocean",
     "deep_lukewarm_ocean",
   ]),
-  land("frozen_ocean", "Замёрзший океан", "snowflake", [
+  land("frozen_ocean", "Замёрзший океан", "iceberg", [
     "frozen_ocean",
     "deep_frozen_ocean",
   ]),
 
-  cave("lush_caves", "Пышные пещеры", "cave"),
-  cave("dripstone_caves", "Карстовые пещеры", "cave"),
-  cave("sulfur_caves", "Серные пещеры", "cave"),
-  cave("deep_dark", "Тёмные глубины", "cave"),
+  cave("lush_caves", "Пышные пещеры", "lush_cave"),
+  cave("dripstone_caves", "Карстовые пещеры", "dripstone"),
+  cave("sulfur_caves", "Серные пещеры", "sulfur_cave"),
+  cave("deep_dark", "Тёмные глубины", "sculk"),
 
-  nether("nether_wastes", "Пустоши Незера", "fire", ["nether_wastes"], "lava"),
-  nether("soul_sand_valley", "Долина песка душ", "ghast"),
-  nether("crimson_forest", "Багровый лес", "mushroom"),
-  nether("warped_forest", "Искажённый лес", "enderman"),
-  nether("basalt_deltas", "Базальтовые дельты", "volcano"),
+  nether(
+    "nether_wastes",
+    "Пустоши Незера",
+    "nether",
+    ["nether_wastes"],
+    "lava",
+  ),
+  nether("soul_sand_valley", "Долина песка душ", "soul_fire"),
+  nether("crimson_forest", "Багровый лес", "crimson_fungus"),
+  nether("warped_forest", "Искажённый лес", "warped_fungus"),
+  nether("basalt_deltas", "Базальтовые дельты", "basalt"),
 
-  end("the_end", "Остров дракона", "end"),
-  end("end_islands", "Дальние острова Энда", "enderman", [
+  end("the_end", "Остров дракона", "dragon"),
+  end("end_islands", "Дальние острова Энда", "chorus", [
     "end_highlands",
     "end_midlands",
     "end_barrens",
@@ -143,7 +155,7 @@ export const WIKI: WikiEntry[] = [
   place(
     "village",
     "Деревня",
-    "house",
+    "town",
     [
       "village_plains",
       "village_desert",
@@ -156,7 +168,7 @@ export const WIKI: WikiEntry[] = [
   place(
     "abandoned_camp",
     "Заброшенный лагерь",
-    "tent",
+    "abandoned_camp",
     [
       "bamboo_jungle",
       "birch_forest",
@@ -178,28 +190,28 @@ export const WIKI: WikiEntry[] = [
       "wooded_badlands",
     ].map((biome) => `abandoned_camp_${biome}`),
   ),
-  place("pillager_outpost", "Аванпост разбойников", "tower"),
-  place("desert_pyramid", "Пирамида в пустыне", "temple"),
-  place("jungle_pyramid", "Храм в джунглях", "temple"),
-  place("swamp_hut", "Хижина ведьмы", "cauldron"),
+  place("pillager_outpost", "Аванпост разбойников", "outpost"),
+  place("desert_pyramid", "Пирамида в пустыне", "desert_pyramid"),
+  place("jungle_pyramid", "Храм в джунглях", "jungle_temple"),
+  place("swamp_hut", "Хижина ведьмы", "witch_hut"),
   place("igloo", "Иглу", "igloo"),
-  place("mansion", "Лесной особняк", "castle"),
-  place("monument", "Подводная крепость", "temple"),
-  place("ocean_ruin", "Океанские руины", "ruins", [
+  place("mansion", "Лесной особняк", "mansion"),
+  place("monument", "Подводная крепость", "monument"),
+  place("ocean_ruin", "Океанские руины", "ocean_ruin", [
     "ocean_ruin_cold",
     "ocean_ruin_warm",
   ]),
-  place("shipwreck", "Затонувший корабль", "boat", [
+  place("shipwreck", "Затонувший корабль", "shipwreck", [
     "shipwreck",
     "shipwreck_beached",
   ]),
-  place("buried_treasure", "Зарытый клад", "chest"),
-  place("mineshaft", "Заброшенная шахта", "minecart", [
+  place("buried_treasure", "Зарытый клад", "buried_treasure"),
+  place("mineshaft", "Заброшенная шахта", "mineshaft", [
     "mineshaft",
     "mineshaft_mesa",
   ]),
-  place("trail_ruins", "Занесённые руины", "ruins"),
-  place("ruined_portal", "Разрушенный портал", "portal", [
+  place("trail_ruins", "Занесённые руины", "trail_ruins"),
+  place("ruined_portal", "Разрушенный портал", "ruined_portal", [
     "ruined_portal",
     "ruined_portal_desert",
     "ruined_portal_jungle",
@@ -208,12 +220,12 @@ export const WIKI: WikiEntry[] = [
     "ruined_portal_ocean",
     "ruined_portal_swamp",
   ]),
-  place("trial_chambers", "Испытательные камеры", "key"),
-  place("ancient_city", "Древний город", "ruins"),
-  place("stronghold", "Крепость с порталом", "castle"),
-  netherPlace("fortress", "Адская крепость", "castle"),
-  netherPlace("bastion_remnant", "Руины бастиона", "gold"),
-  endPlace("end_city", "Город Энда", "elytra"),
+  place("trial_chambers", "Испытательные камеры", "trial_chamber"),
+  place("ancient_city", "Древний город", "ancient_city"),
+  place("stronghold", "Крепость с порталом", "stronghold"),
+  netherPlace("fortress", "Адская крепость", "nether_fortress"),
+  netherPlace("bastion_remnant", "Руины бастиона", "bastion"),
+  endPlace("end_city", "Город Энда", "end_city"),
 ];
 
 const byCode = new Map(WIKI.map((entry) => [entry.code, entry]));

@@ -261,6 +261,15 @@ test.describe("map with the atlas flag on", () => {
           labelBox,
         ),
       ).toBe(true);
+      // the group of the current icon is open; the others are one click away, the search looks in all
+      await expect(
+        picker.getByRole("button", { name: "Знаки", exact: true }),
+      ).toHaveAttribute("aria-pressed", "true");
+      await picker.getByRole("button", { name: "Монстры" }).click();
+      await expect(
+        picker.getByRole("button", { name: "Варден", exact: true }),
+      ).toBeVisible();
+      await picker.getByLabel("Поиск иконки").fill("шахта");
       await picker.getByRole("button", { name: "Шахта", exact: true }).click();
       await expect(
         editor.getByRole("button", { name: "Иконка: Шахта" }),

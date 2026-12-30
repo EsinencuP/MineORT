@@ -1,0 +1,543 @@
+# things | Вещи
+* mine
+
+@shovel . | Лопата | Shovel | копать земля инструмент
+........www.
+.......wwwww
+.......wwwwL
+.......wwwLL
+......twLLL.
+.....tB.LL..
+....tB......
+...tB.......
+..tB........
+.tB.........
+tB..........
+
+@hammer . | Стройка | Construction | молоток молот строительство инструмент
+...LLLL.....
+..LwwwLL....
+.LwwwLLLL...
+.LwwLLtLL...
+.LLLLtBLL...
+..LLtB.LLL..
+...tB...L...
+..tB........
+.tB.........
+tB..........
+B...........
+
+* axe sword
+
+@crossed_swords = | Сражение | Battle | пвп бой дуэль мечи арена
+ww.....
+wWw....
+.wWw...
+..wWw..
+...wWw.
+....wWw
+.....wW
+.y..wWw
+.yywWw.
+..yyw..
+..byyy.
+.bb..y.
+bb.....
+
+@trident . | Трезубец | Trident | утопленник океан оружие
+......Q..Q..
+......Q..QQQ
+......QQ.Qz.
+.......QQQ..
+......zQQQQQ
+.....zq.z...
+....zq......
+...zq.......
+..zq........
+.zq.........
+zq..........
+
+@mace . | Булава | Mace | испытательные камеры вихрь оружие
+......LLLL..
+.....LwwLLS.
+.....LwLLLS.
+.....LLLLSS.
+.....LLLSSS.
+......SSSS..
+....Itt.....
+....tB......
+...tB.......
+..tB........
+.IB.........
+II..........
+
+@spear . | Копьё | Spear | оружие охота
+.........www
+.......wwwwL
+.......wwwL.
+......OwwL..
+.....tBLL...
+....tB......
+...tB.......
+..tB........
+.tB.........
+tB..........
+
+* bow shield
+
+@armor = | Доспехи | Armor | броня нагрудник защита
+ww....
+wwww.S
+wwwwww
+wwwwww
+LwwwwL
+.wwwwL
+.wwwwL
+.LwwwL
+..wwwL
+..LLLL
+
+@helmet = | Шлем | Helmet | броня защита голова
+..wwww
+.wwwww
+wwwwww
+wwwwwL
+wwwwwL
+wwLLLL
+wwk...
+wLk...
+LLk...
+
+* potion elytra tnt fire
+
+@torch . | Факел | Torch | свет огонь
+..YY..
+.YCCY.
+.YCCA.
+.AYYA.
+..FA..
+..tB..
+..tB..
+..tB..
+..tB..
+..tB..
+..tB..
+
+@lantern = | Фонарь | Lantern | свет лампа
+...S
+..S.
+..SS
+.SSS
+SSSS
+SAYY
+SAYC
+SAYC
+SAYY
+SSSS
+.SSS
+
+* candle_white campfire bed chest
+
+@ender_chest <chest B=V t=d T=q Y=N y=N | Сундук Края | Ender Chest | эндер хранилище
+
+@shulker_box . | Шалкеровый ящик | Shulker Box | хранилище
+.PPPPPPPPPP.
+PPPPPPPPPPPP
+PMPPPPPPPPpP
+PPPPPPPPPPPP
+pppPPPPPPppp
+VVVppppppVVV
+PPPVVVVVVPPP
+PPPPPPPPPPPP
+PPPPPPPPPPpP
+PpPPPPPPPPPP
+.pppppppppp.
+
+@barrel = | Бочка | Barrel | хранилище склад
+.ttttt
+tttBtt
+SSSSSS
+tBttBt
+tBttBt
+tBttBt
+tBttBt
+SSSSSS
+tBttBt
+tttBtt
+.BBBBB
+
+@hopper = | Воронка | Hopper | сортировка механизм редстоун
+SSSSSS
+SkkkkK
+SSSSSS
+.SSSSS
+.LSSSS
+..SSSS
+...SSS
+....SS
+....KK
+
+@gear = | Механизм | Machine | шестерня редстоун автоматика
+.....L
+.LL.LL
+.LLLLL
+..LLSS
+.LLS..
+LLLS..
+LLLS..
+.LLS..
+..LLSS
+.LLLLL
+.SS.LL
+.....S
+
+@lever . | Рычаг | Lever | редстоун механизм включить
+.......tt.
+.......tB.
+......tB..
+......tB..
+.....tB...
+.....tB...
+....tB....
+.LLLLLLLL.
+LLLLLLLLLL
+LSLLLSLLSL
+SSSSSSSSSS
+
+* anvil crafting furnace cauldron book
+
+@enchanting = | Стол чар | Enchanting Table | зачарование опыт магия
+...WWW
+..WWWR
+...RRR
+......
+QRRRRR
+VVVVVV
+VpVVVV
+VVVVVp
+VVpVVV
+VVVVVV
+
+@brewing . | Зельеварня | Brewing Stand | зелья варка
+......Y.....
+......A.....
+......Y.....
+.II...Y..II.
+.xx.YYYY.xx.
+IRRIY.YYIPPI
+IRRI..Y.IPPI
+.II...A..II.
+......Y.....
+..LLL.Y.LLL.
+.LLSLLLLLSLL
+
+@beacon = | Маяк-луч | Beacon | эффекты сигнал пирамида
+....QW
+....QW
+....QW
+....QW
+xxxxxx
+xIIIII
+xIIQQQ
+xIIQWW
+xIIQQQ
+xVVVVV
+xxxxxx
+
+@jukebox . | Проигрыватель | Jukebox | музыка пластинка
+...KKKKKK...
+..KKKRRKKK..
+..KKKRRKKK..
+BBBBBBBBBBBB
+BttttttttttB
+BtkkkkkkkktB
+BttttttttttB
+BttBttttBttB
+BtBttBBttBtB
+BttBttttBttB
+BBBBBBBBBBBB
+
+* compass
+
+@map_scroll . | Карта сокровищ | Map | схема маршрут план
+TT........TT
+XXXTTXXXTTXX
+XXXXXXXXXXXX
+XGGXXXIIXRXR
+XGGGXXIIXXRX
+XXGXBXXIXRXR
+XXXXXBXXBXXX
+XIXXXXBBXXXX
+XIIXXXXXXGGX
+XXXXXXXXXGGX
+XXXTTXXXTTXX
+TT........TT
+
+@spyglass . | Подзорная труба | Spyglass | обзор вид
+.........uu.
+........cccu
+.......caccu
+......caccc.
+.....yacc...
+....Yyyc....
+...cYYy.....
+..cacY......
+.caccc......
+uaccc.......
+uucc........
+.uu.........
+
+* bucket minecart boat anchor
+
+@saddle . | Седло | Saddle | конюшня лошадь верховая
+.rr......rr.
+.RRr...rrRR.
+..RRrrrRRR..
+.rRRRRRRRRr.
+rRRRRRRRRRRR
+RRRRDDDRRRRR
+.RRDbbbDRRR.
+..D..b..DD..
+.....b......
+....LLL.....
+...L...L....
+...LLLLL....
+
+@fishing_rod . | Удочка | Fishing Rod | рыбалка
+.........tt.
+........tBw.
+.......tB.w.
+......tB..w.
+.....tB...w.
+....tB....w.
+...tB.....w.
+..tB......w.
+.tB......RR.
+tB.......WW.
+B........L..
+
+@hoe <mine L=w S=w | Мотыга | Hoe | ферма инструмент
+
+* cake
+
+@bread . | Хлеб | Bread | еда пекарня
+.......yyy..
+.....yyYYyy.
+....yYYyYYy.
+...yYyYYYyy.
+..yYYYyYyy..
+.yYyYYYyu...
+.yYYyYyu....
+yYYYYyu.....
+yyYyyu......
+.uuuu.......
+
+* apple
+
+@golden_apple <apple R=y r=Y e=y D=u E=Y | Золотое яблоко | Golden Apple | еда лечение
+
+@carrot . | Морковь | Carrot | еда ферма
+.......g.gG.
+.......gGG.g
+........gGgG
+......AAgGg.
+.....AaAAg..
+....AAaAA...
+....AAAAA...
+...AaAAA....
+...AAAA.....
+..AAAA......
+.AAA........
+AA..........
+
+@egg = | Яйцо | Egg | курица
+...CC
+..CWC
+.CWCC
+.CWCC
+CWCCC
+CCCCC
+CCCCT
+CCCCC
+.CCCT
+..TTT
+
+@honey . | Мёд | Honey | соты пчёлы улей пасека
+..tttttttt..
+.tTTTTTTTTt.
+tttttttttttt
+TTTTTTTTTTTT
+TtttttttttTT
+TTTTkkkkTTTT
+TttAkkkkAttT
+TTTAAYAATTTT
+ttttAYtttttt
+TTTTAATTTTTT
+.tttYttttttt
+
+@beer_barrel <barrel S=y t=R B=D | Бочка вина | Wine Barrel | таверна погреб напитки
+
+* log
+
+@bone . | Кости | Bone | скелет удобрение
+.........WW.
+.........WWW
+........WWWW
+.......WWWw.
+......WWw...
+.....WWw....
+....WWw.....
+.WWWWw......
+WWWWw.......
+WWWw........
+.WWw........
+
+@feather . | Перо | Feather | птица лёгкость
+.........WW
+.......WWWW
+......WWWWw
+.....WWWwW.
+....WWWwWw.
+...WWWwWw..
+..WWWwWw...
+..WWwWw....
+..WwWw.....
+..Lww......
+.L.........
+L..........
+
+* diamond emerald ruby gold iron copper
+
+@netherite <iron w=S W=L L=K | Незерит | Netherite | древние обломки слиток
+
+* coal redstone lapis amethyst
+
+@quartz <amethyst P=W p=w M=W V=L | Кварц | Quartz | незер кристалл
+
+@sulfur <amethyst P=U p=y M=C V=u | Сера | Sulfur | серные пещеры кристалл
+
+@echo_shard <amethyst P=q p=d M=Q V=k | Осколок эха | Echo Shard | древний город скалк компас
+
+@ore = | Руда | Ore | камень добыча ресурсы шахта
+LLLLLL
+LLQQLL
+LQQWLS
+LLQLLL
+LLLLLQ
+SLLLQQ
+LLLLLQ
+LQLLLL
+QWQLSL
+LQLLLL
+LLLLLL
+
+@obsidian = | Обсидиан | Obsidian | портал камень
+VVVVVV
+VpVVVV
+VVVVpV
+VVPVVV
+VVVVVp
+VpVVVV
+VVVpVV
+VVVVVV
+pVVVVV
+VVVVPV
+VVVVVV
+
+@slime_block = | Блок слизи | Slime Block | слизь батут
+NNNNNN
+NNNNNN
+NNnnnn
+NNnNNN
+NNnNNN
+NNnNNN
+NNnNNN
+NNnnnn
+NNNNNN
+NNNNNN
+
+* coin
+
+@ender_pearl = | Жемчуг Края | Ender Pearl | эндер телепорт
+...qq
+.qqqQ
+.qQQz
+qqQzq
+qQzqq
+qzqqd
+qqqdd
+.qqqd
+.dqqq
+...dd
+
+@dragon_egg = | Яйцо дракона | Dragon Egg | дракон края энд трофей
+...KK
+..KKK
+..KpK
+.KKKK
+.KKKp
+KpKKK
+KKKKK
+KKKpK
+KKKKK
+.KpKK
+..KKK
+
+@nether_star = | Звезда Незера | Nether Star | иссушитель визер маяк
+.....C
+.....C
+C...CW
+.CC.CW
+..CCWW
+.CWWWx
+CWWxxx
+.CWWWx
+..CCWW
+.CC.CW
+C...CW
+.....C
+.....C
+
+@totem = | Тотем бессмертия | Totem of Undying | вызыватель
+.YYYY
+.YYYY
+.YNkY
+.YYYy
+.YYyy
+.YyNN
+YYYYY
+YyYYY
+Y.yYN
+..yYY
+..yyY
+...yy
+
+@trial_key <key Y=c y=c u=R | Ключ испытаний | Trial Key | испытательные камеры хранилище
+
+@heart_of_sea = | Сердце моря | Heart of the Sea | океан клад морской источник
+...iii
+.iiIII
+.iIIQQ
+iIIQQi
+iIQQii
+iIQiiW
+iIQiiW
+iIIQii
+iIIIQQ
+.iIIII
+.iiIII
+...iii
+
+@firework . | Фейерверк | Firework | праздник ракета салют
+.....R......
+....RRR.....
+....RrR.....
+....WWW.....
+....RrR.....
+....WWW.....
+....RrR.....
+....WWW..Y..
+....T.t.....
+.Y..A.A.Y...
+...Y.F......
+.....Y.Y....

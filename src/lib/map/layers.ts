@@ -13,7 +13,20 @@ export type Layer = keyof typeof LAYERS;
 export const isLayer = (value: unknown): value is Layer =>
   typeof value === "string" && Object.hasOwn(LAYERS, value);
 
-const TRANSPORT = new Set(["portal", "minecart", "boat", "horse", "bridge"]);
+const TRANSPORT = new Set([
+  "portal",
+  "minecart",
+  "boat",
+  "horse",
+  "bridge",
+  "railway",
+  "station",
+  "road",
+  "pier",
+  "sailing_ship",
+  "airship",
+  "saddle",
+]);
 
 type Marked = {
   kind: string;

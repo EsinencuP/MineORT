@@ -1,921 +1,4 @@
 {
-  "icons": [
-    {
-      "id": "pin",
-      "ru": "Булавка",
-      "en": "Pin"
-    },
-    {
-      "id": "flag",
-      "ru": "Флаг",
-      "en": "Flag"
-    },
-    {
-      "id": "star",
-      "ru": "Звезда",
-      "en": "Star"
-    },
-    {
-      "id": "heart",
-      "ru": "Любимое место",
-      "en": "Favorite"
-    },
-    {
-      "id": "question",
-      "ru": "Неизвестно",
-      "en": "Unknown"
-    },
-    {
-      "id": "exclamation",
-      "ru": "Важно",
-      "en": "Important"
-    },
-    {
-      "id": "warning",
-      "ru": "Внимание",
-      "en": "Warning"
-    },
-    {
-      "id": "cross",
-      "ru": "Клад",
-      "en": "Treasure"
-    },
-    {
-      "id": "crown",
-      "ru": "Корона",
-      "en": "Crown"
-    },
-    {
-      "id": "trophy",
-      "ru": "Кубок",
-      "en": "Trophy"
-    },
-    {
-      "id": "key",
-      "ru": "Ключ",
-      "en": "Key"
-    },
-    {
-      "id": "note",
-      "ru": "Музыка",
-      "en": "Music"
-    },
-    {
-      "id": "hourglass",
-      "ru": "Песочные часы",
-      "en": "Hourglass"
-    },
-    {
-      "id": "house",
-      "ru": "Дом",
-      "en": "House"
-    },
-    {
-      "id": "castle",
-      "ru": "Замок",
-      "en": "Castle"
-    },
-    {
-      "id": "tower",
-      "ru": "Башня",
-      "en": "Tower"
-    },
-    {
-      "id": "church",
-      "ru": "Церковь",
-      "en": "Church"
-    },
-    {
-      "id": "temple",
-      "ru": "Храм",
-      "en": "Temple"
-    },
-    {
-      "id": "windmill",
-      "ru": "Мельница",
-      "en": "Windmill"
-    },
-    {
-      "id": "lighthouse",
-      "ru": "Маяк",
-      "en": "Lighthouse"
-    },
-    {
-      "id": "market",
-      "ru": "Рынок",
-      "en": "Market"
-    },
-    {
-      "id": "tent",
-      "ru": "Палатка",
-      "en": "Tent"
-    },
-    {
-      "id": "igloo",
-      "ru": "Иглу",
-      "en": "Igloo"
-    },
-    {
-      "id": "well",
-      "ru": "Колодец",
-      "en": "Well"
-    },
-    {
-      "id": "bridge",
-      "ru": "Мост",
-      "en": "Bridge"
-    },
-    {
-      "id": "ruins",
-      "ru": "Руины",
-      "en": "Ruins"
-    },
-    {
-      "id": "bell",
-      "ru": "Деревня",
-      "en": "Village"
-    },
-    {
-      "id": "bed",
-      "ru": "Кровать",
-      "en": "Bed"
-    },
-    {
-      "id": "campfire",
-      "ru": "Лагерь",
-      "en": "Camp"
-    },
-    {
-      "id": "portal",
-      "ru": "Портал",
-      "en": "Portal"
-    },
-    {
-      "id": "end",
-      "ru": "Око Края",
-      "en": "Ender eye"
-    },
-    {
-      "id": "tree",
-      "ru": "Лес",
-      "en": "Forest"
-    },
-    {
-      "id": "pine",
-      "ru": "Ель",
-      "en": "Spruce"
-    },
-    {
-      "id": "palm",
-      "ru": "Пальма",
-      "en": "Palm"
-    },
-    {
-      "id": "cactus",
-      "ru": "Кактус",
-      "en": "Cactus"
-    },
-    {
-      "id": "flower",
-      "ru": "Цветы",
-      "en": "Flowers"
-    },
-    {
-      "id": "mushroom",
-      "ru": "Грибы",
-      "en": "Mushrooms"
-    },
-    {
-      "id": "apple",
-      "ru": "Яблоко",
-      "en": "Apple"
-    },
-    {
-      "id": "farm",
-      "ru": "Ферма",
-      "en": "Farm"
-    },
-    {
-      "id": "mountain",
-      "ru": "Гора",
-      "en": "Mountain"
-    },
-    {
-      "id": "cave",
-      "ru": "Пещера",
-      "en": "Cave"
-    },
-    {
-      "id": "volcano",
-      "ru": "Вулкан",
-      "en": "Volcano"
-    },
-    {
-      "id": "wave",
-      "ru": "Вода",
-      "en": "Water"
-    },
-    {
-      "id": "snowflake",
-      "ru": "Снег",
-      "en": "Snow"
-    },
-    {
-      "id": "sun",
-      "ru": "Солнце",
-      "en": "Sun"
-    },
-    {
-      "id": "moon",
-      "ru": "Луна",
-      "en": "Moon"
-    },
-    {
-      "id": "lightning",
-      "ru": "Молния",
-      "en": "Lightning"
-    },
-    {
-      "id": "mine",
-      "ru": "Шахта",
-      "en": "Mine"
-    },
-    {
-      "id": "diamond",
-      "ru": "Алмазы",
-      "en": "Diamonds"
-    },
-    {
-      "id": "emerald",
-      "ru": "Торговля",
-      "en": "Trading"
-    },
-    {
-      "id": "gold",
-      "ru": "Золото",
-      "en": "Gold"
-    },
-    {
-      "id": "iron",
-      "ru": "Железо",
-      "en": "Iron"
-    },
-    {
-      "id": "copper",
-      "ru": "Медь",
-      "en": "Copper"
-    },
-    {
-      "id": "coal",
-      "ru": "Уголь",
-      "en": "Coal"
-    },
-    {
-      "id": "redstone",
-      "ru": "Редстоун",
-      "en": "Redstone"
-    },
-    {
-      "id": "lapis",
-      "ru": "Лазурит",
-      "en": "Lapis"
-    },
-    {
-      "id": "amethyst",
-      "ru": "Аметист",
-      "en": "Amethyst"
-    },
-    {
-      "id": "log",
-      "ru": "Древесина",
-      "en": "Wood"
-    },
-    {
-      "id": "fish",
-      "ru": "Рыбалка",
-      "en": "Fishing"
-    },
-    {
-      "id": "chest",
-      "ru": "Сундук",
-      "en": "Chest"
-    },
-    {
-      "id": "coin",
-      "ru": "Монеты",
-      "en": "Coins"
-    },
-    {
-      "id": "ruby",
-      "ru": "Самоцвет",
-      "en": "Gem"
-    },
-    {
-      "id": "skull",
-      "ru": "Опасность",
-      "en": "Danger"
-    },
-    {
-      "id": "wither",
-      "ru": "Иссушитель",
-      "en": "Wither"
-    },
-    {
-      "id": "creeper",
-      "ru": "Крипер",
-      "en": "Creeper"
-    },
-    {
-      "id": "zombie",
-      "ru": "Зомби",
-      "en": "Zombie"
-    },
-    {
-      "id": "spider",
-      "ru": "Паук",
-      "en": "Spider"
-    },
-    {
-      "id": "slime",
-      "ru": "Слизень",
-      "en": "Slime"
-    },
-    {
-      "id": "ghast",
-      "ru": "Гаст",
-      "en": "Ghast"
-    },
-    {
-      "id": "enderman",
-      "ru": "Эндермен",
-      "en": "Enderman"
-    },
-    {
-      "id": "fire",
-      "ru": "Огонь",
-      "en": "Fire"
-    },
-    {
-      "id": "tnt",
-      "ru": "Динамит",
-      "en": "TNT"
-    },
-    {
-      "id": "sword",
-      "ru": "Битва",
-      "en": "Battle"
-    },
-    {
-      "id": "cow",
-      "ru": "Корова",
-      "en": "Cow"
-    },
-    {
-      "id": "pig",
-      "ru": "Свинья",
-      "en": "Pig"
-    },
-    {
-      "id": "sheep",
-      "ru": "Овца",
-      "en": "Sheep"
-    },
-    {
-      "id": "chicken",
-      "ru": "Курица",
-      "en": "Chicken"
-    },
-    {
-      "id": "horse",
-      "ru": "Лошадь",
-      "en": "Horse"
-    },
-    {
-      "id": "wolf",
-      "ru": "Волк",
-      "en": "Wolf"
-    },
-    {
-      "id": "cat",
-      "ru": "Кошка",
-      "en": "Cat"
-    },
-    {
-      "id": "bee",
-      "ru": "Пчёлы",
-      "en": "Bees"
-    },
-    {
-      "id": "anchor",
-      "ru": "Порт",
-      "en": "Harbor"
-    },
-    {
-      "id": "boat",
-      "ru": "Лодка",
-      "en": "Boat"
-    },
-    {
-      "id": "minecart",
-      "ru": "Вагонетка",
-      "en": "Minecart"
-    },
-    {
-      "id": "elytra",
-      "ru": "Элитры",
-      "en": "Elytra"
-    },
-    {
-      "id": "axe",
-      "ru": "Топор",
-      "en": "Axe"
-    },
-    {
-      "id": "bow",
-      "ru": "Лук",
-      "en": "Bow"
-    },
-    {
-      "id": "shield",
-      "ru": "Щит",
-      "en": "Shield"
-    },
-    {
-      "id": "potion",
-      "ru": "Зелья",
-      "en": "Potions"
-    },
-    {
-      "id": "anvil",
-      "ru": "Наковальня",
-      "en": "Anvil"
-    },
-    {
-      "id": "crafting",
-      "ru": "Верстак",
-      "en": "Crafting table"
-    },
-    {
-      "id": "furnace",
-      "ru": "Печь",
-      "en": "Furnace"
-    },
-    {
-      "id": "book",
-      "ru": "Чары",
-      "en": "Enchanting"
-    },
-    {
-      "id": "cauldron",
-      "ru": "Котёл",
-      "en": "Cauldron"
-    },
-    {
-      "id": "compass",
-      "ru": "Компас",
-      "en": "Compass"
-    },
-    {
-      "id": "bucket",
-      "ru": "Ведро",
-      "en": "Bucket"
-    },
-    {
-      "id": "cake",
-      "ru": "Торт",
-      "en": "Cake"
-    },
-    {
-      "id": "banner_white",
-      "ru": "Знамя",
-      "en": "Banner"
-    },
-    {
-      "id": "candle_white",
-      "ru": "Свеча",
-      "en": "Candle"
-    },
-    {
-      "id": "shape_circle_white",
-      "ru": "Круг",
-      "en": "Circle"
-    },
-    {
-      "id": "shape_square_white",
-      "ru": "Квадрат",
-      "en": "Square"
-    },
-    {
-      "id": "shape_triangle_white",
-      "ru": "Треугольник",
-      "en": "Triangle"
-    },
-    {
-      "id": "shape_diamond_white",
-      "ru": "Ромб",
-      "en": "Diamond shape"
-    },
-    {
-      "id": "shape_hexagon_white",
-      "ru": "Шестиугольник",
-      "en": "Hexagon"
-    },
-    {
-      "id": "shape_star_white",
-      "ru": "Звёздочка",
-      "en": "Star shape"
-    },
-    {
-      "id": "shape_plus_white",
-      "ru": "Плюс",
-      "en": "Plus"
-    },
-    {
-      "id": "shape_ring_white",
-      "ru": "Кольцо",
-      "en": "Ring"
-    },
-    {
-      "id": "arrow_n",
-      "ru": "Красная стрелка вверх",
-      "en": "Red arrow up"
-    },
-    {
-      "id": "arrow_ne",
-      "ru": "Красная стрелка вверх-вправо",
-      "en": "Red arrow up-right"
-    },
-    {
-      "id": "arrow_e",
-      "ru": "Красная стрелка вправо",
-      "en": "Red arrow right"
-    },
-    {
-      "id": "arrow_se",
-      "ru": "Красная стрелка вниз-вправо",
-      "en": "Red arrow down-right"
-    },
-    {
-      "id": "arrow_s",
-      "ru": "Красная стрелка вниз",
-      "en": "Red arrow down"
-    },
-    {
-      "id": "arrow_sw",
-      "ru": "Красная стрелка вниз-влево",
-      "en": "Red arrow down-left"
-    },
-    {
-      "id": "arrow_w",
-      "ru": "Красная стрелка влево",
-      "en": "Red arrow left"
-    },
-    {
-      "id": "arrow_nw",
-      "ru": "Красная стрелка вверх-влево",
-      "en": "Red arrow up-left"
-    },
-    {
-      "id": "num_1",
-      "ru": "Номер 1",
-      "en": "Number 1"
-    },
-    {
-      "id": "num_2",
-      "ru": "Номер 2",
-      "en": "Number 2"
-    },
-    {
-      "id": "num_3",
-      "ru": "Номер 3",
-      "en": "Number 3"
-    },
-    {
-      "id": "num_4",
-      "ru": "Номер 4",
-      "en": "Number 4"
-    },
-    {
-      "id": "num_5",
-      "ru": "Номер 5",
-      "en": "Number 5"
-    },
-    {
-      "id": "num_6",
-      "ru": "Номер 6",
-      "en": "Number 6"
-    },
-    {
-      "id": "num_7",
-      "ru": "Номер 7",
-      "en": "Number 7"
-    },
-    {
-      "id": "num_8",
-      "ru": "Номер 8",
-      "en": "Number 8"
-    },
-    {
-      "id": "num_9",
-      "ru": "Номер 9",
-      "en": "Number 9"
-    },
-    {
-      "id": "num_10",
-      "ru": "Номер 10",
-      "en": "Number 10"
-    },
-    {
-      "id": "num_11",
-      "ru": "Номер 11",
-      "en": "Number 11"
-    },
-    {
-      "id": "num_12",
-      "ru": "Номер 12",
-      "en": "Number 12"
-    },
-    {
-      "id": "num_13",
-      "ru": "Номер 13",
-      "en": "Number 13"
-    },
-    {
-      "id": "num_14",
-      "ru": "Номер 14",
-      "en": "Number 14"
-    },
-    {
-      "id": "num_15",
-      "ru": "Номер 15",
-      "en": "Number 15"
-    },
-    {
-      "id": "num_16",
-      "ru": "Номер 16",
-      "en": "Number 16"
-    },
-    {
-      "id": "num_17",
-      "ru": "Номер 17",
-      "en": "Number 17"
-    },
-    {
-      "id": "num_18",
-      "ru": "Номер 18",
-      "en": "Number 18"
-    },
-    {
-      "id": "num_19",
-      "ru": "Номер 19",
-      "en": "Number 19"
-    },
-    {
-      "id": "num_20",
-      "ru": "Номер 20",
-      "en": "Number 20"
-    },
-    {
-      "id": "letter_a",
-      "ru": "Буква A",
-      "en": "Letter A"
-    },
-    {
-      "id": "letter_b",
-      "ru": "Буква B",
-      "en": "Letter B"
-    },
-    {
-      "id": "letter_c",
-      "ru": "Буква C",
-      "en": "Letter C"
-    },
-    {
-      "id": "letter_d",
-      "ru": "Буква D",
-      "en": "Letter D"
-    },
-    {
-      "id": "letter_e",
-      "ru": "Буква E",
-      "en": "Letter E"
-    },
-    {
-      "id": "letter_f",
-      "ru": "Буква F",
-      "en": "Letter F"
-    },
-    {
-      "id": "letter_g",
-      "ru": "Буква G",
-      "en": "Letter G"
-    },
-    {
-      "id": "letter_h",
-      "ru": "Буква H",
-      "en": "Letter H"
-    },
-    {
-      "id": "letter_i",
-      "ru": "Буква I",
-      "en": "Letter I"
-    },
-    {
-      "id": "letter_j",
-      "ru": "Буква J",
-      "en": "Letter J"
-    },
-    {
-      "id": "letter_k",
-      "ru": "Буква K",
-      "en": "Letter K"
-    },
-    {
-      "id": "letter_l",
-      "ru": "Буква L",
-      "en": "Letter L"
-    },
-    {
-      "id": "letter_m",
-      "ru": "Буква M",
-      "en": "Letter M"
-    },
-    {
-      "id": "letter_n",
-      "ru": "Буква N",
-      "en": "Letter N"
-    },
-    {
-      "id": "letter_o",
-      "ru": "Буква O",
-      "en": "Letter O"
-    },
-    {
-      "id": "letter_p",
-      "ru": "Буква P",
-      "en": "Letter P"
-    },
-    {
-      "id": "letter_q",
-      "ru": "Буква Q",
-      "en": "Letter Q"
-    },
-    {
-      "id": "letter_r",
-      "ru": "Буква R",
-      "en": "Letter R"
-    },
-    {
-      "id": "letter_s",
-      "ru": "Буква S",
-      "en": "Letter S"
-    },
-    {
-      "id": "letter_t",
-      "ru": "Буква T",
-      "en": "Letter T"
-    },
-    {
-      "id": "letter_u",
-      "ru": "Буква U",
-      "en": "Letter U"
-    },
-    {
-      "id": "letter_v",
-      "ru": "Буква V",
-      "en": "Letter V"
-    },
-    {
-      "id": "letter_w",
-      "ru": "Буква W",
-      "en": "Letter W"
-    },
-    {
-      "id": "letter_x",
-      "ru": "Буква X",
-      "en": "Letter X"
-    },
-    {
-      "id": "letter_y",
-      "ru": "Буква Y",
-      "en": "Letter Y"
-    },
-    {
-      "id": "letter_z",
-      "ru": "Буква Z",
-      "en": "Letter Z"
-    },
-    {
-      "id": "letter_cyr_be",
-      "ru": "Буква Б",
-      "en": "Letter Б"
-    },
-    {
-      "id": "letter_cyr_ge",
-      "ru": "Буква Г",
-      "en": "Letter Г"
-    },
-    {
-      "id": "letter_cyr_de",
-      "ru": "Буква Д",
-      "en": "Letter Д"
-    },
-    {
-      "id": "letter_cyr_zhe",
-      "ru": "Буква Ж",
-      "en": "Letter Ж"
-    },
-    {
-      "id": "letter_cyr_ze",
-      "ru": "Буква З",
-      "en": "Letter З"
-    },
-    {
-      "id": "letter_cyr_i",
-      "ru": "Буква И",
-      "en": "Letter И"
-    },
-    {
-      "id": "letter_cyr_ishort",
-      "ru": "Буква Й",
-      "en": "Letter Й"
-    },
-    {
-      "id": "letter_cyr_el",
-      "ru": "Буква Л",
-      "en": "Letter Л"
-    },
-    {
-      "id": "letter_cyr_pe",
-      "ru": "Буква П",
-      "en": "Letter П"
-    },
-    {
-      "id": "letter_cyr_u",
-      "ru": "Буква У",
-      "en": "Letter У"
-    },
-    {
-      "id": "letter_cyr_ef",
-      "ru": "Буква Ф",
-      "en": "Letter Ф"
-    },
-    {
-      "id": "letter_cyr_tse",
-      "ru": "Буква Ц",
-      "en": "Letter Ц"
-    },
-    {
-      "id": "letter_cyr_che",
-      "ru": "Буква Ч",
-      "en": "Letter Ч"
-    },
-    {
-      "id": "letter_cyr_sha",
-      "ru": "Буква Ш",
-      "en": "Letter Ш"
-    },
-    {
-      "id": "letter_cyr_shcha",
-      "ru": "Буква Щ",
-      "en": "Letter Щ"
-    },
-    {
-      "id": "letter_cyr_hard",
-      "ru": "Буква Ъ",
-      "en": "Letter Ъ"
-    },
-    {
-      "id": "letter_cyr_yeru",
-      "ru": "Буква Ы",
-      "en": "Letter Ы"
-    },
-    {
-      "id": "letter_cyr_soft",
-      "ru": "Буква Ь",
-      "en": "Letter Ь"
-    },
-    {
-      "id": "letter_cyr_e",
-      "ru": "Буква Э",
-      "en": "Letter Э"
-    },
-    {
-      "id": "letter_cyr_yu",
-      "ru": "Буква Ю",
-      "en": "Letter Ю"
-    },
-    {
-      "id": "letter_cyr_ya",
-      "ru": "Буква Я",
-      "en": "Letter Я"
-    },
-    {
-      "id": "letter_cyr_yo",
-      "ru": "Буква Ё",
-      "en": "Letter Ё"
-    }
-  ],
   "hidden": [
     {
       "id": "num_21",
@@ -2267,5 +1350,2966 @@
       "icon": "arrow_nw",
       "color": "#3C44AA"
     }
-  }
+  },
+  "groups": [
+    {
+      "id": "signs",
+      "ru": "Знаки"
+    },
+    {
+      "id": "homes",
+      "ru": "Дома"
+    },
+    {
+      "id": "world",
+      "ru": "Структуры"
+    },
+    {
+      "id": "nature",
+      "ru": "Природа"
+    },
+    {
+      "id": "monsters",
+      "ru": "Монстры"
+    },
+    {
+      "id": "animals",
+      "ru": "Звери"
+    },
+    {
+      "id": "things",
+      "ru": "Вещи"
+    },
+    {
+      "id": "text",
+      "ru": "Символы"
+    }
+  ],
+  "icons": [
+    {
+      "id": "pin",
+      "ru": "Булавка",
+      "en": "Pin",
+      "group": "signs"
+    },
+    {
+      "id": "flag",
+      "ru": "Флаг",
+      "en": "Flag",
+      "group": "signs"
+    },
+    {
+      "id": "banner_white",
+      "ru": "Знамя",
+      "en": "Banner",
+      "group": "signs"
+    },
+    {
+      "id": "star",
+      "ru": "Звезда",
+      "en": "Star",
+      "group": "signs"
+    },
+    {
+      "id": "heart",
+      "ru": "Любимое место",
+      "en": "Favorite",
+      "group": "signs"
+    },
+    {
+      "id": "check",
+      "ru": "Готово",
+      "en": "Done",
+      "group": "signs",
+      "tags": "галочка сделано выполнено"
+    },
+    {
+      "id": "cross",
+      "ru": "Клад",
+      "en": "Treasure",
+      "group": "signs"
+    },
+    {
+      "id": "question",
+      "ru": "Неизвестно",
+      "en": "Unknown",
+      "group": "signs"
+    },
+    {
+      "id": "exclamation",
+      "ru": "Важно",
+      "en": "Important",
+      "group": "signs"
+    },
+    {
+      "id": "warning",
+      "ru": "Внимание",
+      "en": "Warning",
+      "group": "signs"
+    },
+    {
+      "id": "no_entry",
+      "ru": "Вход запрещён",
+      "en": "No Entry",
+      "group": "signs",
+      "tags": "закрыто нельзя стоп"
+    },
+    {
+      "id": "lock",
+      "ru": "Закрыто",
+      "en": "Locked",
+      "group": "signs",
+      "tags": "замок приват частная территория"
+    },
+    {
+      "id": "key",
+      "ru": "Ключ",
+      "en": "Key",
+      "group": "signs"
+    },
+    {
+      "id": "target",
+      "ru": "Цель",
+      "en": "Target",
+      "group": "signs",
+      "tags": "мишень стрельба тир"
+    },
+    {
+      "id": "eye",
+      "ru": "Обзор",
+      "en": "Lookout",
+      "group": "signs",
+      "tags": "глаз вид смотровая наблюдение"
+    },
+    {
+      "id": "camera",
+      "ru": "Красивый вид",
+      "en": "Scenic View",
+      "group": "signs",
+      "tags": "фото камера скриншот место"
+    },
+    {
+      "id": "home_point",
+      "ru": "Мой дом",
+      "en": "Home",
+      "group": "signs",
+      "tags": "дом база спавн сердце"
+    },
+    {
+      "id": "smile",
+      "ru": "Веселье",
+      "en": "Fun",
+      "group": "signs",
+      "tags": "смайл улыбка развлечения"
+    },
+    {
+      "id": "party",
+      "ru": "Праздник",
+      "en": "Party",
+      "group": "signs",
+      "tags": "вечеринка событие хлопушка"
+    },
+    {
+      "id": "gift",
+      "ru": "Подарок",
+      "en": "Gift",
+      "group": "signs",
+      "tags": "приз награда раздача"
+    },
+    {
+      "id": "dice",
+      "ru": "Игры",
+      "en": "Games",
+      "group": "signs",
+      "tags": "кубик мини-игры развлечения казино"
+    },
+    {
+      "id": "medal",
+      "ru": "Награда",
+      "en": "Medal",
+      "group": "signs",
+      "tags": "медаль победа рекорд"
+    },
+    {
+      "id": "crown",
+      "ru": "Корона",
+      "en": "Crown",
+      "group": "signs"
+    },
+    {
+      "id": "trophy",
+      "ru": "Кубок",
+      "en": "Trophy",
+      "group": "signs"
+    },
+    {
+      "id": "note",
+      "ru": "Музыка",
+      "en": "Music",
+      "group": "signs"
+    },
+    {
+      "id": "hourglass",
+      "ru": "Песочные часы",
+      "en": "Hourglass",
+      "group": "signs"
+    },
+    {
+      "id": "clock",
+      "ru": "Время",
+      "en": "Clock",
+      "group": "signs",
+      "tags": "часы расписание сбор"
+    },
+    {
+      "id": "letter",
+      "ru": "Письмо",
+      "en": "Mail",
+      "group": "signs",
+      "tags": "почта сообщение конверт"
+    },
+    {
+      "id": "speech",
+      "ru": "Встреча",
+      "en": "Meeting",
+      "group": "signs",
+      "tags": "разговор сбор сообщение чат"
+    },
+    {
+      "id": "ban_pvp",
+      "ru": "Без сражений",
+      "en": "No PvP",
+      "group": "signs",
+      "tags": "мир нет пвп запрет безопасно"
+    },
+    {
+      "id": "shape_circle_white",
+      "ru": "Круг",
+      "en": "Circle",
+      "group": "signs"
+    },
+    {
+      "id": "shape_square_white",
+      "ru": "Квадрат",
+      "en": "Square",
+      "group": "signs"
+    },
+    {
+      "id": "shape_triangle_white",
+      "ru": "Треугольник",
+      "en": "Triangle",
+      "group": "signs"
+    },
+    {
+      "id": "shape_diamond_white",
+      "ru": "Ромб",
+      "en": "Diamond shape",
+      "group": "signs"
+    },
+    {
+      "id": "shape_hexagon_white",
+      "ru": "Шестиугольник",
+      "en": "Hexagon",
+      "group": "signs"
+    },
+    {
+      "id": "shape_star_white",
+      "ru": "Звёздочка",
+      "en": "Star shape",
+      "group": "signs"
+    },
+    {
+      "id": "shape_plus_white",
+      "ru": "Плюс",
+      "en": "Plus",
+      "group": "signs"
+    },
+    {
+      "id": "shape_ring_white",
+      "ru": "Кольцо",
+      "en": "Ring",
+      "group": "signs"
+    },
+    {
+      "id": "house",
+      "ru": "Дом",
+      "en": "House",
+      "group": "homes"
+    },
+    {
+      "id": "house_blue",
+      "ru": "Дом с синей крышей",
+      "en": "Blue-roofed House",
+      "group": "homes",
+      "tags": "коттедж жильё"
+    },
+    {
+      "id": "house_green",
+      "ru": "Дом с зелёной крышей",
+      "en": "Green-roofed House",
+      "group": "homes",
+      "tags": "коттедж жильё"
+    },
+    {
+      "id": "cabin",
+      "ru": "Изба",
+      "en": "Log Cabin",
+      "group": "homes",
+      "tags": "хижина дом сруб бревно"
+    },
+    {
+      "id": "house_stone",
+      "ru": "Каменный дом",
+      "en": "Stone House",
+      "group": "homes",
+      "tags": "коттедж жильё"
+    },
+    {
+      "id": "house_snow",
+      "ru": "Дом в снегу",
+      "en": "Snowy House",
+      "group": "homes",
+      "tags": "зима жильё"
+    },
+    {
+      "id": "house_sand",
+      "ru": "Дом в пустыне",
+      "en": "Desert House",
+      "group": "homes",
+      "tags": "песчаник жильё"
+    },
+    {
+      "id": "house_modern",
+      "ru": "Современный дом",
+      "en": "Modern House",
+      "group": "homes",
+      "tags": "вилла стекло бетон"
+    },
+    {
+      "id": "manor",
+      "ru": "Усадьба",
+      "en": "Manor",
+      "group": "homes",
+      "tags": "особняк богатый дом вилла"
+    },
+    {
+      "id": "treehouse",
+      "ru": "Дом на дереве",
+      "en": "Treehouse",
+      "group": "homes",
+      "tags": "джунгли жильё"
+    },
+    {
+      "id": "hobbit_house",
+      "ru": "Землянка",
+      "en": "Hill House",
+      "group": "homes",
+      "tags": "нора холм дом хоббит бункер"
+    },
+    {
+      "id": "mushroom_house",
+      "ru": "Дом-гриб",
+      "en": "Mushroom House",
+      "group": "homes",
+      "tags": "гриб жильё"
+    },
+    {
+      "id": "pagoda",
+      "ru": "Пагода",
+      "en": "Pagoda",
+      "group": "homes",
+      "tags": "японский китайский дом храм"
+    },
+    {
+      "id": "town",
+      "ru": "Город",
+      "en": "Town",
+      "group": "homes",
+      "tags": "улица посёлок дома"
+    },
+    {
+      "id": "skyscraper",
+      "ru": "Высотка",
+      "en": "Skyscraper",
+      "group": "homes",
+      "tags": "небоскрёб башня дом"
+    },
+    {
+      "id": "castle",
+      "ru": "Замок",
+      "en": "Castle",
+      "group": "homes"
+    },
+    {
+      "id": "castle_dark",
+      "ru": "Тёмный замок",
+      "en": "Dark Castle",
+      "group": "homes",
+      "tags": "чёрный крепость"
+    },
+    {
+      "id": "castle_sand",
+      "ru": "Песчаный замок",
+      "en": "Sand Castle",
+      "group": "homes",
+      "tags": "пустыня крепость"
+    },
+    {
+      "id": "citadel",
+      "ru": "Цитадель",
+      "en": "Citadel",
+      "group": "homes",
+      "tags": "крепость замок форт"
+    },
+    {
+      "id": "tower",
+      "ru": "Башня",
+      "en": "Tower",
+      "group": "homes"
+    },
+    {
+      "id": "wizard_tower",
+      "ru": "Башня мага",
+      "en": "Wizard Tower",
+      "group": "homes",
+      "tags": "волшебник колдун"
+    },
+    {
+      "id": "watchtower",
+      "ru": "Сторожевая вышка",
+      "en": "Watchtower",
+      "group": "homes",
+      "tags": "пост дозор"
+    },
+    {
+      "id": "wall",
+      "ru": "Стена",
+      "en": "Wall",
+      "group": "homes",
+      "tags": "забор защита граница"
+    },
+    {
+      "id": "gate",
+      "ru": "Ворота",
+      "en": "Gate",
+      "group": "homes",
+      "tags": "вход въезд"
+    },
+    {
+      "id": "prison",
+      "ru": "Тюрьма",
+      "en": "Prison",
+      "group": "homes",
+      "tags": "решётка темница"
+    },
+    {
+      "id": "church",
+      "ru": "Церковь",
+      "en": "Church",
+      "group": "homes"
+    },
+    {
+      "id": "town_hall",
+      "ru": "Ратуша",
+      "en": "Town Hall",
+      "group": "homes",
+      "tags": "администрация часы"
+    },
+    {
+      "id": "bank",
+      "ru": "Банк",
+      "en": "Bank",
+      "group": "homes",
+      "tags": "казна сокровищница деньги"
+    },
+    {
+      "id": "library",
+      "ru": "Библиотека",
+      "en": "Library",
+      "group": "homes",
+      "tags": "книги чары книжная полка"
+    },
+    {
+      "id": "forge",
+      "ru": "Кузница",
+      "en": "Smithy",
+      "group": "homes",
+      "tags": "кузнец оружие плавильня"
+    },
+    {
+      "id": "tavern",
+      "ru": "Таверна",
+      "en": "Tavern",
+      "group": "homes",
+      "tags": "бар еда напитки кафе"
+    },
+    {
+      "id": "market",
+      "ru": "Рынок",
+      "en": "Market",
+      "group": "homes"
+    },
+    {
+      "id": "windmill",
+      "ru": "Мельница",
+      "en": "Windmill",
+      "group": "homes"
+    },
+    {
+      "id": "well",
+      "ru": "Колодец",
+      "en": "Well",
+      "group": "homes"
+    },
+    {
+      "id": "lighthouse",
+      "ru": "Маяк",
+      "en": "Lighthouse",
+      "group": "homes"
+    },
+    {
+      "id": "bridge",
+      "ru": "Мост",
+      "en": "Bridge",
+      "group": "homes"
+    },
+    {
+      "id": "tent",
+      "ru": "Палатка",
+      "en": "Tent",
+      "group": "homes"
+    },
+    {
+      "id": "barn",
+      "ru": "Амбар",
+      "en": "Barn",
+      "group": "homes",
+      "tags": "ферма сарай хлев"
+    },
+    {
+      "id": "farm",
+      "ru": "Ферма",
+      "en": "Farm",
+      "group": "homes"
+    },
+    {
+      "id": "pen",
+      "ru": "Загон",
+      "en": "Animal Pen",
+      "group": "homes",
+      "tags": "ферма скот забор"
+    },
+    {
+      "id": "greenhouse",
+      "ru": "Теплица",
+      "en": "Greenhouse",
+      "group": "homes",
+      "tags": "ферма растения оранжерея"
+    },
+    {
+      "id": "warehouse",
+      "ru": "Склад",
+      "en": "Warehouse",
+      "group": "homes",
+      "tags": "хранилище сундуки ресурсы"
+    },
+    {
+      "id": "factory",
+      "ru": "Завод",
+      "en": "Factory",
+      "group": "homes",
+      "tags": "механизмы производство ферма"
+    },
+    {
+      "id": "station",
+      "ru": "Станция",
+      "en": "Train Station",
+      "group": "homes",
+      "tags": "поезд метро железная дорога вокзал"
+    },
+    {
+      "id": "pier",
+      "ru": "Причал",
+      "en": "Pier",
+      "group": "homes",
+      "tags": "порт пристань вода"
+    },
+    {
+      "id": "arena",
+      "ru": "Арена",
+      "en": "Arena",
+      "group": "homes",
+      "tags": "колизей пвп бой стадион"
+    },
+    {
+      "id": "hospital",
+      "ru": "Лечебница",
+      "en": "Hospital",
+      "group": "homes",
+      "tags": "медпункт аптека здоровье"
+    },
+    {
+      "id": "observatory",
+      "ru": "Обсерватория",
+      "en": "Observatory",
+      "group": "homes",
+      "tags": "телескоп звёзды небо"
+    },
+    {
+      "id": "monument_statue",
+      "ru": "Памятник",
+      "en": "Statue",
+      "group": "homes",
+      "tags": "статуя монумент"
+    },
+    {
+      "id": "fountain",
+      "ru": "Фонтан",
+      "en": "Fountain",
+      "group": "homes",
+      "tags": "площадь вода"
+    },
+    {
+      "id": "graveyard",
+      "ru": "Кладбище",
+      "en": "Graveyard",
+      "group": "homes",
+      "tags": "могила склеп"
+    },
+    {
+      "id": "sailing_ship",
+      "ru": "Корабль",
+      "en": "Ship",
+      "group": "homes",
+      "tags": "парусник фрегат флот"
+    },
+    {
+      "id": "airship",
+      "ru": "Дирижабль",
+      "en": "Airship",
+      "group": "homes",
+      "tags": "полёт воздушный корабль"
+    },
+    {
+      "id": "signpost",
+      "ru": "Указатель",
+      "en": "Signpost",
+      "group": "homes",
+      "tags": "дорога развилка"
+    },
+    {
+      "id": "road",
+      "ru": "Дорога",
+      "en": "Road",
+      "group": "homes",
+      "tags": "путь тракт"
+    },
+    {
+      "id": "railway",
+      "ru": "Железная дорога",
+      "en": "Railway",
+      "group": "homes",
+      "tags": "рельсы вагонетка метро"
+    },
+    {
+      "id": "bell",
+      "ru": "Деревня",
+      "en": "Village",
+      "group": "world"
+    },
+    {
+      "id": "ancient_city",
+      "ru": "Древний город",
+      "en": "Ancient City",
+      "group": "world",
+      "tags": "варден хранитель скалк тёмные глубины"
+    },
+    {
+      "id": "stronghold",
+      "ru": "Крепость с порталом",
+      "en": "Stronghold",
+      "group": "world",
+      "tags": "портал энда край око"
+    },
+    {
+      "id": "trial_chamber",
+      "ru": "Испытательные камеры",
+      "en": "Trial Chambers",
+      "group": "world",
+      "tags": "вихрь спавнер медь ключ"
+    },
+    {
+      "id": "spawner",
+      "ru": "Спавнер",
+      "en": "Spawner",
+      "group": "world",
+      "tags": "подземелье сокровищница мобы опыт"
+    },
+    {
+      "id": "mob_farm",
+      "ru": "Моб-ферма",
+      "en": "Mob Farm",
+      "group": "world",
+      "tags": "ферма опыт гриндер"
+    },
+    {
+      "id": "mineshaft",
+      "ru": "Заброшенная шахта",
+      "en": "Mineshaft",
+      "group": "world",
+      "tags": "рельсы пещерный паук"
+    },
+    {
+      "id": "mansion",
+      "ru": "Лесной особняк",
+      "en": "Woodland Mansion",
+      "group": "world",
+      "tags": "вызыватель поборник тёмный лес"
+    },
+    {
+      "id": "outpost",
+      "ru": "Аванпост разбойников",
+      "en": "Pillager Outpost",
+      "group": "world",
+      "tags": "рейд тихоня башня"
+    },
+    {
+      "id": "temple",
+      "ru": "Храм",
+      "en": "Temple",
+      "group": "world"
+    },
+    {
+      "id": "desert_pyramid",
+      "ru": "Пирамида в пустыне",
+      "en": "Desert Pyramid",
+      "group": "world",
+      "tags": "храм сокровище"
+    },
+    {
+      "id": "jungle_temple",
+      "ru": "Храм в джунглях",
+      "en": "Jungle Temple",
+      "group": "world",
+      "tags": "ловушка мох"
+    },
+    {
+      "id": "witch_hut",
+      "ru": "Хижина ведьмы",
+      "en": "Swamp Hut",
+      "group": "world",
+      "tags": "болото зелья"
+    },
+    {
+      "id": "igloo",
+      "ru": "Иглу",
+      "en": "Igloo",
+      "group": "world"
+    },
+    {
+      "id": "monument",
+      "ru": "Подводная крепость",
+      "en": "Ocean Monument",
+      "group": "world",
+      "tags": "страж губка океан"
+    },
+    {
+      "id": "shipwreck",
+      "ru": "Затонувший корабль",
+      "en": "Shipwreck",
+      "group": "world",
+      "tags": "обломки клад карта"
+    },
+    {
+      "id": "ruins",
+      "ru": "Руины",
+      "en": "Ruins",
+      "group": "world"
+    },
+    {
+      "id": "ocean_ruin",
+      "ru": "Океанские руины",
+      "en": "Ocean Ruins",
+      "group": "world",
+      "tags": "под водой"
+    },
+    {
+      "id": "trail_ruins",
+      "ru": "Занесённые руины",
+      "en": "Trail Ruins",
+      "group": "world",
+      "tags": "раскопки археология черепки"
+    },
+    {
+      "id": "ruined_portal",
+      "ru": "Разрушенный портал",
+      "en": "Ruined Portal",
+      "group": "world",
+      "tags": "обсидиан незер"
+    },
+    {
+      "id": "portal",
+      "ru": "Портал",
+      "en": "Portal",
+      "group": "world"
+    },
+    {
+      "id": "nether_fortress",
+      "ru": "Адская крепость",
+      "en": "Nether Fortress",
+      "group": "world",
+      "tags": "незер ифрит визер-скелет"
+    },
+    {
+      "id": "bastion",
+      "ru": "Руины бастиона",
+      "en": "Bastion Remnant",
+      "group": "world",
+      "tags": "пиглин золото незер"
+    },
+    {
+      "id": "end",
+      "ru": "Око Края",
+      "en": "Ender eye",
+      "group": "world"
+    },
+    {
+      "id": "end_city",
+      "ru": "Город Энда",
+      "en": "End City",
+      "group": "world",
+      "tags": "элитры шалкер край"
+    },
+    {
+      "id": "end_ship",
+      "ru": "Корабль Энда",
+      "en": "End Ship",
+      "group": "world",
+      "tags": "элитры голова дракона край"
+    },
+    {
+      "id": "geode",
+      "ru": "Аметистовая жеода",
+      "en": "Amethyst Geode",
+      "group": "world",
+      "tags": "кристаллы осколки"
+    },
+    {
+      "id": "fossil",
+      "ru": "Ископаемое",
+      "en": "Fossil",
+      "group": "world",
+      "tags": "кости скелет раскопки"
+    },
+    {
+      "id": "abandoned_camp",
+      "ru": "Заброшенный лагерь",
+      "en": "Abandoned Camp",
+      "group": "world",
+      "tags": "палатка привал"
+    },
+    {
+      "id": "buried_treasure",
+      "ru": "Зарытый клад",
+      "en": "Buried Treasure",
+      "group": "world",
+      "tags": "сундук карта пляж"
+    },
+    {
+      "id": "tree",
+      "ru": "Лес",
+      "en": "Forest",
+      "group": "nature"
+    },
+    {
+      "id": "autumn_tree",
+      "ru": "Осеннее дерево",
+      "en": "Autumn Tree",
+      "group": "nature",
+      "tags": "клён лес"
+    },
+    {
+      "id": "birch",
+      "ru": "Берёза",
+      "en": "Birch",
+      "group": "nature",
+      "tags": "берёзовый лес роща"
+    },
+    {
+      "id": "poplar",
+      "ru": "Тополь",
+      "en": "Poplar",
+      "group": "nature",
+      "tags": "пёстрый лес осень"
+    },
+    {
+      "id": "dark_oak",
+      "ru": "Тёмный дуб",
+      "en": "Dark Oak",
+      "group": "nature",
+      "tags": "тёмный лес"
+    },
+    {
+      "id": "pale_oak",
+      "ru": "Бледный дуб",
+      "en": "Pale Oak",
+      "group": "nature",
+      "tags": "бледный сад скрипун"
+    },
+    {
+      "id": "cherry",
+      "ru": "Вишня",
+      "en": "Cherry",
+      "group": "nature",
+      "tags": "вишнёвая роща сакура"
+    },
+    {
+      "id": "acacia",
+      "ru": "Акация",
+      "en": "Acacia",
+      "group": "nature",
+      "tags": "саванна"
+    },
+    {
+      "id": "jungle_tree",
+      "ru": "Дерево джунглей",
+      "en": "Jungle Tree",
+      "group": "nature",
+      "tags": "джунгли лианы"
+    },
+    {
+      "id": "mangrove",
+      "ru": "Мангр",
+      "en": "Mangrove",
+      "group": "nature",
+      "tags": "мангровое болото корни"
+    },
+    {
+      "id": "pine",
+      "ru": "Ель",
+      "en": "Spruce",
+      "group": "nature"
+    },
+    {
+      "id": "snowy_pine",
+      "ru": "Заснеженная ель",
+      "en": "Snowy Spruce",
+      "group": "nature",
+      "tags": "тайга зима снег"
+    },
+    {
+      "id": "forest",
+      "ru": "Густой лес",
+      "en": "Dense Forest",
+      "group": "nature",
+      "tags": "роща чаща"
+    },
+    {
+      "id": "palm",
+      "ru": "Пальма",
+      "en": "Palm",
+      "group": "nature"
+    },
+    {
+      "id": "bamboo",
+      "ru": "Бамбук",
+      "en": "Bamboo",
+      "group": "nature",
+      "tags": "джунгли панда"
+    },
+    {
+      "id": "cactus",
+      "ru": "Кактус",
+      "en": "Cactus",
+      "group": "nature"
+    },
+    {
+      "id": "flower",
+      "ru": "Цветы",
+      "en": "Flowers",
+      "group": "nature"
+    },
+    {
+      "id": "sunflower",
+      "ru": "Подсолнух",
+      "en": "Sunflower",
+      "group": "nature",
+      "tags": "равнины"
+    },
+    {
+      "id": "tulips",
+      "ru": "Цветочный луг",
+      "en": "Flower Meadow",
+      "group": "nature",
+      "tags": "цветочный лес тюльпаны поле"
+    },
+    {
+      "id": "azalea",
+      "ru": "Азалия",
+      "en": "Azalea",
+      "group": "nature",
+      "tags": "пышные пещеры куст"
+    },
+    {
+      "id": "mushroom",
+      "ru": "Грибы",
+      "en": "Mushrooms",
+      "group": "nature"
+    },
+    {
+      "id": "brown_mushroom",
+      "ru": "Коричневый гриб",
+      "en": "Brown Mushroom",
+      "group": "nature",
+      "tags": "грибы лес"
+    },
+    {
+      "id": "crimson_fungus",
+      "ru": "Багровый гриб",
+      "en": "Crimson Fungus",
+      "group": "nature",
+      "tags": "багровый лес незер"
+    },
+    {
+      "id": "warped_fungus",
+      "ru": "Искажённый гриб",
+      "en": "Warped Fungus",
+      "group": "nature",
+      "tags": "искажённый лес незер эндермен"
+    },
+    {
+      "id": "chorus",
+      "ru": "Хорус",
+      "en": "Chorus Plant",
+      "group": "nature",
+      "tags": "энд край острова"
+    },
+    {
+      "id": "pumpkin",
+      "ru": "Тыквы",
+      "en": "Pumpkin",
+      "group": "nature",
+      "tags": "ферма поле"
+    },
+    {
+      "id": "melon",
+      "ru": "Арбузы",
+      "en": "Melon",
+      "group": "nature",
+      "tags": "ферма поле"
+    },
+    {
+      "id": "berries",
+      "ru": "Ягоды",
+      "en": "Berries",
+      "group": "nature",
+      "tags": "куст сладкие ягоды тайга"
+    },
+    {
+      "id": "lily_pad",
+      "ru": "Кувшинка",
+      "en": "Lily Pad",
+      "group": "nature",
+      "tags": "болото пруд лотос"
+    },
+    {
+      "id": "field",
+      "ru": "Поле",
+      "en": "Field",
+      "group": "nature",
+      "tags": "пашня пшеница ферма"
+    },
+    {
+      "id": "hills",
+      "ru": "Холмы",
+      "en": "Hills",
+      "group": "nature",
+      "tags": "равнины луг"
+    },
+    {
+      "id": "mountain",
+      "ru": "Гора",
+      "en": "Mountain",
+      "group": "nature"
+    },
+    {
+      "id": "snow_mountain",
+      "ru": "Снежная вершина",
+      "en": "Snowy Peak",
+      "group": "nature",
+      "tags": "горы заснеженные склоны"
+    },
+    {
+      "id": "volcano",
+      "ru": "Вулкан",
+      "en": "Volcano",
+      "group": "nature"
+    },
+    {
+      "id": "cave",
+      "ru": "Пещера",
+      "en": "Cave",
+      "group": "nature"
+    },
+    {
+      "id": "lush_cave",
+      "ru": "Пышная пещера",
+      "en": "Lush Cave",
+      "group": "nature",
+      "tags": "пышные пещеры мох аксолотль"
+    },
+    {
+      "id": "ice_cave",
+      "ru": "Ледяная пещера",
+      "en": "Ice Cave",
+      "group": "nature",
+      "tags": "ледяные пещеры мерзляк сосульки"
+    },
+    {
+      "id": "sulfur_cave",
+      "ru": "Серная пещера",
+      "en": "Sulfur Cave",
+      "group": "nature",
+      "tags": "серные пещеры серный куб киноварь"
+    },
+    {
+      "id": "dripstone",
+      "ru": "Сталактиты",
+      "en": "Dripstone",
+      "group": "nature",
+      "tags": "карстовые пещеры сталагмиты"
+    },
+    {
+      "id": "sculk",
+      "ru": "Скалк",
+      "en": "Sculk",
+      "group": "nature",
+      "tags": "тёмные глубины варден древний город"
+    },
+    {
+      "id": "ravine",
+      "ru": "Ущелье",
+      "en": "Ravine",
+      "group": "nature",
+      "tags": "каньон разлом"
+    },
+    {
+      "id": "boulder",
+      "ru": "Скала",
+      "en": "Rock",
+      "group": "nature",
+      "tags": "валун камень"
+    },
+    {
+      "id": "canyon",
+      "ru": "Бесплодные земли",
+      "en": "Badlands",
+      "group": "nature",
+      "tags": "каньон меса терракота"
+    },
+    {
+      "id": "dunes",
+      "ru": "Пустыня",
+      "en": "Desert",
+      "group": "nature",
+      "tags": "барханы дюны песок"
+    },
+    {
+      "id": "beach",
+      "ru": "Пляж",
+      "en": "Beach",
+      "group": "nature",
+      "tags": "берег море отдых зонтик"
+    },
+    {
+      "id": "island",
+      "ru": "Остров",
+      "en": "Island",
+      "group": "nature",
+      "tags": "океан пальма"
+    },
+    {
+      "id": "wave",
+      "ru": "Вода",
+      "en": "Water",
+      "group": "nature"
+    },
+    {
+      "id": "river",
+      "ru": "Река",
+      "en": "River",
+      "group": "nature",
+      "tags": "вода брод"
+    },
+    {
+      "id": "waterfall",
+      "ru": "Водопад",
+      "en": "Waterfall",
+      "group": "nature",
+      "tags": "вода скала"
+    },
+    {
+      "id": "lake",
+      "ru": "Озеро",
+      "en": "Lake",
+      "group": "nature",
+      "tags": "пруд вода"
+    },
+    {
+      "id": "lava_lake",
+      "ru": "Лавовое озеро",
+      "en": "Lava Lake",
+      "group": "nature",
+      "tags": "лава незер магма"
+    },
+    {
+      "id": "hot_spring",
+      "ru": "Серный источник",
+      "en": "Sulfur Spring",
+      "group": "nature",
+      "tags": "серные пещеры гейзер"
+    },
+    {
+      "id": "swamp",
+      "ru": "Болото",
+      "en": "Swamp",
+      "group": "nature",
+      "tags": "камыш топь"
+    },
+    {
+      "id": "coral",
+      "ru": "Кораллы",
+      "en": "Coral Reef",
+      "group": "nature",
+      "tags": "риф тёплый океан"
+    },
+    {
+      "id": "kelp",
+      "ru": "Водоросли",
+      "en": "Kelp",
+      "group": "nature",
+      "tags": "ламинария океан"
+    },
+    {
+      "id": "snowflake",
+      "ru": "Снег",
+      "en": "Snow",
+      "group": "nature"
+    },
+    {
+      "id": "iceberg",
+      "ru": "Айсберг",
+      "en": "Iceberg",
+      "group": "nature",
+      "tags": "замёрзший океан лёд"
+    },
+    {
+      "id": "ice_spikes",
+      "ru": "Ледяные пики",
+      "en": "Ice Spikes",
+      "group": "nature",
+      "tags": "лёд снег"
+    },
+    {
+      "id": "nether",
+      "ru": "Незер",
+      "en": "Nether",
+      "group": "nature",
+      "tags": "пустоши ад"
+    },
+    {
+      "id": "soul_fire",
+      "ru": "Огонь душ",
+      "en": "Soul Fire",
+      "group": "nature",
+      "tags": "долина песка душ незер"
+    },
+    {
+      "id": "basalt",
+      "ru": "Базальт",
+      "en": "Basalt",
+      "group": "nature",
+      "tags": "базальтовые дельты незер"
+    },
+    {
+      "id": "sun",
+      "ru": "Солнце",
+      "en": "Sun",
+      "group": "nature"
+    },
+    {
+      "id": "moon",
+      "ru": "Луна",
+      "en": "Moon",
+      "group": "nature"
+    },
+    {
+      "id": "cloud",
+      "ru": "Облака",
+      "en": "Clouds",
+      "group": "nature",
+      "tags": "небо высота"
+    },
+    {
+      "id": "rainbow",
+      "ru": "Радуга",
+      "en": "Rainbow",
+      "group": "nature",
+      "tags": "красивое место вид"
+    },
+    {
+      "id": "lightning",
+      "ru": "Молния",
+      "en": "Lightning",
+      "group": "nature"
+    },
+    {
+      "id": "skull",
+      "ru": "Опасность",
+      "en": "Danger",
+      "group": "monsters"
+    },
+    {
+      "id": "creeper",
+      "ru": "Крипер",
+      "en": "Creeper",
+      "group": "monsters"
+    },
+    {
+      "id": "zombie",
+      "ru": "Зомби",
+      "en": "Zombie",
+      "group": "monsters"
+    },
+    {
+      "id": "spider",
+      "ru": "Паук",
+      "en": "Spider",
+      "group": "monsters"
+    },
+    {
+      "id": "slime",
+      "ru": "Слизень",
+      "en": "Slime",
+      "group": "monsters"
+    },
+    {
+      "id": "enderman",
+      "ru": "Эндермен",
+      "en": "Enderman",
+      "group": "monsters"
+    },
+    {
+      "id": "ghast",
+      "ru": "Гаст",
+      "en": "Ghast",
+      "group": "monsters"
+    },
+    {
+      "id": "wither",
+      "ru": "Иссушитель",
+      "en": "Wither",
+      "group": "monsters"
+    },
+    {
+      "id": "warden",
+      "ru": "Варден",
+      "en": "Warden",
+      "group": "monsters",
+      "tags": "хранитель тёмные глубины скалк древний город"
+    },
+    {
+      "id": "skeleton",
+      "ru": "Скелет",
+      "en": "Skeleton",
+      "group": "monsters",
+      "tags": "кости лучник"
+    },
+    {
+      "id": "wither_skeleton",
+      "ru": "Визер-скелет",
+      "en": "Wither Skeleton",
+      "group": "monsters",
+      "tags": "скелет-иссушитель незер"
+    },
+    {
+      "id": "stray",
+      "ru": "Зимогор",
+      "en": "Stray",
+      "group": "monsters",
+      "tags": "скелет снег лёд"
+    },
+    {
+      "id": "bogged",
+      "ru": "Болотник",
+      "en": "Bogged",
+      "group": "monsters",
+      "tags": "скелет болото грибы"
+    },
+    {
+      "id": "parched",
+      "ru": "Пустынник",
+      "en": "Parched",
+      "group": "monsters",
+      "tags": "скелет пустыня"
+    },
+    {
+      "id": "husk",
+      "ru": "Кадавр",
+      "en": "Husk",
+      "group": "monsters",
+      "tags": "зомби пустыня"
+    },
+    {
+      "id": "drowned",
+      "ru": "Утопленник",
+      "en": "Drowned",
+      "group": "monsters",
+      "tags": "зомби океан трезубец"
+    },
+    {
+      "id": "frostbite",
+      "ru": "Мерзляк",
+      "en": "Frostbite",
+      "group": "monsters",
+      "tags": "зомби снег лёд ледяные пещеры"
+    },
+    {
+      "id": "zombie_villager",
+      "ru": "Зомби-житель",
+      "en": "Zombie Villager",
+      "group": "monsters",
+      "tags": "крестьянин лечение"
+    },
+    {
+      "id": "witch",
+      "ru": "Ведьма",
+      "en": "Witch",
+      "group": "monsters",
+      "tags": "хижина зелья болото"
+    },
+    {
+      "id": "phantom",
+      "ru": "Фантом",
+      "en": "Phantom",
+      "group": "monsters",
+      "tags": "ночь бессонница"
+    },
+    {
+      "id": "blaze",
+      "ru": "Ифрит",
+      "en": "Blaze",
+      "group": "monsters",
+      "tags": "всполох адская крепость огонь"
+    },
+    {
+      "id": "magma_cube",
+      "ru": "Магмовый куб",
+      "en": "Magma Cube",
+      "group": "monsters",
+      "tags": "лавовый незер"
+    },
+    {
+      "id": "piglin",
+      "ru": "Пиглин",
+      "en": "Piglin",
+      "group": "monsters",
+      "tags": "незер золото бартер бастион"
+    },
+    {
+      "id": "piglin_brute",
+      "ru": "Брутальный пиглин",
+      "en": "Piglin Brute",
+      "group": "monsters",
+      "tags": "бастион топор незер"
+    },
+    {
+      "id": "zombified_piglin",
+      "ru": "Зомби-пиглин",
+      "en": "Zombified Piglin",
+      "group": "monsters",
+      "tags": "незер свинозомби"
+    },
+    {
+      "id": "hoglin",
+      "ru": "Хоглин",
+      "en": "Hoglin",
+      "group": "monsters",
+      "tags": "кабан багровый лес незер"
+    },
+    {
+      "id": "zoglin",
+      "ru": "Зоглин",
+      "en": "Zoglin",
+      "group": "monsters",
+      "tags": "зомби хоглин"
+    },
+    {
+      "id": "breeze",
+      "ru": "Вихрь",
+      "en": "Breeze",
+      "group": "monsters",
+      "tags": "испытательные камеры ветер"
+    },
+    {
+      "id": "creaking",
+      "ru": "Скрипун",
+      "en": "Creaking",
+      "group": "monsters",
+      "tags": "бледный сад дерево"
+    },
+    {
+      "id": "guardian",
+      "ru": "Страж",
+      "en": "Guardian",
+      "group": "monsters",
+      "tags": "подводная крепость океан"
+    },
+    {
+      "id": "elder_guardian",
+      "ru": "Древний страж",
+      "en": "Elder Guardian",
+      "group": "monsters",
+      "tags": "подводная крепость усталость"
+    },
+    {
+      "id": "shulker",
+      "ru": "Шалкер",
+      "en": "Shulker",
+      "group": "monsters",
+      "tags": "город энда левитация"
+    },
+    {
+      "id": "silverfish",
+      "ru": "Чешуйница",
+      "en": "Silverfish",
+      "group": "monsters",
+      "tags": "камень крепость"
+    },
+    {
+      "id": "endermite",
+      "ru": "Эндермит",
+      "en": "Endermite",
+      "group": "monsters",
+      "tags": "край жемчуг"
+    },
+    {
+      "id": "pillager",
+      "ru": "Разбойник",
+      "en": "Pillager",
+      "group": "monsters",
+      "tags": "аванпост рейд набег"
+    },
+    {
+      "id": "vindicator",
+      "ru": "Поборник",
+      "en": "Vindicator",
+      "group": "monsters",
+      "tags": "рейд топор особняк"
+    },
+    {
+      "id": "evoker",
+      "ru": "Вызыватель",
+      "en": "Evoker",
+      "group": "monsters",
+      "tags": "заклинатель особняк тотем магия"
+    },
+    {
+      "id": "vex",
+      "ru": "Вредина",
+      "en": "Vex",
+      "group": "monsters",
+      "tags": "досаждатель вызыватель"
+    },
+    {
+      "id": "ravager",
+      "ru": "Разоритель",
+      "en": "Ravager",
+      "group": "monsters",
+      "tags": "рейд зверь"
+    },
+    {
+      "id": "cave_spider",
+      "ru": "Пещерный паук",
+      "en": "Cave Spider",
+      "group": "monsters",
+      "tags": "шахта яд"
+    },
+    {
+      "id": "dragon",
+      "ru": "Дракон Края",
+      "en": "Ender Dragon",
+      "group": "monsters",
+      "tags": "эндер босс энд"
+    },
+    {
+      "id": "zombie_horse",
+      "ru": "Лошадь-зомби",
+      "en": "Zombie Horse",
+      "group": "monsters",
+      "tags": "нежить"
+    },
+    {
+      "id": "skeleton_horse",
+      "ru": "Лошадь-скелет",
+      "en": "Skeleton Horse",
+      "group": "monsters",
+      "tags": "ловушка гроза кости"
+    },
+    {
+      "id": "cow",
+      "ru": "Корова",
+      "en": "Cow",
+      "group": "animals"
+    },
+    {
+      "id": "pig",
+      "ru": "Свинья",
+      "en": "Pig",
+      "group": "animals"
+    },
+    {
+      "id": "sheep",
+      "ru": "Овца",
+      "en": "Sheep",
+      "group": "animals"
+    },
+    {
+      "id": "chicken",
+      "ru": "Курица",
+      "en": "Chicken",
+      "group": "animals"
+    },
+    {
+      "id": "horse",
+      "ru": "Лошадь",
+      "en": "Horse",
+      "group": "animals"
+    },
+    {
+      "id": "wolf",
+      "ru": "Волк",
+      "en": "Wolf",
+      "group": "animals"
+    },
+    {
+      "id": "cat",
+      "ru": "Кошка",
+      "en": "Cat",
+      "group": "animals"
+    },
+    {
+      "id": "bee",
+      "ru": "Пчёлы",
+      "en": "Bees",
+      "group": "animals"
+    },
+    {
+      "id": "fish",
+      "ru": "Рыбалка",
+      "en": "Fishing",
+      "group": "animals"
+    },
+    {
+      "id": "villager",
+      "ru": "Житель",
+      "en": "Villager",
+      "group": "animals",
+      "tags": "крестьянин торговля обмен"
+    },
+    {
+      "id": "wandering_trader",
+      "ru": "Странствующий торговец",
+      "en": "Wandering Trader",
+      "group": "animals",
+      "tags": "лама торговля"
+    },
+    {
+      "id": "iron_golem",
+      "ru": "Железный голем",
+      "en": "Iron Golem",
+      "group": "animals",
+      "tags": "деревня защита ферма железа"
+    },
+    {
+      "id": "snow_golem",
+      "ru": "Снежный голем",
+      "en": "Snow Golem",
+      "group": "animals",
+      "tags": "снеговик снег"
+    },
+    {
+      "id": "copper_golem",
+      "ru": "Медный голем",
+      "en": "Copper Golem",
+      "group": "animals",
+      "tags": "медь сортировка"
+    },
+    {
+      "id": "happy_ghast",
+      "ru": "Счастливый гаст",
+      "en": "Happy Ghast",
+      "group": "animals",
+      "tags": "полёт упряжь"
+    },
+    {
+      "id": "allay",
+      "ru": "Тихоня",
+      "en": "Allay",
+      "group": "animals",
+      "tags": "помощник аванпост"
+    },
+    {
+      "id": "dog",
+      "ru": "Собака",
+      "en": "Dog",
+      "group": "animals",
+      "tags": "питомец пёс"
+    },
+    {
+      "id": "black_cat",
+      "ru": "Чёрная кошка",
+      "en": "Black Cat",
+      "group": "animals",
+      "tags": "питомец ведьма"
+    },
+    {
+      "id": "ocelot",
+      "ru": "Оцелот",
+      "en": "Ocelot",
+      "group": "animals",
+      "tags": "джунгли"
+    },
+    {
+      "id": "fox",
+      "ru": "Лиса",
+      "en": "Fox",
+      "group": "animals",
+      "tags": "тайга"
+    },
+    {
+      "id": "snow_fox",
+      "ru": "Песец",
+      "en": "Arctic Fox",
+      "group": "animals",
+      "tags": "белая лиса снег"
+    },
+    {
+      "id": "rabbit",
+      "ru": "Кролик",
+      "en": "Rabbit",
+      "group": "animals",
+      "tags": "заяц"
+    },
+    {
+      "id": "panda",
+      "ru": "Панда",
+      "en": "Panda",
+      "group": "animals",
+      "tags": "бамбук джунгли"
+    },
+    {
+      "id": "polar_bear",
+      "ru": "Белый медведь",
+      "en": "Polar Bear",
+      "group": "animals",
+      "tags": "лёд снег"
+    },
+    {
+      "id": "goat",
+      "ru": "Коза",
+      "en": "Goat",
+      "group": "animals",
+      "tags": "горы рог"
+    },
+    {
+      "id": "llama",
+      "ru": "Лама",
+      "en": "Llama",
+      "group": "animals",
+      "tags": "караван ковёр"
+    },
+    {
+      "id": "donkey",
+      "ru": "Осёл",
+      "en": "Donkey",
+      "group": "animals",
+      "tags": "мул сундук"
+    },
+    {
+      "id": "camel",
+      "ru": "Верблюд",
+      "en": "Camel",
+      "group": "animals",
+      "tags": "пустыня деревня"
+    },
+    {
+      "id": "camel_husk",
+      "ru": "Верблюд-кадавр",
+      "en": "Camel Husk",
+      "group": "animals",
+      "tags": "зомби пустыня нежить"
+    },
+    {
+      "id": "mooshroom",
+      "ru": "Муушрум",
+      "en": "Mooshroom",
+      "group": "animals",
+      "tags": "грибная корова"
+    },
+    {
+      "id": "brown_mooshroom",
+      "ru": "Коричневый муушрум",
+      "en": "Brown Mooshroom",
+      "group": "animals",
+      "tags": "грибная корова"
+    },
+    {
+      "id": "axolotl",
+      "ru": "Аксолотль",
+      "en": "Axolotl",
+      "group": "animals",
+      "tags": "пышные пещеры"
+    },
+    {
+      "id": "blue_axolotl",
+      "ru": "Синий аксолотль",
+      "en": "Blue Axolotl",
+      "group": "animals",
+      "tags": "редкий пещеры"
+    },
+    {
+      "id": "frog",
+      "ru": "Лягушка",
+      "en": "Frog",
+      "group": "animals",
+      "tags": "болото квакша"
+    },
+    {
+      "id": "orange_frog",
+      "ru": "Рыжая лягушка",
+      "en": "Temperate Frog",
+      "group": "animals",
+      "tags": "болото свет"
+    },
+    {
+      "id": "turtle",
+      "ru": "Черепаха",
+      "en": "Turtle",
+      "group": "animals",
+      "tags": "пляж панцирь"
+    },
+    {
+      "id": "parrot",
+      "ru": "Попугай",
+      "en": "Parrot",
+      "group": "animals",
+      "tags": "джунгли птица"
+    },
+    {
+      "id": "blue_parrot",
+      "ru": "Синий попугай",
+      "en": "Blue Parrot",
+      "group": "animals",
+      "tags": "джунгли птица ара"
+    },
+    {
+      "id": "bat",
+      "ru": "Летучая мышь",
+      "en": "Bat",
+      "group": "animals",
+      "tags": "пещера ночь"
+    },
+    {
+      "id": "squid",
+      "ru": "Спрут",
+      "en": "Squid",
+      "group": "animals",
+      "tags": "кальмар чернила"
+    },
+    {
+      "id": "glow_squid",
+      "ru": "Светящийся спрут",
+      "en": "Glow Squid",
+      "group": "animals",
+      "tags": "кальмар чернила"
+    },
+    {
+      "id": "dolphin",
+      "ru": "Дельфин",
+      "en": "Dolphin",
+      "group": "animals",
+      "tags": "океан"
+    },
+    {
+      "id": "nautilus",
+      "ru": "Наутилус",
+      "en": "Nautilus",
+      "group": "animals",
+      "tags": "океан раковина"
+    },
+    {
+      "id": "zombie_nautilus",
+      "ru": "Наутилус-зомби",
+      "en": "Zombie Nautilus",
+      "group": "animals",
+      "tags": "океан нежить"
+    },
+    {
+      "id": "pufferfish",
+      "ru": "Иглобрюх",
+      "en": "Pufferfish",
+      "group": "animals",
+      "tags": "рыба фугу"
+    },
+    {
+      "id": "tropical_fish",
+      "ru": "Тропическая рыба",
+      "en": "Tropical Fish",
+      "group": "animals",
+      "tags": "коралл риф"
+    },
+    {
+      "id": "salmon",
+      "ru": "Лосось",
+      "en": "Salmon",
+      "group": "animals",
+      "tags": "рыба река"
+    },
+    {
+      "id": "sniffer",
+      "ru": "Нюхач",
+      "en": "Sniffer",
+      "group": "animals",
+      "tags": "древнее животное"
+    },
+    {
+      "id": "armadillo",
+      "ru": "Броненосец",
+      "en": "Armadillo",
+      "group": "animals",
+      "tags": "саванна чешуя"
+    },
+    {
+      "id": "strider",
+      "ru": "Страйдер",
+      "en": "Strider",
+      "group": "animals",
+      "tags": "лавомерка незер лава"
+    },
+    {
+      "id": "sulfur_cube",
+      "ru": "Серный куб",
+      "en": "Sulfur Cube",
+      "group": "animals",
+      "tags": "серные пещеры"
+    },
+    {
+      "id": "mine",
+      "ru": "Шахта",
+      "en": "Mine",
+      "group": "things"
+    },
+    {
+      "id": "shovel",
+      "ru": "Лопата",
+      "en": "Shovel",
+      "group": "things",
+      "tags": "копать земля инструмент"
+    },
+    {
+      "id": "hammer",
+      "ru": "Стройка",
+      "en": "Construction",
+      "group": "things",
+      "tags": "молоток молот строительство инструмент"
+    },
+    {
+      "id": "axe",
+      "ru": "Топор",
+      "en": "Axe",
+      "group": "things"
+    },
+    {
+      "id": "sword",
+      "ru": "Битва",
+      "en": "Battle",
+      "group": "things"
+    },
+    {
+      "id": "crossed_swords",
+      "ru": "Сражение",
+      "en": "Battle",
+      "group": "things",
+      "tags": "пвп бой дуэль мечи арена"
+    },
+    {
+      "id": "trident",
+      "ru": "Трезубец",
+      "en": "Trident",
+      "group": "things",
+      "tags": "утопленник океан оружие"
+    },
+    {
+      "id": "mace",
+      "ru": "Булава",
+      "en": "Mace",
+      "group": "things",
+      "tags": "испытательные камеры вихрь оружие"
+    },
+    {
+      "id": "spear",
+      "ru": "Копьё",
+      "en": "Spear",
+      "group": "things",
+      "tags": "оружие охота"
+    },
+    {
+      "id": "bow",
+      "ru": "Лук",
+      "en": "Bow",
+      "group": "things"
+    },
+    {
+      "id": "shield",
+      "ru": "Щит",
+      "en": "Shield",
+      "group": "things"
+    },
+    {
+      "id": "armor",
+      "ru": "Доспехи",
+      "en": "Armor",
+      "group": "things",
+      "tags": "броня нагрудник защита"
+    },
+    {
+      "id": "helmet",
+      "ru": "Шлем",
+      "en": "Helmet",
+      "group": "things",
+      "tags": "броня защита голова"
+    },
+    {
+      "id": "potion",
+      "ru": "Зелья",
+      "en": "Potions",
+      "group": "things"
+    },
+    {
+      "id": "elytra",
+      "ru": "Элитры",
+      "en": "Elytra",
+      "group": "things"
+    },
+    {
+      "id": "tnt",
+      "ru": "Динамит",
+      "en": "TNT",
+      "group": "things"
+    },
+    {
+      "id": "fire",
+      "ru": "Огонь",
+      "en": "Fire",
+      "group": "things"
+    },
+    {
+      "id": "torch",
+      "ru": "Факел",
+      "en": "Torch",
+      "group": "things",
+      "tags": "свет огонь"
+    },
+    {
+      "id": "lantern",
+      "ru": "Фонарь",
+      "en": "Lantern",
+      "group": "things",
+      "tags": "свет лампа"
+    },
+    {
+      "id": "candle_white",
+      "ru": "Свеча",
+      "en": "Candle",
+      "group": "things"
+    },
+    {
+      "id": "campfire",
+      "ru": "Лагерь",
+      "en": "Camp",
+      "group": "things"
+    },
+    {
+      "id": "bed",
+      "ru": "Кровать",
+      "en": "Bed",
+      "group": "things"
+    },
+    {
+      "id": "chest",
+      "ru": "Сундук",
+      "en": "Chest",
+      "group": "things"
+    },
+    {
+      "id": "ender_chest",
+      "ru": "Сундук Края",
+      "en": "Ender Chest",
+      "group": "things",
+      "tags": "эндер хранилище"
+    },
+    {
+      "id": "shulker_box",
+      "ru": "Шалкеровый ящик",
+      "en": "Shulker Box",
+      "group": "things",
+      "tags": "хранилище"
+    },
+    {
+      "id": "barrel",
+      "ru": "Бочка",
+      "en": "Barrel",
+      "group": "things",
+      "tags": "хранилище склад"
+    },
+    {
+      "id": "hopper",
+      "ru": "Воронка",
+      "en": "Hopper",
+      "group": "things",
+      "tags": "сортировка механизм редстоун"
+    },
+    {
+      "id": "gear",
+      "ru": "Механизм",
+      "en": "Machine",
+      "group": "things",
+      "tags": "шестерня редстоун автоматика"
+    },
+    {
+      "id": "lever",
+      "ru": "Рычаг",
+      "en": "Lever",
+      "group": "things",
+      "tags": "редстоун механизм включить"
+    },
+    {
+      "id": "anvil",
+      "ru": "Наковальня",
+      "en": "Anvil",
+      "group": "things"
+    },
+    {
+      "id": "crafting",
+      "ru": "Верстак",
+      "en": "Crafting table",
+      "group": "things"
+    },
+    {
+      "id": "furnace",
+      "ru": "Печь",
+      "en": "Furnace",
+      "group": "things"
+    },
+    {
+      "id": "cauldron",
+      "ru": "Котёл",
+      "en": "Cauldron",
+      "group": "things"
+    },
+    {
+      "id": "book",
+      "ru": "Чары",
+      "en": "Enchanting",
+      "group": "things"
+    },
+    {
+      "id": "enchanting",
+      "ru": "Стол чар",
+      "en": "Enchanting Table",
+      "group": "things",
+      "tags": "зачарование опыт магия"
+    },
+    {
+      "id": "brewing",
+      "ru": "Зельеварня",
+      "en": "Brewing Stand",
+      "group": "things",
+      "tags": "зелья варка"
+    },
+    {
+      "id": "beacon",
+      "ru": "Маяк-луч",
+      "en": "Beacon",
+      "group": "things",
+      "tags": "эффекты сигнал пирамида"
+    },
+    {
+      "id": "jukebox",
+      "ru": "Проигрыватель",
+      "en": "Jukebox",
+      "group": "things",
+      "tags": "музыка пластинка"
+    },
+    {
+      "id": "compass",
+      "ru": "Компас",
+      "en": "Compass",
+      "group": "things"
+    },
+    {
+      "id": "map_scroll",
+      "ru": "Карта сокровищ",
+      "en": "Map",
+      "group": "things",
+      "tags": "схема маршрут план"
+    },
+    {
+      "id": "spyglass",
+      "ru": "Подзорная труба",
+      "en": "Spyglass",
+      "group": "things",
+      "tags": "обзор вид"
+    },
+    {
+      "id": "bucket",
+      "ru": "Ведро",
+      "en": "Bucket",
+      "group": "things"
+    },
+    {
+      "id": "minecart",
+      "ru": "Вагонетка",
+      "en": "Minecart",
+      "group": "things"
+    },
+    {
+      "id": "boat",
+      "ru": "Лодка",
+      "en": "Boat",
+      "group": "things"
+    },
+    {
+      "id": "anchor",
+      "ru": "Порт",
+      "en": "Harbor",
+      "group": "things"
+    },
+    {
+      "id": "saddle",
+      "ru": "Седло",
+      "en": "Saddle",
+      "group": "things",
+      "tags": "конюшня лошадь верховая"
+    },
+    {
+      "id": "fishing_rod",
+      "ru": "Удочка",
+      "en": "Fishing Rod",
+      "group": "things",
+      "tags": "рыбалка"
+    },
+    {
+      "id": "hoe",
+      "ru": "Мотыга",
+      "en": "Hoe",
+      "group": "things",
+      "tags": "ферма инструмент"
+    },
+    {
+      "id": "cake",
+      "ru": "Торт",
+      "en": "Cake",
+      "group": "things"
+    },
+    {
+      "id": "bread",
+      "ru": "Хлеб",
+      "en": "Bread",
+      "group": "things",
+      "tags": "еда пекарня"
+    },
+    {
+      "id": "apple",
+      "ru": "Яблоко",
+      "en": "Apple",
+      "group": "things"
+    },
+    {
+      "id": "golden_apple",
+      "ru": "Золотое яблоко",
+      "en": "Golden Apple",
+      "group": "things",
+      "tags": "еда лечение"
+    },
+    {
+      "id": "carrot",
+      "ru": "Морковь",
+      "en": "Carrot",
+      "group": "things",
+      "tags": "еда ферма"
+    },
+    {
+      "id": "egg",
+      "ru": "Яйцо",
+      "en": "Egg",
+      "group": "things",
+      "tags": "курица"
+    },
+    {
+      "id": "honey",
+      "ru": "Мёд",
+      "en": "Honey",
+      "group": "things",
+      "tags": "соты пчёлы улей пасека"
+    },
+    {
+      "id": "beer_barrel",
+      "ru": "Бочка вина",
+      "en": "Wine Barrel",
+      "group": "things",
+      "tags": "таверна погреб напитки"
+    },
+    {
+      "id": "log",
+      "ru": "Древесина",
+      "en": "Wood",
+      "group": "things"
+    },
+    {
+      "id": "bone",
+      "ru": "Кости",
+      "en": "Bone",
+      "group": "things",
+      "tags": "скелет удобрение"
+    },
+    {
+      "id": "feather",
+      "ru": "Перо",
+      "en": "Feather",
+      "group": "things",
+      "tags": "птица лёгкость"
+    },
+    {
+      "id": "diamond",
+      "ru": "Алмазы",
+      "en": "Diamonds",
+      "group": "things"
+    },
+    {
+      "id": "emerald",
+      "ru": "Торговля",
+      "en": "Trading",
+      "group": "things"
+    },
+    {
+      "id": "ruby",
+      "ru": "Самоцвет",
+      "en": "Gem",
+      "group": "things"
+    },
+    {
+      "id": "gold",
+      "ru": "Золото",
+      "en": "Gold",
+      "group": "things"
+    },
+    {
+      "id": "iron",
+      "ru": "Железо",
+      "en": "Iron",
+      "group": "things"
+    },
+    {
+      "id": "copper",
+      "ru": "Медь",
+      "en": "Copper",
+      "group": "things"
+    },
+    {
+      "id": "netherite",
+      "ru": "Незерит",
+      "en": "Netherite",
+      "group": "things",
+      "tags": "древние обломки слиток"
+    },
+    {
+      "id": "coal",
+      "ru": "Уголь",
+      "en": "Coal",
+      "group": "things"
+    },
+    {
+      "id": "redstone",
+      "ru": "Редстоун",
+      "en": "Redstone",
+      "group": "things"
+    },
+    {
+      "id": "lapis",
+      "ru": "Лазурит",
+      "en": "Lapis",
+      "group": "things"
+    },
+    {
+      "id": "amethyst",
+      "ru": "Аметист",
+      "en": "Amethyst",
+      "group": "things"
+    },
+    {
+      "id": "quartz",
+      "ru": "Кварц",
+      "en": "Quartz",
+      "group": "things",
+      "tags": "незер кристалл"
+    },
+    {
+      "id": "sulfur",
+      "ru": "Сера",
+      "en": "Sulfur",
+      "group": "things",
+      "tags": "серные пещеры кристалл"
+    },
+    {
+      "id": "echo_shard",
+      "ru": "Осколок эха",
+      "en": "Echo Shard",
+      "group": "things",
+      "tags": "древний город скалк компас"
+    },
+    {
+      "id": "ore",
+      "ru": "Руда",
+      "en": "Ore",
+      "group": "things",
+      "tags": "камень добыча ресурсы шахта"
+    },
+    {
+      "id": "obsidian",
+      "ru": "Обсидиан",
+      "en": "Obsidian",
+      "group": "things",
+      "tags": "портал камень"
+    },
+    {
+      "id": "slime_block",
+      "ru": "Блок слизи",
+      "en": "Slime Block",
+      "group": "things",
+      "tags": "слизь батут"
+    },
+    {
+      "id": "coin",
+      "ru": "Монеты",
+      "en": "Coins",
+      "group": "things"
+    },
+    {
+      "id": "ender_pearl",
+      "ru": "Жемчуг Края",
+      "en": "Ender Pearl",
+      "group": "things",
+      "tags": "эндер телепорт"
+    },
+    {
+      "id": "dragon_egg",
+      "ru": "Яйцо дракона",
+      "en": "Dragon Egg",
+      "group": "things",
+      "tags": "дракон края энд трофей"
+    },
+    {
+      "id": "nether_star",
+      "ru": "Звезда Незера",
+      "en": "Nether Star",
+      "group": "things",
+      "tags": "иссушитель визер маяк"
+    },
+    {
+      "id": "totem",
+      "ru": "Тотем бессмертия",
+      "en": "Totem of Undying",
+      "group": "things",
+      "tags": "вызыватель"
+    },
+    {
+      "id": "trial_key",
+      "ru": "Ключ испытаний",
+      "en": "Trial Key",
+      "group": "things",
+      "tags": "испытательные камеры хранилище"
+    },
+    {
+      "id": "heart_of_sea",
+      "ru": "Сердце моря",
+      "en": "Heart of the Sea",
+      "group": "things",
+      "tags": "океан клад морской источник"
+    },
+    {
+      "id": "firework",
+      "ru": "Фейерверк",
+      "en": "Firework",
+      "group": "things",
+      "tags": "праздник ракета салют"
+    },
+    {
+      "id": "arrow_n",
+      "ru": "Красная стрелка вверх",
+      "en": "Red arrow up",
+      "group": "text"
+    },
+    {
+      "id": "arrow_ne",
+      "ru": "Красная стрелка вверх-вправо",
+      "en": "Red arrow up-right",
+      "group": "text"
+    },
+    {
+      "id": "arrow_e",
+      "ru": "Красная стрелка вправо",
+      "en": "Red arrow right",
+      "group": "text"
+    },
+    {
+      "id": "arrow_se",
+      "ru": "Красная стрелка вниз-вправо",
+      "en": "Red arrow down-right",
+      "group": "text"
+    },
+    {
+      "id": "arrow_s",
+      "ru": "Красная стрелка вниз",
+      "en": "Red arrow down",
+      "group": "text"
+    },
+    {
+      "id": "arrow_sw",
+      "ru": "Красная стрелка вниз-влево",
+      "en": "Red arrow down-left",
+      "group": "text"
+    },
+    {
+      "id": "arrow_w",
+      "ru": "Красная стрелка влево",
+      "en": "Red arrow left",
+      "group": "text"
+    },
+    {
+      "id": "arrow_nw",
+      "ru": "Красная стрелка вверх-влево",
+      "en": "Red arrow up-left",
+      "group": "text"
+    },
+    {
+      "id": "num_1",
+      "ru": "Номер 1",
+      "en": "Number 1",
+      "group": "text"
+    },
+    {
+      "id": "num_2",
+      "ru": "Номер 2",
+      "en": "Number 2",
+      "group": "text"
+    },
+    {
+      "id": "num_3",
+      "ru": "Номер 3",
+      "en": "Number 3",
+      "group": "text"
+    },
+    {
+      "id": "num_4",
+      "ru": "Номер 4",
+      "en": "Number 4",
+      "group": "text"
+    },
+    {
+      "id": "num_5",
+      "ru": "Номер 5",
+      "en": "Number 5",
+      "group": "text"
+    },
+    {
+      "id": "num_6",
+      "ru": "Номер 6",
+      "en": "Number 6",
+      "group": "text"
+    },
+    {
+      "id": "num_7",
+      "ru": "Номер 7",
+      "en": "Number 7",
+      "group": "text"
+    },
+    {
+      "id": "num_8",
+      "ru": "Номер 8",
+      "en": "Number 8",
+      "group": "text"
+    },
+    {
+      "id": "num_9",
+      "ru": "Номер 9",
+      "en": "Number 9",
+      "group": "text"
+    },
+    {
+      "id": "num_10",
+      "ru": "Номер 10",
+      "en": "Number 10",
+      "group": "text"
+    },
+    {
+      "id": "num_11",
+      "ru": "Номер 11",
+      "en": "Number 11",
+      "group": "text"
+    },
+    {
+      "id": "num_12",
+      "ru": "Номер 12",
+      "en": "Number 12",
+      "group": "text"
+    },
+    {
+      "id": "num_13",
+      "ru": "Номер 13",
+      "en": "Number 13",
+      "group": "text"
+    },
+    {
+      "id": "num_14",
+      "ru": "Номер 14",
+      "en": "Number 14",
+      "group": "text"
+    },
+    {
+      "id": "num_15",
+      "ru": "Номер 15",
+      "en": "Number 15",
+      "group": "text"
+    },
+    {
+      "id": "num_16",
+      "ru": "Номер 16",
+      "en": "Number 16",
+      "group": "text"
+    },
+    {
+      "id": "num_17",
+      "ru": "Номер 17",
+      "en": "Number 17",
+      "group": "text"
+    },
+    {
+      "id": "num_18",
+      "ru": "Номер 18",
+      "en": "Number 18",
+      "group": "text"
+    },
+    {
+      "id": "num_19",
+      "ru": "Номер 19",
+      "en": "Number 19",
+      "group": "text"
+    },
+    {
+      "id": "num_20",
+      "ru": "Номер 20",
+      "en": "Number 20",
+      "group": "text"
+    },
+    {
+      "id": "letter_a",
+      "ru": "Буква A",
+      "en": "Letter A",
+      "group": "text"
+    },
+    {
+      "id": "letter_b",
+      "ru": "Буква B",
+      "en": "Letter B",
+      "group": "text"
+    },
+    {
+      "id": "letter_c",
+      "ru": "Буква C",
+      "en": "Letter C",
+      "group": "text"
+    },
+    {
+      "id": "letter_d",
+      "ru": "Буква D",
+      "en": "Letter D",
+      "group": "text"
+    },
+    {
+      "id": "letter_e",
+      "ru": "Буква E",
+      "en": "Letter E",
+      "group": "text"
+    },
+    {
+      "id": "letter_f",
+      "ru": "Буква F",
+      "en": "Letter F",
+      "group": "text"
+    },
+    {
+      "id": "letter_g",
+      "ru": "Буква G",
+      "en": "Letter G",
+      "group": "text"
+    },
+    {
+      "id": "letter_h",
+      "ru": "Буква H",
+      "en": "Letter H",
+      "group": "text"
+    },
+    {
+      "id": "letter_i",
+      "ru": "Буква I",
+      "en": "Letter I",
+      "group": "text"
+    },
+    {
+      "id": "letter_j",
+      "ru": "Буква J",
+      "en": "Letter J",
+      "group": "text"
+    },
+    {
+      "id": "letter_k",
+      "ru": "Буква K",
+      "en": "Letter K",
+      "group": "text"
+    },
+    {
+      "id": "letter_l",
+      "ru": "Буква L",
+      "en": "Letter L",
+      "group": "text"
+    },
+    {
+      "id": "letter_m",
+      "ru": "Буква M",
+      "en": "Letter M",
+      "group": "text"
+    },
+    {
+      "id": "letter_n",
+      "ru": "Буква N",
+      "en": "Letter N",
+      "group": "text"
+    },
+    {
+      "id": "letter_o",
+      "ru": "Буква O",
+      "en": "Letter O",
+      "group": "text"
+    },
+    {
+      "id": "letter_p",
+      "ru": "Буква P",
+      "en": "Letter P",
+      "group": "text"
+    },
+    {
+      "id": "letter_q",
+      "ru": "Буква Q",
+      "en": "Letter Q",
+      "group": "text"
+    },
+    {
+      "id": "letter_r",
+      "ru": "Буква R",
+      "en": "Letter R",
+      "group": "text"
+    },
+    {
+      "id": "letter_s",
+      "ru": "Буква S",
+      "en": "Letter S",
+      "group": "text"
+    },
+    {
+      "id": "letter_t",
+      "ru": "Буква T",
+      "en": "Letter T",
+      "group": "text"
+    },
+    {
+      "id": "letter_u",
+      "ru": "Буква U",
+      "en": "Letter U",
+      "group": "text"
+    },
+    {
+      "id": "letter_v",
+      "ru": "Буква V",
+      "en": "Letter V",
+      "group": "text"
+    },
+    {
+      "id": "letter_w",
+      "ru": "Буква W",
+      "en": "Letter W",
+      "group": "text"
+    },
+    {
+      "id": "letter_x",
+      "ru": "Буква X",
+      "en": "Letter X",
+      "group": "text"
+    },
+    {
+      "id": "letter_y",
+      "ru": "Буква Y",
+      "en": "Letter Y",
+      "group": "text"
+    },
+    {
+      "id": "letter_z",
+      "ru": "Буква Z",
+      "en": "Letter Z",
+      "group": "text"
+    },
+    {
+      "id": "letter_cyr_be",
+      "ru": "Буква Б",
+      "en": "Letter Б",
+      "group": "text"
+    },
+    {
+      "id": "letter_cyr_ge",
+      "ru": "Буква Г",
+      "en": "Letter Г",
+      "group": "text"
+    },
+    {
+      "id": "letter_cyr_de",
+      "ru": "Буква Д",
+      "en": "Letter Д",
+      "group": "text"
+    },
+    {
+      "id": "letter_cyr_zhe",
+      "ru": "Буква Ж",
+      "en": "Letter Ж",
+      "group": "text"
+    },
+    {
+      "id": "letter_cyr_ze",
+      "ru": "Буква З",
+      "en": "Letter З",
+      "group": "text"
+    },
+    {
+      "id": "letter_cyr_i",
+      "ru": "Буква И",
+      "en": "Letter И",
+      "group": "text"
+    },
+    {
+      "id": "letter_cyr_ishort",
+      "ru": "Буква Й",
+      "en": "Letter Й",
+      "group": "text"
+    },
+    {
+      "id": "letter_cyr_el",
+      "ru": "Буква Л",
+      "en": "Letter Л",
+      "group": "text"
+    },
+    {
+      "id": "letter_cyr_pe",
+      "ru": "Буква П",
+      "en": "Letter П",
+      "group": "text"
+    },
+    {
+      "id": "letter_cyr_u",
+      "ru": "Буква У",
+      "en": "Letter У",
+      "group": "text"
+    },
+    {
+      "id": "letter_cyr_ef",
+      "ru": "Буква Ф",
+      "en": "Letter Ф",
+      "group": "text"
+    },
+    {
+      "id": "letter_cyr_tse",
+      "ru": "Буква Ц",
+      "en": "Letter Ц",
+      "group": "text"
+    },
+    {
+      "id": "letter_cyr_che",
+      "ru": "Буква Ч",
+      "en": "Letter Ч",
+      "group": "text"
+    },
+    {
+      "id": "letter_cyr_sha",
+      "ru": "Буква Ш",
+      "en": "Letter Ш",
+      "group": "text"
+    },
+    {
+      "id": "letter_cyr_shcha",
+      "ru": "Буква Щ",
+      "en": "Letter Щ",
+      "group": "text"
+    },
+    {
+      "id": "letter_cyr_hard",
+      "ru": "Буква Ъ",
+      "en": "Letter Ъ",
+      "group": "text"
+    },
+    {
+      "id": "letter_cyr_yeru",
+      "ru": "Буква Ы",
+      "en": "Letter Ы",
+      "group": "text"
+    },
+    {
+      "id": "letter_cyr_soft",
+      "ru": "Буква Ь",
+      "en": "Letter Ь",
+      "group": "text"
+    },
+    {
+      "id": "letter_cyr_e",
+      "ru": "Буква Э",
+      "en": "Letter Э",
+      "group": "text"
+    },
+    {
+      "id": "letter_cyr_yu",
+      "ru": "Буква Ю",
+      "en": "Letter Ю",
+      "group": "text"
+    },
+    {
+      "id": "letter_cyr_ya",
+      "ru": "Буква Я",
+      "en": "Letter Я",
+      "group": "text"
+    },
+    {
+      "id": "letter_cyr_yo",
+      "ru": "Буква Ё",
+      "en": "Letter Ё",
+      "group": "text"
+    }
+  ]
 }

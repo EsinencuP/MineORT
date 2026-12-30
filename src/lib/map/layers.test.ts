@@ -8,6 +8,9 @@ describe("layers of the map", () => {
     expect(layerOf(marker, undefined)).toBe("places");
     expect(layerOf(marker, "builds")).toBe("builds");
     expect(layerOf({ ...marker, icon: "portal" }, undefined)).toBe("transport");
+    expect(layerOf({ ...marker, icon: "station" }, undefined)).toBe(
+      "transport",
+    );
     expect(layerOf({ ...marker, icon: "portal" }, "events")).toBe("events");
     expect(layerOf({ ...marker, wiki_code: "village" }, undefined)).toBe(
       "wiki",

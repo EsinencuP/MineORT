@@ -1,0 +1,390 @@
+# monsters | Монстры
+* skull creeper zombie spider slime enderman ghast wither
+
+@warden = | Варден | Warden | хранитель тёмные глубины скалк древний город
+z......
+Qz.dddd
+zzddddd
+.zddqdd
+..ddddd
+..dCkkk
+..dkkkk
+..dCkCk
+.dddddd
+ddqdddC
+ddddCzz
+dddddCC
+ddddCzz
+
+@skeleton = | Скелет | Skeleton | кости лучник
+wwwwww
+wWWwww
+wwwwww
+wwwwww
+wkkkww
+wkkkww
+wwwwwS
+wwwwwk
+wLkkkk
+wwLwLw
+
+@wither_skeleton <skeleton w=K W=S L=k k=W S=L | Визер-скелет | Wither Skeleton | скелет-иссушитель незер
++ 4 7 kkk
++ 9 7 kkk
++ 4 8 kWk
++ 9 8 kWk
+
+@stray = | Зимогор | Stray | скелет снег лёд
+.iiiii
+iiIIii
+iIwwww
+iwwwww
+ikQkww
+ikkkww
+iwwwwS
+Iwwwwk
+iIkkkk
+iIwLwL
+
+@bogged = | Болотник | Bogged | скелет болото грибы
+..RR..
+.RCRRg
+ggOggg
+gGjjjg
+jjjjjj
+jkkkjj
+jkkkjj
+gjjjjS
+jjjjjk
+gJkkkk
+jgJjJj
+
+@parched = | Пустынник | Parched | скелет пустыня
+XXTXXX
+XTXXXT
+XXXXXX
+TXXXXX
+XkkkXX
+XkkkXT
+XXXXXt
+TXXXXk
+Xtkkkk
+XTtXtX
+
+@husk = | Кадавр | Husk | зомби пустыня
+tttTTT
+tTTTTT
+TTTTTT
+TTtttt
+TkkTTT
+TkkTTT
+TTTTtt
+tTTTtt
+TTTTTT
+TTbbbb
+TTTTTT
+
+@drowned = | Утопленник | Drowned | зомби океан трезубец
+gqqqqg
+qqgqqq
+qqqqqq
+qqqqqq
+qQQqqq
+qQQqqq
+qqqqdd
+gqqqdd
+qqqqqq
+qqdddd
+.qg.qq
+
+@frostbite = | Мерзляк | Frostbite | зомби снег лёд ледяные пещеры
+xxxxxx
+xJxxJx
+JJJJJJ
+JJJJJJ
+JkkJJJ
+JkkJJx
+JJJJii
+xJJJii
+xxJJJJ
+JxiiiJ
+WWWWWW
+BWWBWW
+
+@zombie_villager = | Зомби-житель | Zombie Villager | крестьянин лечение
+ZZZZZ
+ZZZZZ
+ZgZZZ
+Zllll
+ZeOZg
+ZZZZg
+ZZZZg
+gZZZg
+ZZZOO
+BBBBB
+BbBBB
+
+@witch = | Ведьма | Witch | хижина зелья болото
+......K
+.....KK
+.....KK
+....KKK
+....nnn
+.KKKKKK
+KKKKKKK
+..TTTTT
+..TOOTT
+..TWpTt
+..TTTTt
+..TTTmt
+...TTTT
++ 7 5 YY
+
+@phantom = | Фантом | Phantom | ночь бессонница
+ii.....
+iIii..i
+iIIIiii
+.iIIiii
+..iiNNi
+...iiii
+....iWi
+.....ii
+
+@blaze = | Ифрит | Blaze | всполох адская крепость огонь
+...YYYY
+Y..YyYY
+y..YYYY
+Y..YkOY
+u..YkOY
+...YYYY
+.Y.yYyy
+.y.uyyy
+.Y.....
+.u..AFA
+.....AF
+......A
+
+@magma_cube = | Магмовый куб | Magma Cube | лавовый незер
+DDDDDD
+DDDhDD
+FAAFAA
+DDDDDD
+DYFDDD
+DYFDDD
+DDDDDD
+AFAAFA
+DDhDDD
+DDDDDD
+
+@piglin = | Пиглин | Piglin | незер золото бартер бастион
+..aaaaa
+..acaaa
+aaaaaaa
+aMaWkaa
+aMaaaaa
+aaaaMMM
+.YaaMOM
+..aWMMM
+..aWaaa
+...aaaa
+
+@piglin_brute = | Брутальный пиглин | Piglin Brute | бастион топор незер
+..KKKKK
+..KKKYY
+ccccccc
+cmcFkcc
+cmccccc
+cccOmmm
+.YccmOm
+..cWmmm
+..cWccc
+..YYYYY
+
+@zombified_piglin = | Зомби-пиглин | Zombified Piglin | незер свинозомби
+..MMMZZ
+..MMMMZ
+ZMMMMMM
+ZmMkOMM
+.mMMMMM
+.MMMmmm
+..MMmOm
+..ZWmmm
+..ZWMMM
+...ZMMM
++ 9 5 WWZ
++ 10 6 ZZZ
+
+@hoglin = | Хоглин | Hoglin | кабан багровый лес незер
+....bBB
+mm.mmBB
+Mmmmmmm
+.mmWkmm
+..mmmmm
+C.mmmmm
+CCmMMMM
+C.mMOMM
+..mMMMM
+...mmmm
+
+@zoglin <hoglin m=Z M=m B=l b=l | Зоглин | Zoglin | зомби хоглин
+
+@breeze = | Вихрь | Breeze | испытательные камеры ветер
+..IIIII
+.IxxIII
+.IIIIII
+.IpPIII
+.IIIIII
+..IIIII
+.......
+xxxIxxx
+.......
+..xxIxx
+.......
+....xII
+
+@creaking = | Скрипун | Creaking | бледный сад дерево
+S....S.
+SS..SS.
+.SSSSSS
+.SSLSSS
+.SAYSSS
+.SASSSL
+.SSSSSS
+.SLkkkk
+.SSkSkk
+..SSSSS
+..S.SSL
+
+@guardian = | Страж | Guardian | подводная крепость океан
+......A
+.A..qqq
+..qqqqq
+..qzqWW
+..qqWWH
+A.qqWHk
+..qqWWH
+..qzqWW
+.Aqqqqq
+....qqq
+......A
+
+@elder_guardian <guardian q=L z=S A=P H=q | Древний страж | Elder Guardian | подводная крепость усталость
+
+@shulker = | Шалкер | Shulker | город энда левитация
+..PPPPP
+.PPpPPP
+.PpPPPP
+.PPPPpP
+.pppppp
+...XXXX
+...XkXX
+.pXXXXX
+.PPPPPP
+.PPpPPP
+.pppppp
+
+@silverfish . | Чешуйница | Silverfish | камень крепость
+.....L.L.L....
+..LLLLLLLLL...
+.LSLLSLLSLLLL.
+LLSLLSLLSLLkLL
+.SSSSSSSSSSLL.
+..O..O..O..O..
+
+@endermite <silverfish L=p S=V k=F | Эндермит | Endermite | край жемчуг
+
+@pillager = | Разбойник | Pillager | аванпост рейд набег
+LLLLL
+LLLLL
+LLLLL
+LOOLL
+LWkOL
+LLLLS
+LLLLS
+LLLLS
+LLLLL
+BBtBB
+BttBB
+
+@vindicator . | Поборник | Vindicator | рейд топор особняк
+LLLLLLLL......
+LLLLLLLL..ww..
+LOOLLOOL.wwwB.
+LWkOOkWL.wwwB.
+LLLSSLLL..wwB.
+LLLSSLLL....B.
+LLLSSLLL....B.
+LLLLLLLL....B.
+iiKiiKii....B.
+iiKiiKiiLL.LB.
+iiKiiKiiiiiLB.
+iiKiiKii....B.
+
+@evoker = | Вызыватель | Evoker | заклинатель особняк тотем магия
+P......
+.P.LLLL
+P..LLLL
+...LOOL
+L..LWkO
+L..LLLS
+K..LLLS
+KY.LLLL
+KKKKKYY
+.KKKKKY
+...KKKY
+...KKKY
+...YYYY
+
+@vex = | Вредина | Vex | досаждатель вызыватель
+...IIII
+...IIII
+...IFII
+x..IIII
+xx.IIOO
+xxx.III
+.xxIIII
+...IIII
+....III
+.....II
+
+@ravager = | Разоритель | Ravager | рейд зверь
+LL.....
+LLLSSSS
+.LLSSSS
+..SSOOS
+..SSWkS
+..SSSSL
+..SSSSL
+..SSSLL
+..KKKKK
+..WKWKW
+..SSSSS
+...SSSS
+
+@cave_spider = | Пещерный паук | Cave Spider | шахта яд
+.O...O.
+O.O.qqq
+..Oqqqq
+OO.qFqF
+..Oqqqq
+OO.qqqq
+..O.qqq
+.O.O...
+
+@dragon = | Дракон Края | Ender Dragon | эндер босс энд
+.SS....
+..SKKKK
+..KKKKK
+.KKKKKK
+.KPMKKK
+.KKKKKK
+..KKKKK
+..KSKKK
+..KSkKK
+..KKKKK
+..WkWkW
+...KKKK
+
+@zombie_horse <horse B=Z b=g t=G | Лошадь-зомби | Zombie Horse | нежить
+
+@skeleton_horse <horse B=w b=L t=W | Лошадь-скелет | Skeleton Horse | ловушка гроза кости

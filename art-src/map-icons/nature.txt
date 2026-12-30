@@ -1,0 +1,597 @@
+# nature | Природа
+* tree
+
+@autumn_tree <tree G=A g=R N=Y | Осеннее дерево | Autumn Tree | клён лес
+
+@birch = | Берёза | Birch | берёзовый лес роща
+...GGG
+..GGGG
+.GGGNG
+.GNGGG
+GGGGGN
+GGNGGG
+.GGGNG
+...gGW
+....WW
+....WK
+....KW
+....WW
+....WK
+
+@poplar = | Тополь | Poplar | пёстрый лес осень
+...A
+..YA
+..AA
+.AAY
+.YAA
+.AAA
+AAYA
+AAAR
+.YAA
+.RRA
+...t
+...B
+...B
+
+@dark_oak = | Тёмный дуб | Dark Oak | тёмный лес
+...gggg
+.gggggG
+ggGgggg
+ggggglg
+glggGgg
+lggglgg
+.lll.bb
+.....bB
+.....bB
+....bbB
+....bbB
+
+@pale_oak = | Бледный дуб | Pale Oak | бледный сад скрипун
+...jjjj
+..jjJjj
+.jJjjjj
+jjjjJjj
+jJjjjjJ
+J.jj.ww
+J.J..wL
+..J..ww
+.....Lw
+.....ww
+....wwL
+
+@cherry = | Вишня | Cherry | вишнёвая роща сакура
+...MMMM
+.MMMWMM
+MMWMMMM
+MMMMMmM
+MmMMMMM
+mMMmMMM
+.mm..mb
+.....bb
+.....bb
+.....bb
+....bbb
+.M.GGGG
+
+@acacia . | Акация | Acacia | саванна
+.......GGGGG..
+..GGGGGGGgGGG.
+.GGGGgGGGGG...
+GGgGGGGGgGgg..
+.gggAgggA.GGG.
+.....A..A.GGGG
+.....AA.A.gAg.
+......AAA.A...
+......AAAA....
+......AA......
+......AA......
+.....AAA......
+
+@jungle_tree = | Дерево джунглей | Jungle Tree | джунгли лианы
+...nnnn
+.nnnnNn
+nnNnnnn
+nnnnngn
+ngnnnnn
+N.N..tt
+..N..tB
+.....tB
+..n..tB
+.....tB
+.....tB
+....ttB
+
+@mangrove = | Мангр | Mangrove | мангровое болото корни
+...GGGG
+.GGGgGG
+GGgGGGG
+GGGGGgG
+.g.g.RR
+.....RR
+....RRR
+...R.RR
+..R..RR
+..R.R.R
+IIRIRIR
+IxIIIxI
+
+* pine
+
+@snowy_pine <pine G=W g=x l=I | Заснеженная ель | Snowy Spruce | тайга зима снег
+
+@forest . | Густой лес | Dense Forest | роща чаща
+...g......g...
+..ggg....ggg..
+..gGg....gGg..
+.ggggg..ggggg.
+..ggg.GG.ggg..
+.gGgg.GGGgGggg
+ggggGGGGGGgggg
+..bGGGNGGGGb..
+..bGNGGGGGGb..
+...GGGGGNGG...
+.....GBBG.....
+......BB......
+
+* palm
+
+@bamboo . | Бамбук | Bamboo | джунгли панда
+..GG....GG....
+..NG..G.NG..G.
+..NGGGG.NG.GG.
+..gg..GGgg.G..
+..NG..NGNG.NG.
+..NGG.NGNGGNG.
+..gg..gggg.gg.
+..NG..NGNG.NG.
+..NG..NGNG.NG.
+..gg..gggg.gg.
+..NG..NGNG.NG.
+..NG..NGNG.NG.
+
+* cactus flower
+
+@sunflower = | Подсолнух | Sunflower | равнины
+...YYY
+.YYyYY
+.YyBBB
+YYBBBB
+YyBbBb
+YYBBBB
+.YyBBB
+.YYyYY
+...YYY
+.....g
+.gG..g
+..gGgg
+.....g
+
+@tulips . | Цветочный луг | Flower Meadow | цветочный лес тюльпаны поле
+..R.....Y.....
+.RRR...YYY.P..
+.RyR.M.YAYPPP.
+..R.MMM.Y.PYP.
+..g.MYM.g..P..
+.Gg..M..gG.g..
+..gG.g.Gg..gG.
+GGgGGgGGgGGgGG
+GgGGGGgGGGGGgG
+
+@azalea = | Азалия | Azalea | пышные пещеры куст
+...GGG
+.GGMGG
+GGGGGM
+GMGGGG
+GGGMGG
+gGGGGM
+.gMGgg
+...g.t
+.....t
+....tB
+....tB
+
+* mushroom
+
+@brown_mushroom <mushroom R=t e=t D=B r=T W=T | Коричневый гриб | Brown Mushroom | грибы лес
+
+@crimson_fungus = | Багровый гриб | Crimson Fungus | багровый лес незер
+...HHH
+..HHHH
+.HHYHH
+HHHHHh
+HHhHHY
+hHHHHH
+h.h.hh
+....hm
+....hm
+....hm
+...hhm
+HHHhHH
+
+@warped_fungus <crimson_fungus H=q h=d m=z Y=A | Искажённый гриб | Warped Fungus | искажённый лес незер эндермен
+
+@chorus . | Хорус | Chorus Plant | энд край острова
+..MM......MM..
+.MWPM....MWPM.
+..PP......PP..
+..PP..MM..PP..
+..PPP.PP.PPP..
+...PPPPPPPP...
+.....pPPp.....
+......PP......
+......PP......
+.XXXXXPPXXXXX.
+.XXTXXXXXXTXX.
+..XXXTXXTXXX..
+
+@pumpkin = | Тыквы | Pumpkin | ферма поле
+....gg
+.....g
+..AAcA
+.AcAcA
+AAcAcA
+AAcAcA
+AAcAcA
+AAcAcA
+.AcAcA
+..cccc
+
+@melon = | Арбузы | Melon | ферма поле
+...GgG
+.GgGgG
+GgGgGg
+GgGNGg
+GgGgGg
+GgGgGg
+GgGgGg
+GgGgGg
+.gGgGg
+..gggg
+
+@berries . | Ягоды | Berries | куст сладкие ягоды тайга
+.....GG.GG....
+...GGgGGGgG...
+..GgGGRGGGGG..
+.GGGGRERgGGGG.
+.GRGGRRRGGRGG.
+GRERGgRGGRERGG
+GRRRGGGGgRRRGg
+.GRGGgRGGGRGg.
+.GGgGRERGGgGG.
+..GGGRRRGGGg..
+....GgRgg.....
+
+@lily_pad . | Кувшинка | Lily Pad | болото пруд лотос
+......MM......
+....MMWMMM....
+.....MYYM.....
+..GGGGMMGGGG..
+.GGgGGGGGGgGG.
+GGGGgGGGGgGGGG
+GGGGGGGGGGGGG.
+GGGgGGgGGG....
+.GGGGGgGGGGG..
+..IIIIgGGGIII.
+.IIxIIIIIIIxII
+
+@field . | Поле | Field | пашня пшеница ферма
+.Y..Y..Y..Y.Y.
+YyYYyYYyYYyYyY
+.Y..Y..Y..Y.Y.
+YyYYyYYyYYyYyY
+.gG.gG.gG.gGg.
+.g..g..g..g.g.
+BBtBBtBBtBBtBB
+tBBtBBtBBtBBtB
+BBBBBBBBBBBBBB
+
+@hills . | Холмы | Hills | равнины луг
+......GGG.....
+....GGGGGG....
+...GGGGGgGG...
+..GGNGGGggGGG.
+.GGGGGGgGNGGGG
+GGNGGGGgGGGGgG
+GGGGGGgGGGGGgg
+GGGGGggGGGGggg
+
+* mountain
+
+@snow_mountain = | Снежная вершина | Snowy Peak | горы заснеженные склоны
+......W
+.....WW
+....WWW
+....WWx
+...WWxW
+...WxIx
+..WWxII
+..WxIIi
+.WxIIiI
+.xIIIiI
+xIIiIII
+
+* volcano cave
+
+@lush_cave <cave L=g S=G k=l | Пышная пещера | Lush Cave | пышные пещеры мох аксолотль
++ 5 7 A
++ 9 6 A
++ 7 9 Y
++ 10 10 M
+
+@ice_cave <cave L=x S=I g=W G=W k=i | Ледяная пещера | Ice Cave | ледяные пещеры мерзляк сосульки
++ 6 7 x
++ 6 8 x
++ 9 7 x
+
+@sulfur_cave <cave L=U S=y g=H G=H k=b | Серная пещера | Sulfur Cave | серные пещеры серный куб киноварь
++ 6 11 UU
++ 9 10 U
+
+@dripstone = | Сталактиты | Dripstone | карстовые пещеры сталагмиты
+tttttttt
+BtttBttt
+.tB..ttB
+.tB..tB.
+.B...tB.
+.....B..
+..t.....
+..tB....
+.ttB..t.
+.ttB.ttB
+ttttttBt
+BttBtttt
+
+@sculk = | Скалк | Sculk | тёмные глубины варден древний город
+.dddddd
+ddzdddd
+dddddzd
+dzddddQ
+dddzdQk
+ddddQkk
+dddddQk
+dzdddzd
+ddddddd
+.ddzddd
+
+@ravine . | Ущелье | Ravine | каньон разлом
+GGGGG...kGGGGG
+GGgGGkkkGGGgGG
+GGGGLkkkLGGGGG
+GGGLSkkSLGGGGG
+GgGLkkkSLGGgGG
+GGGLkkSLGGGGGG
+GGLSkkkLGGGGGG
+GGLkkkSLGGGgGG
+GGGLkkkSLGGGGG
+GgGLSkkkLGGGGG
+GGGGLkkkGGgGGG
+
+@boulder . | Скала | Rock | валун камень
+.....LLL......
+...LLwLLLL....
+..LwwLLLLSL...
+.LwLLLLSLLSS..
+.LLLLLLSSLLSS.
+LLLSLLLLSSLLSS
+LLLSSLLLLSSLSS
+LLLLSLLLLLSSSS
+GGLLLLGGLLSSGG
+gGGGGGGGGGGGGg
+
+@canyon = | Бесплодные земли | Badlands | каньон меса терракота
+....AAA
+..AAAAA
+..rrrrr
+.CCCCCC
+.AAAAAA
+.RRRRRR
+rrrrrrr
+YYYYYYY
+AAAAAAA
+RRRRRRR
+rrrrrrr
+
+@dunes . | Пустыня | Desert | барханы дюны песок
+.........YY...
+........YYYY..
+........YYYY..
+.........YY...
+....XXX.......
+..XXXXTTT.....
+.XXXXTTTTTXXX.
+XXXXTTTTXXXXTT
+XXXTTTXXXXXTTT
+XXXXXXXXXXTTTT
+XXXXXXXXTTTTTT
+
+@beach . | Пляж | Beach | берег море отдых зонтик
+....RRR.......
+..RRWWWRR.....
+.RRWWWWWRRR...
+RRR.WOW.RRR...
+.....O........
+.....O......Y.
+.....O...XXX..
+XXXXXOXXXXXXXX
+XXXTXXXXXTXXXX
+xXXXXxxXXXXxxX
+IxxxxIIxxxxIIx
+IIIIIIIIIIIIII
+
+@island . | Остров | Island | океан пальма
+...GG..GG.....
+..GGGGGGGG....
+.GG.GtG.GGG...
+.G..tB...G....
+....tB........
+....tB........
+....tB........
+..XXtBXXXX....
+.XXXXXXXXXXX..
+XXXTXXXXXTXXX.
+IIxIIIIxIIIIxI
+iIIIxIIIIxIIII
+
+* wave
+
+@river . | Река | River | вода брод
+GGGGG.IIxI....
+GGgG.IIIIGGGG.
+GGG.IxIIGGgGGG
+GGGIIIIGGGGGGG
+GGGIIIxIGGGGgG
+GgGGIIIIIGGGGG
+GGGGGIxIIIGGGG
+GGGGGGIIIxIGGG
+GGgGGGGIIIIGgG
+GGGGGGIIxIIGGG
+.GGGGIIIIIGGG.
+
+@waterfall = | Водопад | Waterfall | вода скала
+GG...GG
+LGGGGGI
+LLSLIII
+SLLLIxI
+LLSLIII
+LLLLIIx
+LSLLIxI
+LLLSIII
+LLLLIIx
+SLLxxIx
+IIIIxxx
+IxIIIII
+
+@lake = | Озеро | Lake | пруд вода
+....ggg
+.ggGGGG
+gGGIIII
+GGIIIII
+GIIxxII
+GIIIIII
+GGIIIIx
+gGGIIII
+.ggGGGG
+....ggg
+
+@lava_lake <lake I=A x=Y g=S G=K | Лавовое озеро | Lava Lake | лава незер магма
+
+@hot_spring <lake I=U x=W g=y G=H | Серный источник | Sulfur Spring | серные пещеры гейзер
+
+@swamp . | Болото | Swamp | камыш топь
+..B........B..
+..B..B.....B..
+..B..B..B..B..
+..g..B..B..g..
+..g..g..B..g..
+..g.Gg..g.Gg..
+G.gGgg.Gg.Ggg.
+gGggggGgGgGggg
+qqgqqgqqgqqgqq
+qqGGGqqqqqGGqq
+qdqqqqqdqqqqqd
+
+@coral . | Кораллы | Coral Reef | риф тёплый океан
+..M..M....A...
+..MM.M.M.AAA..
+...MMMMM.AYA..
+.P...MM...A...
+PPP..MM.A.A.P.
+.PP..MM.AAA.PP
+.PPP.MM..A.PP.
+..PP.MM..APP..
+XXXXXXXXXXXXXX
+XTXXXXTXXXXTXX
+
+@kelp . | Водоросли | Kelp | ламинария океан
+...G.....G....
+..GG...G.GG...
+...GG..GG.G...
+..GG..GG.GG...
+.GG....GG.GG..
+..GG..GG.GG...
+...G...G..G...
+..GG..GG.GG...
+...GG..GG.G...
+XXXGXXXGXXGXXX
+XTXXXXXXXTXXXX
+
+* snowflake
+
+@iceberg . | Айсберг | Iceberg | замёрзший океан лёд
+......W.......
+.....WWW..W...
+....WWWx.WWW..
+...WWWxxWWWx..
+..WWWxxxWWxxx.
+..WWxxxWWxxxx.
+iiIIIIIIIIIIii
+iIxxIIxxIIxxIi
+iiIxxIIIIxIIii
+iiiIIxxIIIIiii
+iiiiiIIIiiiiii
+
+@ice_spikes . | Ледяные пики | Ice Spikes | лёд снег
+......x.......
+......xI......
+..x...xI...x..
+..x..xxI...xI.
+..xI.xxI..xxI.
+.xxI.xxII.xxI.
+.xxI.xxII.xxI.
+.xxIxxxIIxxxII
+xxxIxxxIIxxxII
+WWWWWWWWWWWWWW
+WxWWWWxWWWWWxW
+
+@nether = | Незер | Nether | пустоши ад
+HHHHHHH
+HhHHhHH
+HHH.H.H
+.H.....
+.......
+...F...
+..FA..F
+..AYFFA
+HFAYAAA
+HHHHHHH
+HHhHHHh
+
+@soul_fire <fire A=I r=I c=I F=I Y=Q R=i y=I e=i a=Q | Огонь душ | Soul Fire | долина песка душ незер
+
+@basalt = | Базальт | Basalt | базальтовые дельты незер
+...L...
+..KSK..
+..KSK.L
+L.KKSKK
+SKKSKKS
+SKKSKSK
+KSKKSKK
+KSKKKSK
+KKSKKSK
+FKKFFKK
+AFFAYFF
+
+* sun moon
+
+@cloud . | Облака | Clouds | небо высота
+.....WWWW.....
+...WWWWWWW....
+..WWWWWWWWWW..
+.WWWWWWWWWWWW.
+WWWWWWWWWWWWWW
+WWWWwWWWWWwWWW
+.wwwwwwwwwwww.
+
+@rainbow . | Радуга | Rainbow | красивое место вид
+....RRRRRR....
+..RRAAAAAARR..
+.RAAYYYYYYAAR.
+.RAYGGGGGGYAR.
+RAYGIIIIIIGYAR
+RAYGI....IGYAR
+RAYGI....IGYAR
+WWWWW...WWWWWW
+WWWWWW.WWWWWWW
+.wwww...wwwww.
+
+* lightning
