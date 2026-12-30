@@ -125,15 +125,11 @@ export const miniAppScreens: Record<string, () => React.ReactNode> = {
       4,
       <MoreTab
         places={[
-          { href: "/map", label: "Карта", icon: "map" },
-          { href: "/wiki", label: "Энциклопедия", icon: "book" },
           { href: "/social", label: "Лента", icon: "feed" },
-          { href: "/social/builds", label: "Постройки", icon: "cube" },
-          { href: "/social/projects", label: "Проекты", icon: "hammer" },
           { href: "/social/gallery", label: "Галерея", icon: "image" },
           { href: "/social/polls", label: "Голосования", icon: "poll" },
+          { href: "/map", label: "Карта", icon: "map" },
           { href: "/players", label: "Игроки", icon: "users" },
-          { href: "/players?tab=guilds", label: "Гильдии", icon: "shield" },
         ]}
         help={[
           { href: "/guide", label: "Как играть", icon: "help" },

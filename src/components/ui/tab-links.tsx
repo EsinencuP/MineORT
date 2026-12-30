@@ -29,7 +29,7 @@ export function TabLinks({
         >
           {item.label}
           {!!item.count && (
-            <span className="text-ink-muted font-normal tabular-nums">
+            <span className="font-normal tabular-nums opacity-75">
               {item.count}
             </span>
           )}

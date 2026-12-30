@@ -108,7 +108,7 @@ export function Tabs({ label, tabs }: { label: string; tabs: Tab[] }) {
           >
             {tab.label}
             {!!tab.count && (
-              <span className="text-ink-muted font-normal tabular-nums">
+              <span className="font-normal tabular-nums opacity-75">
                 {tab.count}
               </span>
             )}

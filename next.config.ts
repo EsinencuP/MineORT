@@ -36,6 +36,14 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // sections that the site no longer has: old links and messages of the bot lead to the map
+  async redirects() {
+    return ["/wiki", "/map/collections"].map((source) => ({
+      source: `${source}/:path*`,
+      destination: "/map",
+      permanent: false,
+    }));
+  },
   async headers() {
     return [
       { source: "/:path*", headers: SECURITY_HEADERS },

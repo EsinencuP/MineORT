@@ -4,7 +4,7 @@ import { rankOf } from "@/lib/community/profile";
 import { isEnabled, type FlagName } from "@/lib/flags";
 import type { Viewer } from "@/lib/social/viewer";
 import { db } from "@/lib/supabase-admin";
-import { WIKI, wikiEntry, wikiKind } from "@/lib/wiki/catalogue";
+import { ARTICLES, discoveryName } from "@/lib/discoveries/catalogue";
 
 type Kind = {
   /** In the filter. */
@@ -21,8 +21,8 @@ export const CHRONICLE_KINDS = {
     title: "Открытия",
     note: "Открытие",
     icon: "book",
-    flag: "ff_community_wiki",
-    href: (t) => `/wiki/${t}`,
+    flag: "ff_community_progress",
+    href: () => "/map",
   },
   build: {
     title: "Постройки",
@@ -86,11 +86,7 @@ export async function listChronicle(
 ): Promise<{ lines: ChronicleLine[]; next: string | null }> {
   const { data, error } = await db().rpc("world_chronicle", {
     p_rank: rankOf(viewer),
-    p_articles: WIKI.map((e) => ({
-      code: e.code,
-      kind: wikiKind(e),
-      covers: e.covers,
-    })),
+    p_articles: ARTICLES,
     p_kinds: kinds,
     p_before: before,
     p_limit: PAGE,
@@ -107,7 +103,7 @@ export async function listChronicle(
     lines: rows.map((r) => ({
       kind: r.kind,
       at: r.at,
-      title: r.title ?? wikiEntry(r.target)?.name ?? r.target,
+      title: r.title ?? discoveryName(r.target) ?? r.target,
       who: r.who,
       href: CHRONICLE_KINDS[r.kind].href(r.target),
     })),

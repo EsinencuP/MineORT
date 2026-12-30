@@ -6,7 +6,7 @@ export function ChronicleLines({ lines }: { lines: ChronicleLine[] }) {
   return (
     <RowList>
       {lines.map((l) => (
-        <li key={`${l.kind}:${l.href}`}>
+        <li key={`${l.kind}:${l.at}:${l.title}`}>
           <RowLink
             href={l.href}
             icon={CHRONICLE_KINDS[l.kind].icon}

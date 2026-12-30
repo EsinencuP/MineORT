@@ -28,6 +28,7 @@ export function ImagePicker({
   withCaptions = false,
   uploadUrl = "/api/social/upload-url",
   hint = true,
+  inRow = false,
 }: {
   max?: number;
   name?: string;
@@ -36,6 +37,8 @@ export function ImagePicker({
   uploadUrl?: string;
   /** Says which files fit; a wrong file is explained anyway. */
   hint?: boolean;
+  /** Its button stands in a row with others, the pictures go under that row. */
+  inRow?: boolean;
 }) {
   const [tiles, setTiles] = useState<Tile[]>([]);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -144,18 +147,18 @@ export function ImagePicker({
   };
 
   return (
-    <div ref={rootRef} className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-3">
+    <div ref={rootRef} className={inRow ? "contents" : "flex flex-col gap-3"}>
+      <div className={inRow ? "contents" : "flex flex-wrap items-center gap-3"}>
         <label
           className={buttonClass(
             "secondary",
             `has-[:focus-visible]:outline-brand-600 cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 ${
               tiles.length >= max ? "pointer-events-none opacity-50" : ""
-            }`,
+            } ${inRow ? "rounded-full!" : ""}`,
           )}
         >
           <Icon name="image" />
-          {max === 1 ? "Добавить снимок" : "Добавить снимки"}
+          {inRow ? "Снимки" : max === 1 ? "Добавить снимок" : "Добавить снимки"}
           <input
             ref={inputRef}
             type="file"
@@ -174,7 +177,7 @@ export function ImagePicker({
       </div>
       {tiles.length > 0 && (
         <ul
-          className={`grid gap-2 ${withCaptions ? "grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))]"}`}
+          className={`grid gap-2 ${inRow ? "order-last basis-full" : ""} ${withCaptions ? "grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))]"}`}
         >
           {tiles.map((t) => (
             <li
@@ -233,7 +236,10 @@ export function ImagePicker({
         </ul>
       )}
       {busy && (
-        <p role="status" className="text-ink-muted text-sm">
+        <p
+          role="status"
+          className={`text-ink-muted text-sm ${inRow ? "order-last basis-full" : ""}`}
+        >
           Дождитесь окончания загрузки…
         </p>
       )}

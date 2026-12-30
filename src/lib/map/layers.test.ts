@@ -12,9 +12,8 @@ describe("layers of the map", () => {
       "transport",
     );
     expect(layerOf({ ...marker, icon: "portal" }, "events")).toBe("events");
-    expect(layerOf({ ...marker, wiki_code: "village" }, undefined)).toBe(
-      "wiki",
-    );
+    expect(layerOf({ ...marker, icon: "witch_hut" }, undefined)).toBe("nature");
+    expect(layerOf({ ...marker, icon: "cherry" }, undefined)).toBe("nature");
     expect(layerOf({ ...marker, kind: "route" }, undefined)).toBe("projects");
   });
   it("keeps private notes apart from public places", () => {

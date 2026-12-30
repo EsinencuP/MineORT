@@ -10,7 +10,6 @@ export type Action =
   | "draw"
   | "drawings"
   | "layers"
-  | "wiki"
   | "center"
   | "in"
   | "out"
@@ -30,8 +29,6 @@ export function toolbarItems(state: {
   tool: string;
   overlay: string;
   listOpen: boolean;
-  /** undefined when the site has no encyclopedia */
-  wikiOpen?: boolean;
   canCreate: boolean;
   drawings: boolean;
   markers: boolean;
@@ -79,17 +76,6 @@ export function toolbarItems(state: {
       label: "Слои меток",
       pressed: overlay === "layers" || !markers,
     },
-    ...(state.wikiOpen === undefined
-      ? []
-      : [
-          {
-            action: "wiki" as const,
-            icon: "book",
-            src: "/map/ui/markers/book.png",
-            label: "Энциклопедия",
-            pressed: state.wikiOpen,
-          },
-        ]),
     { action: "center", icon: "map", label: "К середине карты" },
     { action: "in", icon: "zoom_in", label: "Приблизить [+ / колесо]" },
     { action: "out", icon: "zoom_out", label: "Отдалить [- / колесо]" },

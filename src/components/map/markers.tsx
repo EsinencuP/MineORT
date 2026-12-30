@@ -13,7 +13,6 @@ import { MarkerLinks } from "./marker-links";
 import { MarkerMedia } from "./marker-media";
 import { DIM_NAMES, type Dim } from "@/lib/map/dims";
 import { routeLength } from "@/lib/map/route-geometry";
-import { WIKI, WIKI_GROUPS } from "@/lib/wiki/catalogue";
 import type { MapMarker } from "./render/markers";
 
 export const VISIBILITY_NAMES = {
@@ -472,8 +471,6 @@ export type Draft = {
   description: string;
   icon: string;
   color: string | null;
-  /** The article of the encyclopedia about this place. */
-  wiki: string | null;
   visibility: "public" | "guild" | "private";
 };
 
@@ -484,7 +481,6 @@ export function MarkerEditor(props: {
   draft: Draft;
   canLabel: boolean;
   inGuild: boolean;
-  hasWiki: boolean;
   busy: boolean;
   error: string | null;
   onChange: (d: Draft) => void;
@@ -657,45 +653,6 @@ export function MarkerEditor(props: {
             </TextButton>
           )}
 
-        {props.hasWiki && d.kind === "point" && (
-          <>
-            <label
-              style={{ color: "var(--ink-soft)", marginTop: u(g, 4) }}
-              htmlFor="marker-wiki"
-            >
-              Статья энциклопедии
-            </label>
-            <span
-              className="atlas-inset flex flex-none"
-              style={{ height: u(g, 16), padding: `0 ${u(g, 2)}` }}
-            >
-              <select
-                id="marker-wiki"
-                className="atlas-input"
-                value={d.wiki ?? ""}
-                onChange={(e) => set({ wiki: e.target.value || null })}
-              >
-                <option value="">Не связана</option>
-                {Object.entries(WIKI_GROUPS).map(([group, title]) => {
-                  const entries = WIKI.filter(
-                    (e) => e.group === group && e.dim === d.dim,
-                  );
-                  return (
-                    entries.length > 0 && (
-                      <optgroup key={group} label={title}>
-                        {entries.map((e) => (
-                          <option key={e.code} value={e.code}>
-                            {e.name}
-                          </option>
-                        ))}
-                      </optgroup>
-                    )
-                  );
-                })}
-              </select>
-            </span>
-          </>
-        )}
         <label
           style={{ color: "var(--ink-soft)", marginTop: u(g, 4) }}
           htmlFor="marker-desc"

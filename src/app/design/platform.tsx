@@ -1,4 +1,3 @@
-import { ButtonLink } from "@/components/ui/button";
 import { BuildView, type BuildViewProps } from "@/components/builds/build-view";
 import { WorkGrid } from "@/components/players/profile-view";
 import { PageHead, PageTitle } from "@/components/ui/page";
@@ -9,13 +8,16 @@ import {
   ProjectView,
   type ProjectViewProps,
 } from "@/components/projects/project-view";
-import { EventCalendar } from "@/components/events/calendar";
-import { EventTile } from "@/components/events/event-tile";
+import { PlansView } from "@/components/plans/plans-view";
+import { AccountMenu } from "@/components/layout/account-menu";
+import { ACCOUNT } from "@/lib/menu";
+import { AccountSettings } from "@/components/portal/account-settings";
+import { SettingsFrame } from "@/components/portal/settings-frame";
 import { EventView, type EventViewProps } from "@/components/events/event-view";
 import type { ProjectDetail } from "@/lib/projects/store";
 import { eventState } from "@/lib/social/event-rules";
 import type { EventView as Event } from "@/lib/social/events";
-import { dayIn, monthTitle } from "@/lib/site/calendar";
+import { dayIn } from "@/lib/site/calendar";
 import { COMMUNITY_TZ } from "@/lib/site/dates";
 import type { StageStatus } from "@/lib/projects/work";
 import { DEFAULT_PRIVACY } from "@/lib/community/privacy";
@@ -28,16 +30,10 @@ import {
 import { NotificationSettingsForm } from "@/components/notifications/settings-form";
 import { TelegramCard } from "@/components/notifications/telegram-card";
 import { DEFAULT_PREFERENCES } from "@/lib/community/preferences";
-import { Card } from "@/components/ui/card";
 import { BookmarksView } from "@/components/community/bookmarks-view";
 import { ChronicleView } from "@/components/community/chronicle-view";
 import { MessagesView } from "@/components/community/messages-view";
 import { ProgressView } from "@/components/community/progress-view";
-import {
-  CollectionForm,
-  CollectionList,
-  CollectionView,
-} from "@/components/map/collections";
 import { AboutPostsView } from "@/components/social/about-posts";
 import { Composer } from "@/components/social/composer";
 import { FeedFrame, FeedList } from "@/components/social/feed-frame";
@@ -45,9 +41,6 @@ import { TabLinks } from "@/components/ui/tab-links";
 import { FeedComposerPanel } from "@/components/social/feed-composer-panel";
 import { NowColumn, TagList } from "@/components/social/now-column";
 import { PostCard } from "@/components/social/post-card";
-import { WikiArticle, WikiIndex } from "@/components/wiki/wiki-view";
-import { WIKI, wikiEntry } from "@/lib/wiki/catalogue";
-import type { PlaceOption } from "@/lib/map/collections";
 import type { FeedPost } from "@/lib/social/store";
 import type { Viewer } from "@/lib/social/viewer";
 
@@ -219,22 +212,6 @@ const post: FeedPost = {
   bookmarked: false,
 };
 
-const collection = {
-  id: "1",
-  title: "Первый день на сервере",
-  description:
-    "Куда зайти новичку: еда, инструменты и дорога до портала. Весь путь занимает десять минут.",
-  visibility: "public" as "public" | "private",
-  places: 3,
-  author: "SunnyDay",
-};
-const places: PlaceOption[] = [
-  { id: "1", name: "Порт", icon: "boat", dim: "overworld" },
-  { id: "2", name: "Общая ферма", icon: "house", dim: "overworld" },
-  { id: "3", name: "Хаб порталов", icon: "portal", dim: "nether" },
-  { id: "4", name: "Маяк", icon: "sun", dim: "overworld" },
-];
-
 const project = (over: Partial<ProjectDetail> = {}): ProjectViewProps => ({
   project: {
     id: "1",
@@ -356,7 +333,7 @@ const project = (over: Partial<ProjectDetail> = {}): ProjectViewProps => ({
     canMeet: true,
   },
   viewer: { signedIn: true, canPublish: true },
-  back: "/social/projects",
+  back: "/social/calendar",
 });
 
 const at = (days: number, hours: number) => {
@@ -435,49 +412,33 @@ export const events = () => [
   event(6, "Разбор прилавков", 3, 20, { category: "build", joined: true }),
   event(7, "Салют", 3, 21, { category: "other" }),
 ];
-const calendar = () => (
-  <>
-    <PageHead
-      title="События"
-      action={
-        <ButtonLink href="/social/calendar/new">Новое событие</ButtonLink>
-      }
-    />
-    <TabLinks
-      label="Какие события"
-      className="mb-5"
-      items={["Месяц", "Все предстоящие", "Прошедшие"].map((label, n) => ({
-        label,
-        href: `/design/platform/events?n=${n}`,
-        current: n === 0,
-      }))}
-    />
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
-      <Card className="min-w-0 p-3 max-lg:order-2 sm:p-4">
-        <h2 className="mb-2 flex min-h-11 items-center justify-center">
-          {monthTitle(dayIn(COMMUNITY_TZ, at(3, 12)))}
-        </h2>
-        <EventCalendar
-          day={dayIn(COMMUNITY_TZ, at(3, 12))}
-          events={events().map((e) => ({ ...e, state: eventState(e).text }))}
-          canCreate
-        />
-      </Card>
-      <section className="min-w-0">
-        <h2 className="mb-3">Впереди</h2>
-        <ul className="grid gap-3">
-          {events()
-            .filter((e) => !e.past)
-            .slice(0, 4)
-            .map((e) => (
-              <li key={e.id}>
-                <EventTile event={e} />
-              </li>
-            ))}
-        </ul>
-      </section>
-    </div>
-  </>
+/** Ten events with two projects between them; the page is wider than the others here. */
+const plans = () => (
+  <PlansView
+    show="all"
+    shows={["all", "events", "projects", "mine", "done"]}
+    calendar={{
+      day: dayIn(COMMUNITY_TZ, at(3, 12)),
+      today: dayIn(COMMUNITY_TZ),
+      events: events().map((e) => ({ ...e, state: eventState(e).text })),
+      toPhone: true,
+    }}
+    closed={false}
+    events={events()
+      .filter((e) => !e.past)
+      .slice(0, 4)}
+    projects={[
+      project().project,
+      {
+        ...project().project,
+        id: "2",
+        title: "Маяк на северном мысе",
+        progress: 15,
+      },
+    ]}
+    canCreate
+    createHref="/social/calendar/new"
+  />
 );
 const eventPage = (e: Event): EventViewProps => ({
   event: e,
@@ -518,19 +479,6 @@ const eventPage = (e: Event): EventViewProps => ({
     : null,
   back: "/social/calendar",
 });
-
-const wikiDemo = () =>
-  new Map(
-    WIKI.slice(0, 19).map((e, n) => [
-      e.code,
-      {
-        visitors: 1 + ((n * 5) % 13),
-        firstAt: inDays(-30 + n),
-        finder: n % 3 ? "SunnyDay" : null,
-        mineAt: n % 2 ? null : inDays(-10),
-      },
-    ]),
-  );
 
 const notice = (
   n: number,
@@ -631,11 +579,17 @@ export const platformScreens: Record<string, () => React.ReactNode> = {
         tags={
           <TagList
             tag="порт"
-            tags={["порт", "ледяная_дорога", "ищу_команду", "лодки"]}
+            tags={[
+              { tag: "порт", posts: 12 },
+              { tag: "ледяная_дорога", posts: 7 },
+              { tag: "ищу_команду", posts: 4 },
+              { tag: "лодки", posts: 1 },
+            ]}
           />
         }
         now={
           <NowColumn
+            chronicle
             tiles={[
               {
                 href: "#now-1",
@@ -669,20 +623,14 @@ export const platformScreens: Record<string, () => React.ReactNode> = {
           />
         }
       >
-        <FeedComposerPanel>
+        <FeedComposerPanel nick="Kai_Stone" initiallyExpanded>
           <Composer
             viewer={me}
+            nick="Kai_Stone"
             gallery={[]}
             back="/design/platform/feed"
             advanced
-            about={{
-              href: "/social/projects/1",
-              icon: "hammer",
-              kind: "Проект",
-              title: "Ледяная дорога",
-              note: "Нужна помощь",
-              markerId: "1",
-            }}
+            places
           />
         </FeedComposerPanel>
         <TabLinks
@@ -889,78 +837,33 @@ export const platformScreens: Record<string, () => React.ReactNode> = {
       />
     </div>
   ),
-  collections: () => (
-    <>
-      <h1 className="mb-5">Подборки мест</h1>
-      <CollectionList
-        items={[
-          collection,
-          {
-            ...collection,
-            id: "2",
-            title: "Мои заначки",
-            description: "",
-            visibility: "private",
-            places: 1,
-          },
-        ]}
-      />
-    </>
-  ),
-  collection: () => (
-    <CollectionView
-      collection={collection}
-      author="SunnyDay"
-      places={places.map((p) => ({ ...p, description: "Вход с воды." }))}
-      mine
-      canDelete
-      url="https://mineort.example/map/collections/1"
-    />
-  ),
-  "collection-form": () => (
-    <div className="mx-auto max-w-3xl">
-      <h1 className="mb-4">Изменить подборку</h1>
-      <CollectionForm
-        value={{ ...collection, author_id: "demo", marker_ids: ["1", "2"] }}
-        places={["1", "2"]}
-        options={places}
+  plans,
+  account: () => (
+    <div className="grid min-h-140 content-start justify-items-end gap-4">
+      <h1 className="justify-self-start">Мой аккаунт</h1>
+      <AccountMenu
+        account={{
+          name: "Kai_Stone",
+          nick: "Kai_Stone",
+          role: "Администратор",
+          profile: "/players/Kai_Stone",
+          staff: true,
+        }}
+        pages={ACCOUNT}
+        opened
       />
     </div>
   ),
-  wiki: () => <WikiIndex facts={wikiDemo()} />,
-  "wiki-article": () => (
-    <WikiArticle
-      entry={wikiEntry("cherry_grove")!}
-      facts={wikiDemo()}
-      places={[
-        {
-          id: "demo",
-          name: "Розовый склон",
-          icon: "flower",
-          dim: "overworld",
-          x: 120,
-          z: 40,
-        },
-      ]}
-      nearby={[
-        {
-          id: "1",
-          href: "/design/platform/build",
-          title: "Чайный дом у водопада",
-          note: "Постройка, SunnyDay",
-        },
-        {
-          id: "2",
-          href: "/design/platform/event",
-          title: "Прогулка за лепестками",
-          note: "Событие, 3 января",
-        },
-      ]}
-      here="/design/platform/wiki-article"
-      hasMap
-    />
+  settings: () => (
+    <SettingsFrame current="account">
+      <AccountSettings
+        nick="Steve_01"
+        telegram="@alex_builder"
+        rulesAccepted
+        canUnlink
+      />
+    </SettingsFrame>
   ),
-  events: calendar,
   event: () => (
     <EventView
       {...eventPage(event(1, "Новогодняя ярмарка на спавне", 3, 17))}

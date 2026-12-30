@@ -68,7 +68,6 @@ import { Sketch, type View } from "./sketch";
 import { TileStore } from "./tiles";
 import { MapToolbar, toolbarItems, type Action } from "./toolbar";
 import { useMarkers } from "./use-markers";
-import { WikiPanel } from "./wiki-panel";
 import { whileVisible } from "./while-visible";
 
 type Overlay =
@@ -138,13 +137,7 @@ function AreaTarget({
   );
 }
 
-export function MapView({
-  backHref = "/",
-  hasCollections = false,
-}: {
-  backHref?: string;
-  hasCollections?: boolean;
-}) {
+export function MapView({ backHref = "/" }: { backHref?: string }) {
   const root = useRef<HTMLDivElement>(null);
   const surface = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -190,8 +183,7 @@ export function MapView({
   const [scaleInfo, setScaleInfo] = useState({ px: 40, blocks: 20 });
   const [measured, setMeasured] = useState("");
   // the panel on the left: one at a time
-  const [side, setSide] = useState<"none" | "list" | "wiki">("none");
-  const [article, setArticle] = useState<string | null>(null);
+  const [side, setSide] = useState<"none" | "list">("none");
   const [sort, setSort] = useState<SortId>("name");
   const [query, setQuery] = useState("");
   const [colorFor, setColorFor] = useState<string | null>(null);
@@ -696,15 +688,8 @@ export function MapView({
   useEffect(() => {
     if (linked.current || (status !== "ready" && status !== "empty")) return;
     linked.current = true;
-    const params = new URLSearchParams(window.location.search);
-    const id = params.get("m");
+    const id = new URLSearchParams(window.location.search).get("m");
     if (id) openById(id);
-    const code = params.get("wiki");
-    if (code)
-      setTimeout(() => {
-        setSide("wiki");
-        setArticle(code);
-      });
   }, [status]);
 
   // ------------------------------------------------------------------ pointer input
@@ -964,12 +949,7 @@ export function MapView({
   // the buttons keep the size of a finger when the rest of the screen is drawn smaller
   const barRight = (6 + TB) * Math.max(1, BAR_SCALE / g);
   const listW = Math.max(130, Math.min(180, gw / 4));
-  const sideW =
-    side === "wiki"
-      ? Math.min(200, gw - barRight - 14)
-      : side === "list"
-        ? listW
-        : 0;
+  const sideW = side === "list" ? listW : 0;
   // a phone has no room for the map and a card side by side, so the card takes what the buttons leave
   const phone = gw < 300;
   const panelW = phone
@@ -988,10 +968,10 @@ export function MapView({
   };
 
   const run = (action: Action) => {
-    if (action === "list" || action === "wiki") {
-      setSide(side === action ? "none" : action);
+    if (action === "list") {
+      setSide(side === "list" ? "none" : "list");
       // a phone has room for one panel
-      if (side !== action && gw < 420) markers.close();
+      if (side !== "list" && gw < 420) markers.close();
     } else if (action === "place") {
       const placing = tool !== "marker";
       setTool(placing ? "marker" : "none");
@@ -1013,7 +993,6 @@ export function MapView({
     tool,
     overlay,
     listOpen: side === "list",
-    wikiOpen: me.wiki ? side === "wiki" : undefined,
     canCreate: me.canCreate,
     drawings: prefs.drawings,
     markers: prefs.markers,
@@ -1278,7 +1257,6 @@ export function MapView({
           g={g}
           gw={gw}
           prefs={prefs}
-          hasCollections={hasCollections}
           onTheme={chooseTheme}
           onPrefs={savePrefs}
           onClose={() => setOverlay("none")}
@@ -1288,19 +1266,6 @@ export function MapView({
       {area.open && <AreaEditorPanel area={areaState} gap={u(3)} />}
 
       {/* MapScreen.drawList */}
-      {side === "wiki" && (
-        <WikiPanel
-          theme={theme}
-          g={g}
-          left={barRight + 8}
-          width={sideW}
-          dim={dim}
-          code={article}
-          onCode={setArticle}
-          onPlace={openById}
-          onClose={() => setSide("none")}
-        />
-      )}
       {side === "list" && (
         <MarkerList
           theme={theme}
@@ -1363,7 +1328,6 @@ export function MapView({
           draft={draft}
           canLabel={me.canLabel}
           inGuild={me.inGuild}
-          hasWiki={me.wiki}
           busy={markers.busy}
           error={markers.error}
           onChange={markers.setDraft}

@@ -8,7 +8,6 @@ describe("links that open the Mini App", () => {
   it("lead to the page of an object", () => {
     expect(startPath(`event_${ID}`)).toBe(`/social/calendar/${ID}`);
     expect(startPath(`marker_${ID}`)).toBe(`/map?m=${ID}`);
-    expect(startPath("wiki_cherry_grove")).toBe("/wiki/cherry_grove");
     expect(startPath("player_Steve_01")).toBe("/players/Steve_01");
     expect(startPath("events")).toBe("/tg/events");
   });
@@ -22,13 +21,15 @@ describe("links that open the Mini App", () => {
       "toString_x",
       `event_${ID}/../admin`,
       "https://evil.test",
-      "wiki_../admin",
+      "wiki_cherry_grove",
     ])
       expect(startPath(bad)).toBeNull();
   });
 
   it("prefer the page a button names and stay on the site", () => {
-    expect(firstPath("?to=%2Fwiki%3Fq%3D1", `event_${ID}`)).toBe("/wiki?q=1");
+    expect(firstPath("?to=%2Fplayers%3Fq%3D1", `event_${ID}`)).toBe(
+      "/players?q=1",
+    );
     expect(firstPath("", "map")).toBe("/map");
     expect(firstPath("?to=%2Ftg", null)).toBeNull();
     expect(firstPath("?to=https%3A%2F%2Fevil.test", null)).toBe("/dashboard");
@@ -39,11 +40,12 @@ describe("links that open the Mini App", () => {
 describe("tabs", () => {
   it("mark the section a page of the platform belongs to", () => {
     expect(tab("/tg")).toBe("Главная");
-    expect(tab(`/social/calendar/${ID}`)).toBe("События");
+    expect(tab(`/social/calendar/${ID}`)).toBe("Планы");
     expect(tab("/social/builds")).toBe("Ещё");
     expect(tab("/dashboard/notifications/settings")).toBe("Входящие");
     expect(tab("/dashboard/privacy")).toBe("Профиль");
-    expect(tab("/wiki/plains")).toBe("Ещё");
+    expect(tab("/map")).toBe("Ещё");
+    expect(tab("/social/projects/1")).toBe("Планы");
   });
 
   it("are the only pages without a way back", () => {

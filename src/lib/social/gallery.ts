@@ -2,7 +2,9 @@ import "server-only";
 import { writeAudit } from "@/lib/audit";
 import { userIdByNick } from "@/lib/guilds/store";
 import { db } from "@/lib/supabase-admin";
+import { placeOf } from "./builds";
 import { SocialError } from "./errors";
+import { EVENT_ID } from "./events";
 import { discardUnpublishedMedia, ingestUploads, storageUsage } from "./media";
 import type { Viewer } from "./viewer";
 
@@ -31,6 +33,8 @@ export type GalleryItem = {
   hiddenReason: string | null;
   ownerId: string;
   owner: string;
+  /** The place of the map it shows; who may see that place is decided by the map (placeOf). */
+  markerId: string | null;
 };
 
 export type GalleryFilter = {
@@ -43,6 +47,7 @@ type Row = {
   caption: string;
   category: string;
   created_at: string;
+  place_id: string | null;
   media: {
     id: string;
     uploader_id: string;
@@ -57,7 +62,7 @@ type Row = {
 };
 
 const SELECT =
-  "caption, category, created_at, media:media_id!inner(id, uploader_id, width, height, visibility, moderation_status, moderation_reason, deleted_at, created_at)";
+  "caption, category, created_at, place_id, media:media_id!inner(id, uploader_id, width, height, visibility, moderation_status, moderation_reason, deleted_at, created_at)";
 
 async function ownerNames(ids: string[]) {
   const map = new Map<string, string>();
@@ -100,6 +105,7 @@ async function toItems(rows: Row[]): Promise<GalleryItem[]> {
     hiddenReason: r.media.moderation_reason,
     ownerId: r.media.uploader_id,
     owner: owners.get(r.media.uploader_id) ?? "Игрок",
+    markerId: r.place_id,
   }));
 }
 
@@ -211,6 +217,30 @@ export async function getGalleryItem(viewer: Viewer, id: string) {
   return { item, prev, next, usedIn: usage, isOwner: owner };
 }
 
+/** Only a place this player sees on the map can be named. */
+async function usablePlace(markerId: string | null | undefined) {
+  if (!markerId) return null;
+  if (!EVENT_ID.test(markerId) || !(await placeOf(markerId)))
+    throw new SocialError("place_not_found");
+  return markerId;
+}
+
+/** Public pictures of a place, the newest first; the caller has checked that the place is seen. */
+export async function shotsAt(markerId: string, limit = 3) {
+  const { data, error } = await db()
+    .from("media_attachments")
+    .select(SELECT)
+    .eq("target_type", "gallery")
+    .eq("place_id", markerId)
+    .eq("media.visibility", "public")
+    .eq("media.moderation_status", "approved")
+    .is("media.deleted_at", null)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(`marker pictures: ${error.message}`);
+  return toItems((data ?? []) as unknown as Row[]);
+}
+
 export async function addToGallery(
   viewer: Viewer,
   incomingPaths: string[],
@@ -218,12 +248,14 @@ export async function addToGallery(
     captions: string[];
     category: string;
     visibility: "public" | "private";
+    markerId?: string | null;
   },
 ) {
   if (!viewer.userId || !viewer.canPublish)
     throw new SocialError("post_forbidden");
   if (incomingPaths.length === 0) throw new SocialError("upload_missing");
   const category = isCategory(opts.category) ? opts.category : "other";
+  const markerId = await usablePlace(opts.markerId);
   const base = Date.now();
   const rows = await ingestUploads(
     viewer.userId,
@@ -240,6 +272,7 @@ export async function addToGallery(
           target_id: viewer.userId,
           caption: (opts.captions[i] ?? "").trim().slice(0, 200),
           category,
+          place_id: markerId,
           // one statement gets one timestamp: stagger them so "newer / older" has a strict order
           created_at: new Date(base + i).toISOString(),
         })),
@@ -268,14 +301,22 @@ async function ownedInGallery(viewer: Viewer, mediaId: string) {
 export async function updateGalleryItem(
   viewer: Viewer,
   mediaId: string,
-  patch: { caption?: string; category?: string; visibility?: string },
+  patch: {
+    caption?: string;
+    category?: string;
+    visibility?: string;
+    /** An empty string takes the place away. */
+    markerId?: string;
+  },
 ) {
   await ownedInGallery(viewer, mediaId);
-  const att: Record<string, string> = {};
+  const att: Record<string, string | null> = {};
   if (patch.caption !== undefined)
     att.caption = patch.caption.trim().slice(0, 200);
   if (patch.category !== undefined && isCategory(patch.category))
     att.category = patch.category;
+  if (patch.markerId !== undefined)
+    att.place_id = await usablePlace(patch.markerId);
   if (Object.keys(att).length > 0)
     await db()
       .from("media_attachments")

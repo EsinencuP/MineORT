@@ -52,7 +52,7 @@ export default async function ProjectPage({
   if (!UUID.test(id)) notFound();
   const [viewer, p] = await Promise.all([getViewer(), loadProject(id)]);
   if (!p) notFound();
-  const listBack = safeBack(sp.back, ["/social/projects", "/map"]);
+  const listBack = safeBack(sp.back, ["/social/calendar", "/map"]);
   const here = withBack(`/social/projects/${id}`, listBack);
   const canFollow =
     discussionsEnabled() &&
@@ -67,12 +67,12 @@ export default async function ProjectPage({
 
   return (
     <Page
-      up={{ label: "Проекты", href: "/social/projects" }}
+      up={{ label: "Планы", href: "/social/calendar" }}
       from={
         listBack
           ? {
               href: listBack,
-              label: listBack.startsWith("/map") ? "К карте" : "К проектам",
+              label: listBack.startsWith("/map") ? "К карте" : "К планам",
             }
           : undefined
       }

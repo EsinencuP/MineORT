@@ -45,7 +45,7 @@ async function asMember(browser: Browser, who: Who): Promise<Page> {
     await browser.newContext({ baseURL: test.info().project.use.baseURL })
   ).newPage();
   await page.goto(loginUrl(who));
-  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page).toHaveURL(/:\d+\/$/);
   const { data } = await db
     .from("telegram_identities")
     .select("user_id")

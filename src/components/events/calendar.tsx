@@ -5,7 +5,11 @@ import { useState } from "react";
 import { buttonClass } from "@/components/ui/button-styles";
 import { Icon } from "@/components/ui/icon";
 import { Dialog } from "@/components/ui/menu";
-import { EVENT_CATEGORIES, type EventCategory } from "@/lib/social/event-rules";
+import {
+  EVENT_CATEGORIES,
+  EVENT_TONE,
+  type EventCategory,
+} from "@/lib/social/event-rules";
 import {
   dayIn,
   dayText,
@@ -33,10 +37,16 @@ export type CalendarEvent = {
 const MAX_IN_CELL = 2;
 
 const href = (e: CalendarEvent) => `/social/calendar/${e.id}`;
+const TINTS = {
+  ok: "bg-ok-bg text-ok",
+  warn: "bg-warn-bg text-warn",
+  info: "bg-info-bg text-info",
+  danger: "bg-danger-bg text-danger",
+  neutral: "bg-well text-ink",
+};
 const tint = (e: CalendarEvent) =>
-  e.joined && !e.cancelled
-    ? "bg-ok-bg hover:outline-ok"
-    : "bg-well hover:outline-ink-muted";
+  `${TINTS[EVENT_TONE[e.category]]} hover:outline-current`;
+const mine = (e: CalendarEvent) => e.joined && !e.cancelled;
 const worn = (e: CalendarEvent) =>
   e.cancelled ? "line-through opacity-70" : e.past ? "opacity-70" : "";
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
@@ -82,19 +92,12 @@ export function EventCalendar({
             <tr key={row}>
               {days.slice(row * 7, row * 7 + 7).map((day) => {
                 const list = on(day);
-                const mine = list.some((e) => e.joined && !e.cancelled);
                 return (
                   <td
                     key={day}
                     aria-current={day === today ? "date" : undefined}
                     suppressHydrationWarning
-                    className={`border-line relative h-13 border p-1 align-top sm:h-25 ${
-                      mine
-                        ? "max-sm:bg-ok-bg"
-                        : list.length
-                          ? "max-sm:bg-well"
-                          : ""
-                    }`}
+                    className="border-line relative h-12 border p-0.5 align-top sm:h-24"
                   >
                     {/* the whole cell is the button, the events lie on top of it */}
                     <button
@@ -119,9 +122,14 @@ export function EventCalendar({
                     {list.length > 0 && (
                       <span
                         aria-hidden="true"
-                        className="pointer-events-none absolute right-1.5 bottom-1 text-sm font-semibold sm:hidden"
+                        className="pointer-events-none absolute inset-x-1 bottom-1 flex gap-0.5 sm:hidden"
                       >
-                        {list.length}
+                        {list.slice(0, 3).map((e) => (
+                          <i
+                            key={e.id}
+                            className={`h-1.5 flex-1 rounded-full ${mine(e) ? "bg-brand-600" : "bg-edge"}`}
+                          />
+                        ))}
                       </span>
                     )}
                     <ul className="pointer-events-none relative mt-7 hidden grid-cols-[minmax(0,1fr)] gap-1 sm:grid">
@@ -137,9 +145,20 @@ export function EventCalendar({
                             <Link
                               href={href(e)}
                               title={`${clock(e.startsAt, zone)} ${e.title}`}
-                              className={`rounded-chip pointer-events-auto block truncate px-1.5 py-1 text-[13px] leading-tight outline outline-transparent ${tint(e)} ${worn(e)}`}
+                              className={`rounded-chip pointer-events-auto block px-1.5 py-1 text-[13px] leading-tight font-medium outline outline-transparent ${tint(e)} ${worn(e)}`}
                             >
-                              {e.title}
+                              <span
+                                className={`hyphens-auto ${list.length > 1 ? "line-clamp-2" : "line-clamp-3"}`}
+                              >
+                                {mine(e) && (
+                                  <Icon
+                                    name="check"
+                                    size={14}
+                                    className="mr-0.5 inline align-[-2px]"
+                                  />
+                                )}
+                                {e.title}
+                              </span>
                             </Link>
                           </li>
                         ))}
@@ -178,7 +197,7 @@ export function EventCalendar({
                     <b className={`font-semibold break-words ${worn(e)}`}>
                       {e.title}
                     </b>
-                    <span className="text-ink-muted block text-sm">
+                    <span className="block text-sm">
                       {EVENT_CATEGORIES[e.category]}. {e.state}
                     </span>
                   </span>

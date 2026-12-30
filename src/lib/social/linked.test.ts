@@ -11,7 +11,6 @@ describe("linkedFrom", () => {
       [`/social/calendar/${ID}`, "event"],
       [`/social/projects/${ID}?ok=joined`, "project"],
       [`/social/builds/${ID}`, "build"],
-      [`/map/collections/${ID}`, "collection"],
       [`https://mineort.test/social/projects/${ID}`, "project"],
     ])
       expect(linkedFrom(path), path).toEqual({ type, id: ID });
@@ -23,6 +22,7 @@ describe("linkedFrom", () => {
       "/map",
       "/social/projects/new",
       "/players/Kai",
+      `/map/collections/${ID}`,
       "/social/post/1",
     ])
       expect(linkedFrom(path), path).toBeNull();

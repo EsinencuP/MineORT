@@ -244,8 +244,8 @@ export async function notificationTarget(
     return {
       title:
         data.status === "approved"
-          ? "Вас приняли. Откройте кабинет, там адрес сервера"
-          : "Заявка отклонена. Причина в кабинете",
+          ? "Вас приняли. Адрес сервера на главной странице сайта"
+          : "Заявка отклонена. Причина на главной странице сайта",
       href: "/dashboard",
       deadline: null,
       scope: `application:${notification.target_id}`,

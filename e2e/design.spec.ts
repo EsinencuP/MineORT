@@ -14,16 +14,16 @@ const STATES: Record<string, string[]> = {
     "ready",
     "rejected",
   ],
-  dashboard: [
+  home: [
+    "guest",
+    "empty",
     "new",
     "pending",
     "preparing",
-    "ready",
     "code",
-    "active",
+    "player",
     "invited",
   ],
-  home: ["guest", "step", "code", "player", "empty"],
   tg: [
     "entry",
     "home",
@@ -43,7 +43,7 @@ const STATES: Record<string, string[]> = {
     "build-invited",
     "project",
     "project-owner",
-    "events",
+    "plans",
     "event",
     "event-joined",
     "event-done",
@@ -56,11 +56,8 @@ const STATES: Record<string, string[]> = {
     "messages",
     "progress",
     "bookmarks",
-    "collections",
-    "collection",
-    "collection-form",
-    "wiki",
-    "wiki-article",
+    "account",
+    "settings",
   ],
   "admin-bridge": ["empty", "full"],
 };
@@ -106,19 +103,53 @@ test("theme toggle switches and remembers the choice", async ({
   await expect(html).toHaveAttribute("data-theme", "light");
 });
 
-test("the cabinet opens on what is planned, the settings are pages of their own", async ({
-  page,
-}) => {
-  await page.goto("/design/dashboard/active");
+test("a guest gets the public page, a player their own", async ({ page }) => {
   const main = page.getByRole("main");
-  await expect(main.getByRole("heading", { name: "Мои планы" })).toBeVisible();
-  await expect(main.getByRole("heading", { name: "Моя игра" })).toBeVisible();
+  await page.goto("/design/home/guest");
+  await expect(main.getByRole("heading", { name: "Как начать" })).toBeVisible();
+  await expect(main.getByRole("heading", { name: "Моя игра" })).toHaveCount(0);
+
+  await page.goto("/design/home/player");
+  await expect(main.getByRole("heading", { name: "Планы" })).toBeVisible();
   await expect(
-    main.getByRole("link", { name: "Все мои проекты" }),
+    main.getByRole("heading", { name: "Новое в ленте" }),
   ).toBeVisible();
-  await expect(
-    main.getByRole("heading", { name: "Состояние сервера" }),
-  ).toHaveCount(0);
+  await expect(main.getByRole("heading", { name: "Моя игра" })).toBeVisible();
+  await expect(main.getByText("play.mineort.example")).toBeVisible();
+  await expect(main.getByRole("link", { name: "Начать играть" })).toHaveCount(
+    0,
+  );
+});
+
+test("a mob of the public page answers when it is poked", async ({ page }) => {
+  await page.goto("/design/home/guest");
+  const creeper = page.getByRole("button", { name: "Потрогать: Крипер" });
+  await creeper.click();
+  await expect(page.getByText("Пш-ш…", { exact: true })).toBeVisible();
+  await creeper.click();
+  await creeper.click();
+  await expect(page.getByText("БУМ", { exact: true })).toBeVisible();
+});
+
+test("a post points at a place that is found by its name", async ({ page }) => {
+  await page.route("**/api/map/markers?*", (route) => {
+    const dim = new URL(route.request().url()).searchParams.get("dim");
+    return route.fulfill({
+      json: {
+        markers:
+          dim === "nether"
+            ? [{ id: "4", name: "Хаб порталов", icon: "portal", dim }]
+            : [],
+      },
+    });
+  });
+  await page.goto("/design/platform/feed");
+  await page.getByRole("button", { name: "Место", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Найти место" }).fill("хаб");
+  await page.getByRole("button", { name: /Хаб порталов/ }).click();
+  await expect(page.locator('input[name="linked"]')).toHaveValue("/map?m=4");
+  await page.getByRole("button", { name: "Убрать место Хаб порталов" }).click();
+  await expect(page.locator('input[name="linked"]')).toHaveValue("");
 });
 
 test("a long page is cut into tabs, and the address remembers the open one", async ({

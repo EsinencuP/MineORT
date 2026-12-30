@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { MapView } from "@/components/map/map-view";
 import { requireFlag } from "@/lib/flags";
 import { safeBack } from "@/lib/nav/back";
-import { collectionsEnabled } from "@/lib/map/collections";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Карта" };
@@ -13,13 +12,7 @@ export const metadata: Metadata = { title: "Карта" };
 export default async function Page({ searchParams }: PageProps<"/map">) {
   await requireFlag("ff_p1c_atlas");
   const params = await searchParams;
-  const back = safeBack(params.back, [
-    "/wiki",
-    "/players",
-    "/social",
-    "/dashboard",
-    "/map/collections",
-  ]);
+  const back = safeBack(params.back, ["/players", "/social", "/dashboard"]);
   const anchor =
     typeof params.post === "string" && /^[0-9a-f-]{36}$/i.test(params.post)
       ? `#post-${params.post}`
@@ -27,10 +20,7 @@ export default async function Page({ searchParams }: PageProps<"/map">) {
   return (
     <>
       <h1 className="sr-only">Карта</h1>
-      <MapView
-        backHref={back ? back + anchor : "/"}
-        hasCollections={collectionsEnabled()}
-      />
+      <MapView backHref={back ? back + anchor : "/"} />
     </>
   );
 }

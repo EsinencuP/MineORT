@@ -11,7 +11,7 @@ test("the calendar fits and guest-only boundaries hold", async ({
 }) => {
   expect((await page.goto("/social/calendar"))?.status()).toBe(200);
   await expect(
-    page.getByRole("heading", { name: "События", exact: true }),
+    page.getByRole("heading", { name: "Планы", exact: true }),
   ).toBeVisible();
   const overflow = await page.evaluate(
     () =>
@@ -44,18 +44,16 @@ test("one menu leads from every page to every other, also from the map", async (
 }, info) => {
   const phone = info.project.name !== "desktop";
   const menu = page.getByRole("navigation", { name: "Главное меню" });
-  /** A phone lists every page in the sheet; on a computer a block opens first and shows its pages. */
-  const open = async (block: string, name: string, first = false) => {
+  /** A phone lists every page in the sheet, a computer in the panel; beside the map the panel is
+   *  narrow and shows blocks only, so the block is opened first. */
+  const open = async (name: string, block = name) => {
     if (phone) await menu.getByRole("button", { name: "Ещё" }).click();
     const list = phone
       ? page.getByRole("dialog", { name: "Все разделы" })
       : menu;
     const link = list.getByRole("link", { name, exact: true });
-    if (!phone && !(await link.isVisible())) {
+    if (!phone && !(await link.isVisible()))
       await menu.getByRole("link", { name: block, exact: true }).click();
-      // the block itself leads to its first page, and a block of one page shows no list
-      if (first) return;
-    }
     await link.click();
   };
   await page.goto("/social/gallery");
@@ -64,10 +62,10 @@ test("one menu leads from every page to every other, also from the map", async (
   await expect(page.getByRole("navigation", { name: "Общение" })).toHaveCount(
     phone ? 1 : 0,
   );
-  await open("Общение", "Хроника");
-  await expect(page).toHaveURL(/\/social\/chronicle$/, { timeout: 30_000 });
+  await open("Планы");
+  await expect(page).toHaveURL(/\/social\/calendar$/, { timeout: 30_000 });
 
-  await open("Карта", "Карта мира", true);
+  await open("Карта");
   await expect(page).toHaveURL(/\/map$/, { timeout: 30_000 });
   await expect(
     page.getByRole("button", { name: /Список меток/ }),
@@ -78,7 +76,23 @@ test("one menu leads from every page to every other, also from the map", async (
   if (phone) expect(map.y + map.height).toBeLessThanOrEqual(bar.y + 1);
   else expect(map.x).toBeGreaterThanOrEqual(bar.x + bar.width);
 
-  await open("Планы", "Голосования");
+  await open("Голосования", "Общение");
   await expect(page).toHaveURL(/\/social\/polls$/, { timeout: 30_000 });
   await expect(page.locator(".atlas")).toHaveCount(0);
+});
+
+test("addresses of removed and joined pages lead to what replaced them", async ({
+  request,
+}) => {
+  for (const [old, now] of [
+    ["/wiki/plains", "/map"],
+    ["/map/collections/1", "/map"],
+    ["/social/projects?mine=1", "/social/calendar?show=mine"],
+    ["/social/projects", "/social/calendar?show=projects"],
+  ]) {
+    const res = await request.get(old, { maxRedirects: 0 });
+    expect(res.status(), old).toBe(307);
+    const to = new URL(res.headers()["location"], "http://x");
+    expect(to.pathname + to.search, old).toBe(now);
+  }
 });

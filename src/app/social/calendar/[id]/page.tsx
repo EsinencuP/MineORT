@@ -78,7 +78,7 @@ export default async function EventPage({
   ]);
   return (
     <Page
-      up={{ label: "События", href: "/social/calendar" }}
+      up={{ label: "Планы", href: "/social/calendar" }}
       from={fromMap ? { href: fromMap, label: "К карте" } : undefined}
       feedback={sp}
       okTexts={OK_TEXTS}

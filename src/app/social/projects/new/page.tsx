@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { createProjectAction } from "@/app/actions/projects";
+import { NewPlanTabs } from "@/components/plans/new-plan-tabs";
 import { NeedsInput } from "@/components/projects/needs-input";
 import { ProjectFields } from "@/components/projects/project-fields";
 import { PendingButton } from "@/components/social/pending-button";
@@ -14,7 +15,7 @@ import { listMyGallery } from "@/lib/social/gallery";
 import { getViewer } from "@/lib/social/viewer";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Новый проект" };
+export const metadata: Metadata = { title: "Новый план" };
 
 export default async function NewProjectPage({
   searchParams,
@@ -33,10 +34,11 @@ export default async function NewProjectPage({
   return (
     <Page
       narrow
-      up={{ label: "Проекты", href: "/social/projects" }}
+      up={{ label: "Планы", href: "/social/calendar" }}
       feedback={{ error: sp.error }}
     >
-      <PageHead title="Новый проект" />
+      <PageHead title="Новый план" />
+      <NewPlanTabs current="project" />
       {viewer.canPublish ? (
         <Card>
           <form action={createProjectAction} className="flex flex-col gap-4">
@@ -49,7 +51,7 @@ export default async function NewProjectPage({
         </Card>
       ) : (
         <EmptyState
-          title="Проекты создают участники сервера"
+          title="Планы создают участники сервера"
           action={
             <ButtonLink href="/onboarding/minecraft">
               Получить доступ

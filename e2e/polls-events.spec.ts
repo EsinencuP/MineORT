@@ -56,7 +56,7 @@ async function asUser(
   });
   const page = await ctx.newPage();
   await page.goto(loginUrl(who));
-  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page).toHaveURL(/:\d+\/$/);
   return page;
 }
 const ids = {} as Record<Who, string>;
@@ -381,7 +381,7 @@ test("a member creates an event; an outsider cannot join; the last seat goes to 
 }) => {
   const bob = await asUser(browser, "bob");
   await bob.goto("/social/calendar");
-  await bob.getByRole("link", { name: "Новое событие" }).click();
+  await bob.getByRole("link", { name: "Создать", exact: true }).click();
   await bob.getByLabel("Название").fill(`Стройка ${TAG}`);
   await bob.getByLabel("Начало").fill(localInput(3));
   await bob.locator('[name="place"]').fill("Спавн");
@@ -398,7 +398,7 @@ test("a member creates an event; an outsider cannot join; the last seat goes to 
   await expect(bob.getByText(/ваше время, UTC[+-−]?\d/).first()).toBeVisible();
 
   const carol = await asUser(browser, "carol");
-  await carol.goto("/social/calendar?view=list");
+  await carol.goto("/social/calendar?show=events");
   await carol.getByRole("link", { name: new RegExp(`Стройка ${TAG}`) }).click();
   await expect(
     signUp(carol).getByText("Записаться могут участники сервера."),

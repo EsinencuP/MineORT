@@ -7,7 +7,7 @@ import { likePostAction } from "@/app/actions/social";
 import { Icon } from "@/components/ui/icon";
 
 const LOOK =
-  "hover:bg-well rounded-btn inline-flex min-h-11 min-w-11 items-center justify-center gap-2 px-3 text-base font-medium tabular-nums transition-colors";
+  "bg-well hover:bg-line inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-3 text-base font-semibold tabular-nums transition-colors";
 
 /** The heart answers at once; the server confirms it a moment later. */
 export function LikeButton({
@@ -42,7 +42,7 @@ export function LikeButton({
         title="Нравится"
         className={`${LOOK} ${now.liked ? "text-danger" : "text-ink-muted hover:text-ink"}`}
       >
-        <Icon name="heart" size={24} filled={now.liked} />
+        <Icon name="heart" filled={now.liked} />
         {now.likes > 0 && <span className="text-ink">{now.likes}</span>}
       </button>
     </form>
@@ -78,7 +78,7 @@ export function BookmarkButton({
         title={kept ? "Убрать из закладок" : "В закладки"}
         className={`${LOOK} ${kept ? "text-brand-700" : "text-ink-muted hover:text-ink"}`}
       >
-        <Icon name="bookmark" size={24} filled={kept} />
+        <Icon name="bookmark" filled={kept} />
       </button>
     </form>
   );

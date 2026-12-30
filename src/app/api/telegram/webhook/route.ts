@@ -104,7 +104,7 @@ async function onMessage(message: Message) {
     } else
       await botMessage(
         chat,
-        "Ссылка недействительна. Откройте новую в кабинете MineOrt из этого аккаунта Telegram.",
+        "Ссылка недействительна. Откройте новую в настройках сайта MineOrt из этого аккаунта Telegram.",
       );
     return;
   }

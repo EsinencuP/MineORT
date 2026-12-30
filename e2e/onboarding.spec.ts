@@ -41,7 +41,7 @@ async function asUser(browser: Browser, who: Who): Promise<Page> {
   });
   const page = await ctx.newPage();
   await page.goto(loginUrl(who));
-  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page).toHaveURL(/:\d+\/$/);
   return page;
 }
 async function userId(who: Who) {
@@ -95,12 +95,12 @@ test("guest sees the landing page: main CTA, server status, the way to the rules
   await expect(cta).toBeVisible();
   await expect(cta).toHaveAttribute("href", /\/login\?return_to=/);
   await expect(
-    page.getByRole("region", { name: "Состояние сервера" }),
+    page.getByRole("list", { name: "Состояние сервера" }),
   ).toBeVisible();
   // the rules are one press away and complete
   await page
     .getByRole("main")
-    .getByRole("link", { name: "Правила", exact: true })
+    .getByRole("link", { name: "Прочитать правила" })
     .click();
   await expect(page.getByText("Правило первое.")).toBeVisible();
 });
@@ -125,7 +125,7 @@ test("the main CTA follows onboarding_stage without logging in again", async ({
     .insert({ user_id: id, rules_version_id: rules!.id });
   await carol.goto("/");
   await expect(
-    carol.getByRole("link", { name: "Указать ник и получить доступ" }),
+    carol.getByRole("main").getByRole("link", { name: "Указать ник" }),
   ).toBeVisible();
 
   await db
@@ -133,7 +133,7 @@ test("the main CTA follows onboarding_stage without logging in again", async ({
     .insert({ user_id: id, nickname: "E2eCarol" });
   await carol.goto("/");
   await expect(
-    carol.getByRole("link", { name: "Продолжить регистрацию" }),
+    carol.getByRole("link", { name: "Получить доступ" }),
   ).toBeVisible();
 
   const { data: app } = await db
@@ -143,8 +143,8 @@ test("the main CTA follows onboarding_stage without logging in again", async ({
     .single();
   await carol.goto("/");
   await expect(
-    carol.getByRole("link", { name: "Заявка на рассмотрении" }),
-  ).toHaveAttribute("href", "/dashboard");
+    carol.getByRole("heading", { name: "Заявка на рассмотрении" }),
+  ).toBeVisible();
   await db
     .from("applications")
     .update({ status: "withdrawn" })
@@ -226,8 +226,8 @@ test("server address and 'can connect' appear only after the whitelist is applie
   expect(await carol.content()).not.toContain(ADDRESS);
   await carol.goto("/");
   await expect(
-    carol.getByRole("main").getByRole("link", { name: "Доступ готовится" }),
-  ).toHaveAttribute("href", "/dashboard");
+    carol.getByRole("heading", { name: "Доступ одобрен" }),
+  ).toBeVisible();
 
   // the server confirms: now the address is shown
   await db
@@ -240,8 +240,8 @@ test("server address and 'can connect' appear only after the whitelist is applie
   ).toContainText(ADDRESS);
   await carol.goto("/");
   await expect(
-    carol.getByRole("link", { name: "Подключиться к серверу" }),
-  ).toBeVisible();
+    carol.getByRole("main").getByRole("link", { name: "Как войти" }),
+  ).toHaveAttribute("href", "/start");
 
   // drift drops the player back to "preparing" and hides the address again
   await db

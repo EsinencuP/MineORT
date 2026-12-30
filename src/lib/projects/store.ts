@@ -1,11 +1,11 @@
 import "server-only";
-import { likeTerm } from "@/lib/admin/players";
 import { DIM_NAMES, type Dim } from "@/lib/map/dims";
 import { writeAudit } from "@/lib/audit";
 import { db } from "@/lib/supabase-admin";
 import { SocialError } from "@/lib/social/errors";
 import { authorsOf } from "@/lib/social/authors";
 import type { Viewer } from "@/lib/social/viewer";
+import { plural } from "@/lib/site/plural";
 
 export const PAGE_SIZE = 12;
 export const MAX_NEEDS = 15;
@@ -304,9 +304,17 @@ export async function createProject(viewer: Viewer, input: NewProject) {
 }
 
 /* ---------------- read ---------------- */
+/** The state of a project and what it still lacks, in one line. */
+export const projectNote = (
+  p: Pick<ProjectCardData, "status" | "openNeeds">,
+) =>
+  p.openNeeds > 0 && p.status !== "done"
+    ? `${STATUS_LABEL[p.status]}, осталось ${plural(p.openNeeds, "пункт", "пункта", "пунктов")}`
+    : STATUS_LABEL[p.status];
+
 export type ProjectFilter = {
-  status?: string;
-  q?: string;
+  /** Those that still go on, or those that are finished. */
+  stage?: "open" | "done";
   mine?: boolean;
   page?: number;
 };
@@ -325,10 +333,8 @@ export async function listProjects(viewer: Viewer, f: ProjectFilter = {}) {
   } else {
     q = q.neq("status", "cancelled");
   }
-  if (f.status && f.status in STATUS_LABEL && f.status !== "cancelled")
-    q = q.eq("status", f.status);
-  const term = likeTerm(f.q ?? "");
-  if (term) q = q.ilike("title", `%${term}%`);
+  if (f.stage === "done") q = q.eq("status", "done");
+  if (f.stage === "open") q = q.in("status", ["recruiting", "in_progress"]);
   const page = Math.max(0, f.page ?? 0);
   const from = page * PAGE_SIZE;
   const { data, error } = await q

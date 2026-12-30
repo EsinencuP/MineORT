@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { saveEventAction } from "@/app/actions/social";
 import { EventFields } from "@/components/events/event-fields";
+import { NewPlanTabs } from "@/components/plans/new-plan-tabs";
 import { PendingButton } from "@/components/social/pending-button";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -14,7 +15,7 @@ import { getViewer } from "@/lib/social/viewer";
 import { isDay } from "@/lib/site/calendar";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Новое событие" };
+export const metadata: Metadata = { title: "Новый план" };
 
 export default async function NewEventPage({
   searchParams,
@@ -32,10 +33,11 @@ export default async function NewEventPage({
   return (
     <Page
       narrow
-      up={{ label: "События", href: "/social/calendar" }}
+      up={{ label: "Планы", href: "/social/calendar" }}
       feedback={{ error: sp.error }}
     >
-      <PageHead title="Новое событие" />
+      <PageHead title="Новый план" />
+      <NewPlanTabs current="event" />
       {viewer.canPublish ? (
         <Card>
           <form action={saveEventAction} className="flex flex-col gap-4">
@@ -51,7 +53,7 @@ export default async function NewEventPage({
         </Card>
       ) : (
         <EmptyState
-          title="События создают участники сервера"
+          title="Планы создают участники сервера"
           action={
             <ButtonLink href="/onboarding/minecraft">
               Получить доступ

@@ -1,43 +1,36 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import type { CalendarEvent } from "@/components/events/calendar";
 import {
-  EventCalendar,
-  type CalendarEvent,
-} from "@/components/events/calendar";
-import { EventTile } from "@/components/events/event-tile";
+  isShow,
+  plansHref,
+  PlansView,
+  type Show,
+} from "@/components/plans/plans-view";
 import { ButtonLink } from "@/components/ui/button";
-import { buttonClass } from "@/components/ui/button-styles";
-import { Card } from "@/components/ui/card";
-import { Icon } from "@/components/ui/icon";
-import { Page, PageHead } from "@/components/ui/page";
-import { EmptyState, ErrorState } from "@/components/ui/states";
-import { TabLinks } from "@/components/ui/tab-links";
-import { requireFlag } from "@/lib/flags";
+import { Page } from "@/components/ui/page";
+import { Pager } from "@/components/ui/pager";
+import { isEnabled, requireFlag } from "@/lib/flags";
+import { listProjects, type ProjectFilter } from "@/lib/projects/store";
 import { safely } from "@/lib/safe";
+import { dayIn, isDay, monthGrid, shiftDays } from "@/lib/site/calendar";
+import { COMMUNITY_TZ } from "@/lib/site/dates";
 import { eventState } from "@/lib/social/event-rules";
 import {
   calendarEnabled,
   listEventsBetween,
+  listJoinedEvents,
   listPast,
   listUpcoming,
   type EventView,
 } from "@/lib/social/events";
-import { getViewer } from "@/lib/social/viewer";
-import {
-  dayIn,
-  isDay,
-  monthGrid,
-  monthTitle,
-  shiftDays,
-  shiftMonth,
-} from "@/lib/site/calendar";
-import { COMMUNITY_TZ } from "@/lib/site/dates";
+import { getViewer, type Viewer } from "@/lib/social/viewer";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "События" };
+export const metadata: Metadata = { title: "Планы" };
 
-const VIEWS = { month: "Месяц", list: "Все предстоящие", past: "Прошедшие" };
-type View = keyof typeof VIEWS;
+const OK_TEXTS = { cancelled: "Проект закрыт." };
+/** So many events stand before the projects when both are shown. */
+const NEAREST = 6;
 
 /** Only what the calendar draws goes to the browser. */
 const forCalendar = (e: EventView): CalendarEvent => ({
@@ -53,163 +46,126 @@ const forCalendar = (e: EventView): CalendarEvent => ({
   state: eventState(e).text,
 });
 
-const href = (view: View, day?: string) => {
-  const q = new URLSearchParams();
-  if (view !== "month") q.set("view", view);
-  if (day) q.set("d", day);
-  return `/social/calendar${q.size ? `?${q}` : ""}`;
-};
-
-const arrow = buttonClass("ghost", "size-11 px-0!");
-
-function Tiles({ events, wide }: { events: EventView[]; wide?: boolean }) {
-  return (
-    <ul className={`grid gap-3 ${wide ? "sm:grid-cols-2 lg:grid-cols-3" : ""}`}>
-      {events.map((e) => (
-        <li key={e.id}>
-          <EventTile event={e} />
-        </li>
-      ))}
-    </ul>
-  );
+async function eventsFor(show: Show, viewer: Viewer) {
+  if (show === "projects") return [];
+  if (show === "done") return listPast(viewer, 30);
+  if (show === "mine")
+    return (await listJoinedEvents(viewer.userId!)).filter(
+      (e) => !e.past && !e.cancelled,
+    );
+  return listUpcoming(viewer, show === "all" ? NEAREST + 1 : 50);
 }
 
-export default async function CalendarPage({
+const PROJECTS: Record<Show, ProjectFilter | null> = {
+  all: { stage: "open" },
+  events: null,
+  projects: { stage: "open" },
+  mine: { mine: true },
+  done: { stage: "done" },
+};
+
+/** Events and projects in one place: a plan has its day, or goes on until it is done. */
+export default async function PlansPage({
   searchParams,
 }: PageProps<"/social/calendar">) {
-  await requireFlag("ff_p1b_social");
+  await requireFlag("ff_p1a");
   const [sp, viewer] = await Promise.all([searchParams, getViewer()]);
+  const withEvents = isEnabled("ff_p1b_social");
+  const shows: Show[] = [
+    ...(withEvents ? (["all", "events"] as const) : []),
+    "projects",
+    ...(viewer.userId ? (["mine"] as const) : []),
+    "done",
+  ];
+  const show = isShow(sp.show) && shows.includes(sp.show) ? sp.show : shows[0];
+  const page = Math.max(0, Number.parseInt(String(sp.p ?? "0"), 10) || 0);
   const advanced = calendarEnabled();
-  const view: View =
-    sp.view === "list" || sp.view === "past" ? sp.view : "month";
+  // the plain calendar of the first wave is for those who have signed in
+  const closed = withEvents && !advanced && viewer.cls === "guest";
+  const readable = withEvents && !closed;
   const today = dayIn(COMMUNITY_TZ);
   const day = isDay(sp.d) ? sp.d : today;
   const days = monthGrid(day);
+  const filter = PROJECTS[show];
 
-  const closed = !advanced && viewer.cls === "guest";
-  const data = closed
-    ? null
-    : await safely(
-        "events",
-        async () => {
-          const [shown, events] = await Promise.all([
+  const [month, events, found] = await Promise.all([
+    readable
+      ? safely(
+          "calendar",
+          () =>
             // a day more on both sides: the reader's zone can be ahead or behind
-            view === "month"
-              ? listEventsBetween(
-                  viewer,
-                  new Date(shiftDays(days[0], -1)),
-                  new Date(shiftDays(days.at(-1)!, 2)),
-                )
-              : [],
-            view === "past"
-              ? listPast(viewer, 30)
-              : listUpcoming(viewer, view === "month" ? 4 : 50),
-          ]);
-          return { shown: shown.map(forCalendar), events };
-        },
-        null,
-      );
-  const empty = (
-    <EmptyState
-      title={view === "past" ? "Событий ещё не было" : "Впереди событий нет"}
-      description={
-        viewer.canPublish
-          ? "Соберите игроков на стройку, поход или конкурс."
-          : "Как только появятся, они будут здесь."
-      }
-    />
-  );
+            listEventsBetween(
+              viewer,
+              new Date(shiftDays(days[0], -1)),
+              new Date(shiftDays(days.at(-1)!, 2)),
+            ),
+          [],
+        )
+      : [],
+    readable ? safely("events", () => eventsFor(show, viewer), null) : [],
+    filter
+      ? safely(
+          "projects",
+          () => listProjects(viewer, { ...filter, page }),
+          null,
+        )
+      : { projects: [], hasMore: false },
+  ]);
+  const anchor = day.slice(0, 7) === today.slice(0, 7) ? null : day;
+  const moreEvents = show === "all" && (events?.length ?? 0) > NEAREST;
 
   return (
-    <Page feedback={sp}>
-      <PageHead
-        title="События"
-        action={
-          viewer.canPublish && (
-            <ButtonLink href="/social/calendar/new">Новое событие</ButtonLink>
+    <Page feedback={sp} okTexts={OK_TEXTS} wide>
+      <PlansView
+        show={show}
+        shows={shows}
+        calendar={
+          readable
+            ? {
+                day,
+                today,
+                events: month.map(forCalendar),
+                toPhone: advanced && !!viewer.userId,
+              }
+            : null
+        }
+        closed={closed}
+        events={moreEvents ? events!.slice(0, NEAREST) : events}
+        projects={found && found.projects}
+        canCreate={viewer.canPublish}
+        createHref={
+          withEvents ? "/social/calendar/new" : "/social/projects/new"
+        }
+        more={
+          show === "all" ? (
+            (moreEvents || found?.hasMore) && (
+              <div className="flex flex-wrap gap-2">
+                {moreEvents && (
+                  <ButtonLink
+                    href={plansHref("events", anchor)}
+                    variant="secondary"
+                  >
+                    Все события
+                  </ButtonLink>
+                )}
+                {found?.hasMore && (
+                  <ButtonLink
+                    href={plansHref("projects", anchor)}
+                    variant="secondary"
+                  >
+                    Все проекты
+                  </ButtonLink>
+                )}
+              </div>
+            )
+          ) : (
+            <Pager
+              newer={page > 0 && plansHref(show, anchor, page - 1)}
+              older={found?.hasMore && plansHref(show, anchor, page + 1)}
+            />
           )
         }
       />
-      {closed ? (
-        <EmptyState
-          title="Календарь видят вошедшие игроки"
-          action={<ButtonLink href="/login">Войти через Telegram</ButtonLink>}
-        />
-      ) : (
-        <>
-          <TabLinks
-            label="Какие события"
-            className="mb-5"
-            items={Object.entries(VIEWS).map(([id, label]) => ({
-              label,
-              href: href(id as View),
-              current: view === id,
-            }))}
-          />
-          {!data ? (
-            <ErrorState
-              title="Не удалось загрузить события"
-              description="Обновите страницу через минуту."
-            />
-          ) : view !== "month" ? (
-            data.events.length ? (
-              <Tiles events={data.events} wide />
-            ) : (
-              empty
-            )
-          ) : (
-            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
-              <Card className="min-w-0 p-3 max-lg:order-2 sm:p-4">
-                <div className="mb-2 flex items-center gap-1">
-                  <Link
-                    href={href(view, shiftMonth(day, -1))}
-                    aria-label="Предыдущий месяц"
-                    className={arrow}
-                  >
-                    <Icon name="chevron-left" />
-                  </Link>
-                  <h2 className="min-w-0 flex-1 text-center">
-                    {monthTitle(day)}
-                  </h2>
-                  {today.slice(0, 7) !== day.slice(0, 7) && (
-                    <Link href={href(view)} className={buttonClass("ghost")}>
-                      Сегодня
-                    </Link>
-                  )}
-                  <Link
-                    href={href(view, shiftMonth(day, 1))}
-                    aria-label="Следующий месяц"
-                    className={arrow}
-                  >
-                    <Icon name="chevron-right" />
-                  </Link>
-                </div>
-                <EventCalendar
-                  key={day}
-                  day={day}
-                  events={data.shown}
-                  canCreate={viewer.canPublish}
-                />
-              </Card>
-              <section aria-labelledby="ahead" className="min-w-0">
-                <h2 id="ahead" className="mb-3">
-                  Впереди
-                </h2>
-                {data.events.length ? <Tiles events={data.events} /> : empty}
-                {advanced && viewer.userId && (
-                  <Link
-                    href="/dashboard/calendar"
-                    className="text-brand-700 mt-2 inline-flex min-h-11 items-center gap-2 font-semibold"
-                  >
-                    <Icon name="link" />
-                    Календарь в телефоне
-                  </Link>
-                )}
-              </section>
-            </div>
-          )}
-        </>
-      )}
     </Page>
   );
 }

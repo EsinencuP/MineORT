@@ -177,11 +177,11 @@ export function PostCard({
   return (
     <Card
       id={`post-${post.id}`}
-      className="flex scroll-mt-24 flex-col gap-3 pb-2 sm:pb-2"
+      className="flex scroll-mt-24 flex-col gap-3"
       data-post-id={post.id}
     >
       <header className="flex items-center gap-3">
-        <MinecraftAvatar nick={post.author.nick} size={40} />
+        <MinecraftAvatar nick={post.author.nick} size={44} />
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">
             {post.author.nick ? (
@@ -279,7 +279,7 @@ export function PostCard({
         <LinkedCard card={about} back={back} anchor={`&post=${post.id}`} />
       )}
 
-      <footer className="-mx-3 flex items-center gap-1">
+      <footer className="flex items-center gap-2">
         {canInteract ? (
           <LikeButton
             type="post"
@@ -292,9 +292,9 @@ export function PostCard({
           <span
             role="img"
             aria-label={`Нравится, ${post.likes}`}
-            className="text-ink-muted inline-flex min-h-11 items-center gap-2 px-3 tabular-nums"
+            className="bg-well text-ink-muted inline-flex min-h-11 items-center gap-2 rounded-full px-3.5 font-semibold tabular-nums"
           >
-            <Icon name="heart" size={24} />
+            <Icon name="heart" />
             {post.likes > 0 && post.likes}
           </span>
         )}
@@ -302,13 +302,10 @@ export function PostCard({
           <Link
             href={`${here}#comments`}
             aria-label={`Комментарии, ${post.comments}`}
-            title="Комментарии"
-            className="text-ink-muted hover:bg-well hover:text-ink rounded-btn inline-flex min-h-11 min-w-11 items-center justify-center gap-2 px-3 font-medium tabular-nums"
+            className="bg-well hover:bg-line inline-flex min-h-11 items-center gap-2 rounded-full px-4 font-semibold tabular-nums"
           >
-            <Icon name="comment" size={24} />
-            {post.comments > 0 && (
-              <span className="text-ink">{post.comments}</span>
-            )}
+            <Icon name="comment" className="text-ink-muted" />
+            {post.comments > 0 ? post.comments : "Обсудить"}
           </Link>
         )}
         {advanced && canInteract && (

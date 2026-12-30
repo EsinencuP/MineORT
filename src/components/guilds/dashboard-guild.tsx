@@ -32,8 +32,11 @@ export function GuildCard({ guild }: { guild: MyGuild }) {
 /** Invitations that wait for an answer. */
 export function GuildInvitations({
   invitations,
+  back,
 }: {
   invitations: GuildInvitation[];
+  /** The page that shows them. */
+  back: string;
 }) {
   return invitations.map((i) => (
     <Card
@@ -49,7 +52,7 @@ export function GuildInvitations({
       </p>
       <form action={respondInvitationAction} className="flex flex-wrap gap-2">
         <input type="hidden" name="invitation_id" value={i.id} />
-        <input type="hidden" name="return_to" value="/dashboard" />
+        <input type="hidden" name="return_to" value={back} />
         <PendingButton name="decision" value="accept" pendingText="…">
           Принять
         </PendingButton>

@@ -1,7 +1,6 @@
 import "server-only";
 import type { IconName } from "@/components/ui/icon";
 import { isEnabled } from "@/lib/flags";
-import { getCollection } from "@/lib/map/collections";
 import { DIM_NAMES } from "@/lib/map/dims";
 import { getMarkerViewer, getVisibleMarkerRow } from "@/lib/map/markers";
 import { STATUS_LABEL, type ProjectStatus } from "@/lib/projects/store";
@@ -12,7 +11,7 @@ import type { Viewer } from "./viewer";
 
 /** What a post can be about. */
 export type LinkedRef = {
-  type: "marker" | "event" | "project" | "guild" | "collection" | "build";
+  type: "marker" | "event" | "project" | "guild" | "build";
   id: string;
 };
 
@@ -39,8 +38,6 @@ export function linkedFrom(value: string): LinkedRef | null {
   if (!path) return null;
   const marker = path.pathname === "/map" ? path.searchParams.get("m") : null;
   if (marker) return { type: "marker", id: marker };
-  const collection = /^\/map\/collections\/([0-9a-f-]+)$/i.exec(path.pathname);
-  if (collection) return { type: "collection", id: collection[1] };
   const page = /^\/social\/(calendar|projects|builds)\/([0-9a-f-]+)$/i.exec(
     path.pathname,
   );
@@ -134,17 +131,6 @@ async function found({ type, id }: LinkedRef, viewer: Viewer) {
           kind: "Место на карте",
           title: row.name,
           note: DIM_NAMES[row.dim],
-        }
-      );
-    }
-    case "collection": {
-      const row = await getCollection(viewer.userId, id);
-      return (
-        row && {
-          href: `/map/collections/${id}`,
-          icon: "layers",
-          kind: "Подборка мест",
-          title: row.title,
         }
       );
     }

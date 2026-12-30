@@ -248,7 +248,7 @@ export async function popularTags(viewer: Viewer, limit = 8) {
   return [...uses]
     .sort((a, b) => b[1] - a[1])
     .slice(0, limit)
-    .map(([tag]) => tag);
+    .map(([tag, posts]) => ({ tag, posts }));
 }
 
 /** The feed, newest first after the pinned posts; with a tag, only the posts that have it. */

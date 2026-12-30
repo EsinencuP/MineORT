@@ -47,7 +47,7 @@ function loginUrl(u: Who) {
 async function asUser(
   browser: Browser,
   who: Who,
-  expectUrl: RegExp | null = /\/dashboard/,
+  expectUrl: RegExp | null = /:\d+\/$/,
 ): Promise<Page> {
   const ctx = await browser.newContext({
     baseURL: test.info().project.use.baseURL,
@@ -336,8 +336,7 @@ test("deleting a banned account does not lift the ban: the identity cannot retur
     .update({ ban_until: new Date(Date.now() - 1000).toISOString() })
     .eq("telegram_id_hash", telegramIdHash(TG.carol));
   const again = await asUser(browser, "carol");
-  await expect(again).toHaveURL(/\/dashboard/);
-  expect(again.url()).toContain("/dashboard");
+  await expect(again).toHaveURL(/:\d+\/$/);
 });
 
 test("a player deletes their own account with a fresh sign-in; the old one is refused without it", async ({
@@ -388,5 +387,5 @@ test("a player deletes their own account with a fresh sign-in; the old one is re
   expect(res.status()).toBe(307);
   // not banned: signing in again simply creates a new account
   const reborn = await asUser(browser, "bob");
-  await expect(reborn).toHaveURL(/\/dashboard/);
+  await expect(reborn).toHaveURL(/:\d+\/$/);
 });

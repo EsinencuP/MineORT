@@ -4,7 +4,6 @@
 // drawStatus and drawDims, and SettingsScreen. They hold no map state of their own; the map view
 // passes what they show and gets back what the player chose. Sizes are in GUI pixels.
 
-import Link from "next/link";
 import type { Ref } from "react";
 import { THEMES, toolIcon, type AtlasTheme } from "./atlas-theme";
 import { IconButton, Panel } from "./atlas-ui";
@@ -345,7 +344,6 @@ export function SettingsDialog(props: {
   /** the window width in GUI pixels */
   gw: number;
   prefs: MapPrefs;
-  hasCollections: boolean;
   onTheme: (t: AtlasTheme) => void;
   onPrefs: (p: MapPrefs) => void;
   onClose: () => void;
@@ -472,15 +470,6 @@ export function SettingsDialog(props: {
             <p className="atlas-hint" style={{ marginTop: u(6) }}>
               Рисунки хранятся только в этом браузере.
             </p>
-            {props.hasCollections && (
-              <Link
-                href="/map/collections"
-                className="atlas-text-btn"
-                style={{ marginTop: u(6) }}
-              >
-                Подборки атласа
-              </Link>
-            )}
             <p className="atlas-hint" style={{ marginTop: u(6) }}>
               Вид карты и интерфейс — мод{" "}
               <a

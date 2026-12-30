@@ -53,7 +53,7 @@ async function asUser(browser: Browser, who: Who): Promise<Page> {
   });
   const page = await ctx.newPage();
   await page.goto(loginUrl(who));
-  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page).toHaveURL(/:\d+\/$/);
   return page;
 }
 const guestPage = async (browser: Browser) =>
@@ -179,12 +179,12 @@ test("a guest and a player without admission read the project but cannot sign up
   await expect(
     dave.getByText("Присоединиться могут участники сервера."),
   ).toBeVisible();
-  await expect(dave.getByRole("link", { name: "Создать проект" })).toHaveCount(
-    0,
-  );
+  await expect(
+    dave.getByRole("link", { name: "Создать", exact: true }),
+  ).toHaveCount(0);
   await dave.goto("/social/projects/new");
   await expect(
-    dave.getByText("Проекты создают участники сервера."),
+    dave.getByText("Планы создают участники сервера."),
   ).toBeVisible();
 });
 
@@ -220,8 +220,9 @@ test("a member joins, promises a share, leaves and brings something that waits f
 
   // the cabinet lists the project with the role
   await carol.goto("/dashboard");
-  await expect(carol.getByRole("link", { name: TITLE })).toBeVisible();
-  await expect(carol.getByText("Поддерживаю")).toBeVisible();
+  const mine = carol.getByRole("main").getByRole("link", { name: TITLE });
+  await expect(mine).toBeVisible();
+  await expect(mine).toContainText("Поддерживаю");
 
   await open();
   await menu("Выйти из проекта");

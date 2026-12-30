@@ -36,7 +36,7 @@ export function DraftText({
           localStorage.setItem(key, event.target.value);
         } catch {}
       }}
-      className="field"
+      className="field min-w-0 flex-1"
     />
   );
 }

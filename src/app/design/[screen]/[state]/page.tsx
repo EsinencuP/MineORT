@@ -3,23 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { previewAllowed } from "@/lib/design-preview";
 import {
-  applicationLine,
-  identityLine,
-  membershipLine,
-  whitelistLine,
-} from "@/lib/dashboard/lines";
-import type { OnboardingStage } from "@/lib/onboarding/stage";
-import {
   BridgeView,
   type BridgeViewProps,
 } from "@/components/admin/bridge-view";
-import { AccountSettings } from "@/components/portal/account-settings";
-import { SettingsFrame } from "@/components/portal/settings-frame";
-import { Page } from "@/components/ui/page";
-import {
-  DashboardView,
-  type DashboardProps,
-} from "@/components/portal/dashboard-view";
 import { homeScreen } from "../../home";
 import { platformScreens } from "../../platform";
 import { miniAppScreens } from "../../mini-app";
@@ -93,155 +79,6 @@ const onboarding: Record<string, OnboardingProps> = {
     },
     supportContact: "@mineort_admin",
   },
-};
-
-/* ---------- dashboard ---------- */
-function dash(
-  over: Partial<DashboardProps> & { stage: OnboardingStage },
-): DashboardProps {
-  return {
-    nick: "Steve_01",
-    statuses: [
-      { title: "Заявка", line: applicationLine(undefined) },
-      { title: "Допуск", line: membershipLine(undefined) },
-      { title: "Доступ на сервере", line: whitelistLine(null) },
-      { title: "Ник в игре", line: identityLine(false) },
-    ],
-    stats: [],
-    events: [],
-    projects: [],
-    has: { events: true, projects: true, guilds: true },
-    supportContact: "@mineort_admin",
-    ...over,
-  };
-}
-
-const inHours = (n: number) =>
-  new Date(Date.now() + n * 3_600_000).toISOString();
-
-const activeData: Partial<DashboardProps> = {
-  profileHref: "/players/Steve_01",
-  address: "play.mineort.example",
-  statuses: [
-    { title: "Заявка", line: applicationLine("approved") },
-    { title: "Допуск", line: membershipLine("approved") },
-    {
-      title: "Доступ на сервере",
-      line: whitelistLine({ desired: "on", applied_state: "applied" }),
-    },
-    { title: "Ник в игре", line: identityLine(true) },
-  ],
-  stats: [
-    { label: "В игре", value: "42 ч 15 мин" },
-    { label: "Последний вход", value: "28 дек." },
-    { label: "Событий", value: "3" },
-    { label: "Достижений", value: "4" },
-  ],
-  events: [
-    {
-      title: "Большая стройка: ночной рынок",
-      startsAt: inHours(50),
-      href: "/social/calendar",
-    },
-  ],
-  projects: [
-    {
-      title: "Центральная железная дорога",
-      href: "/social/projects/1",
-      progress: 68,
-      role: "Строитель",
-      next: "Железо: ещё 3 стака",
-    },
-    {
-      title: "Вишнёвый сад",
-      href: "/social/projects/2",
-      progress: 35,
-      role: "Автор",
-      next: null,
-    },
-  ],
-  guild: {
-    slug: "north",
-    name: "Северный порт",
-    tag: "NORD",
-    color: "blue",
-    rankName: "Мастер",
-    level: 5,
-  },
-  invitations: [],
-};
-
-const dashboard: Record<string, DashboardProps> = {
-  new: dash({
-    stage: "needs_nick",
-    nick: null,
-  }),
-  pending: dash({
-    stage: "application_pending",
-    statuses: [
-      { title: "Заявка", line: applicationLine("pending") },
-      { title: "Допуск", line: membershipLine("pending") },
-      { title: "Доступ на сервере", line: whitelistLine(null) },
-      { title: "Ник в игре", line: identityLine(false) },
-    ],
-  }),
-  preparing: dash({
-    stage: "access_preparing",
-    statuses: [
-      { title: "Заявка", line: applicationLine("approved") },
-      { title: "Допуск", line: membershipLine("approved") },
-      {
-        title: "Доступ на сервере",
-        line: whitelistLine({ desired: "on", applied_state: "pending" }),
-      },
-      { title: "Ник в игре", line: identityLine(false) },
-    ],
-  }),
-  ready: dash({
-    stage: "ready_to_install",
-    statuses: [
-      { title: "Заявка", line: applicationLine("approved") },
-      { title: "Допуск", line: membershipLine("approved") },
-      {
-        title: "Доступ на сервере",
-        line: whitelistLine({ desired: "on", applied_state: "applied" }),
-      },
-      { title: "Ник в игре", line: identityLine(false) },
-    ],
-  }),
-  code: dash({
-    stage: "first_login_pending",
-    statuses: [
-      { title: "Заявка", line: applicationLine("approved") },
-      { title: "Допуск", line: membershipLine("approved") },
-      {
-        title: "Доступ на сервере",
-        line: whitelistLine({ desired: "on", applied_state: "applied" }),
-      },
-      { title: "Ник в игре", line: identityLine(false) },
-    ],
-  }),
-  active: dash({ stage: "active", ...activeData }),
-  invited: dash({
-    stage: "active",
-    ...activeData,
-    guild: null,
-    events: [],
-    projects: [],
-    stats: [],
-    invitations: [
-      {
-        id: "1",
-        expiresAt: inHours(90),
-        guild: {
-          slug: "north",
-          name: "Северный порт",
-          tag: "NORD",
-          color: "blue",
-        },
-      },
-    ],
-  }),
 };
 
 /* ---------- admin: game server ---------- */
@@ -340,14 +177,13 @@ const loginStates: Record<
 
 export default async function DesignState({
   params,
-  searchParams,
 }: PageProps<"/design/[screen]/[state]">) {
   if (!previewAllowed()) notFound();
   const { screen, state } = await params;
 
   let body: React.ReactNode = null;
   if (screen === "home") {
-    body = homeScreen(state) ?? null;
+    body = homeScreen(state);
   } else if (screen === "login" && loginStates[state]) {
     const s = loginStates[state];
     body = (
@@ -360,23 +196,6 @@ export default async function DesignState({
     );
   } else if (screen === "onboarding" && onboarding[state]) {
     body = <OnboardingView {...onboarding[state]} />;
-  } else if (screen === "dashboard" && dashboard[state]) {
-    const { tab } = await searchParams;
-    body =
-      tab === "settings" ? (
-        <SettingsFrame current="account">
-          <AccountSettings
-            nick="Steve_01"
-            telegram="@alex_builder"
-            rulesAccepted
-            canUnlink
-          />
-        </SettingsFrame>
-      ) : (
-        <Page>
-          <DashboardView {...dashboard[state]} />
-        </Page>
-      );
   } else if (screen === "platform" && platformScreens[state]) {
     body = (
       <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8">

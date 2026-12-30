@@ -5,11 +5,18 @@ export const SCREENS = [
     title: "Главная",
     route: "/",
     states: [
-      { id: "guest", title: "Гость", note: "Что это и как начать" },
-      { id: "step", title: "Новый игрок", note: "Следующий шаг" },
+      { id: "guest", title: "Гость", note: "Публичная страница сервера" },
+      {
+        id: "empty",
+        title: "Гость, пока пусто",
+        note: "Сервер не подключён, событий и снимков нет",
+      },
+      { id: "new", title: "Новый игрок", note: "Нужно указать ник" },
+      { id: "pending", title: "Заявка подана", note: "Ждёт решения" },
+      { id: "preparing", title: "Доступ готовится", note: "Адреса ещё нет" },
       { id: "code", title: "Игра ждёт код", note: "Поле прямо на главной" },
-      { id: "player", title: "Игрок вернулся", note: "Всё новое по блокам" },
-      { id: "empty", title: "Пока пусто", note: "Нет ни записей, ни событий" },
+      { id: "player", title: "Игрок вернулся", note: "Планы, лента, сервер" },
+      { id: "invited", title: "Зовут в гильдию", note: "Приглашение, дел нет" },
     ],
   },
   {
@@ -85,47 +92,9 @@ export const SCREENS = [
     ],
   },
   {
-    id: "dashboard",
-    title: "Экран 3 · Личный кабинет",
-    route: "/dashboard",
-    states: [
-      {
-        id: "new",
-        title: "Новый игрок",
-        note: "Приоритет: настроить Minecraft",
-      },
-      {
-        id: "pending",
-        title: "Заявка на рассмотрении",
-        note: "Без ложных обещаний про whitelist",
-      },
-      {
-        id: "preparing",
-        title: "Доступ одобрен, whitelist готовится",
-        note: "Адрес пока скрыт",
-      },
-      {
-        id: "ready",
-        title: "Можно подключаться",
-        note: "Нужен первый вход и подтверждение ника",
-      },
-      {
-        id: "code",
-        title: "Игрок на сервере, ждём код",
-        note: "Поле для кода из чата игры",
-      },
-      {
-        id: "active",
-        title: "Активный игрок",
-        note: "Личная статистика, проекты и допуск",
-      },
-      { id: "invited", title: "Зовут в гильдию", note: "Приглашение, дел нет" },
-    ],
-  },
-  {
     id: "platform",
     title: "Платформа",
-    route: "/players, /social, /wiki",
+    route: "/players, /social, /dashboard",
     states: [
       { id: "profile", title: "Профиль", note: "Всё открыто" },
       {
@@ -147,7 +116,7 @@ export const SCREENS = [
         title: "Проект организатора",
         note: "Вклад ждёт подтверждения",
       },
-      { id: "events", title: "События", note: "Месяц и ближайшие события" },
+      { id: "plans", title: "Планы", note: "Месяц и общий список" },
       { id: "event", title: "Событие", note: "Регистрация открыта" },
       {
         id: "event-joined",
@@ -172,15 +141,8 @@ export const SCREENS = [
       { id: "messages", title: "Личные сообщения", note: "Все собеседники" },
       { id: "progress", title: "Достижения", note: "И статистика игры" },
       { id: "bookmarks", title: "Закладки", note: "Всех видов" },
-      { id: "collections", title: "Подборки мест", note: "Список" },
-      { id: "collection", title: "Подборка мест", note: "Своя, открытая" },
-      { id: "collection-form", title: "Подборка: правка", note: "Выбор мест" },
-      { id: "wiki", title: "Энциклопедия", note: "Все статьи" },
-      {
-        id: "wiki-article",
-        title: "Статья энциклопедии",
-        note: "Место на карте и открытия",
-      },
+      { id: "account", title: "Мой аккаунт", note: "Карточка под аватаром" },
+      { id: "settings", title: "Настройки", note: "Аккаунт" },
     ],
   },
   {
@@ -192,7 +154,7 @@ export const SCREENS = [
       { id: "home", title: "Главная", note: "Игрок с допуском" },
       { id: "home-new", title: "Главная", note: "Новый человек без ника" },
       { id: "home-code", title: "Главная", note: "Игра ждёт код" },
-      { id: "events", title: "События", note: "Запись прямо в списке" },
+      { id: "events", title: "Планы", note: "Запись прямо в списке" },
       { id: "inbox", title: "Входящие", note: "Уведомления" },
       { id: "me", title: "Профиль", note: "Статистика и настройки" },
       { id: "more", title: "Ещё", note: "Все разделы" },

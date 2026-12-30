@@ -106,6 +106,7 @@ export async function addToGalleryAction(formData: FormData) {
         .map((v) => (typeof v === "string" ? v : "")),
       category: str(formData.get("category")),
       visibility: visibilityOf(str(formData.get("visibility"))),
+      markerId: str(formData.get("marker_id")),
     }),
   );
 }
@@ -116,6 +117,10 @@ export async function updateGalleryItemAction(formData: FormData) {
       caption: str(formData.get("caption")),
       category: str(formData.get("category")),
       visibility: str(formData.get("visibility")) || undefined,
+      // a form without the field leaves the place as it is
+      markerId: formData.has("marker_id")
+        ? str(formData.get("marker_id"))
+        : undefined,
     }),
   );
 }

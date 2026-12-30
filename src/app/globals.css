@@ -117,8 +117,8 @@
 
 /* Corners: a tile, a button or a field, a small label. */
 @theme {
-  --radius-card: 0.75rem;
-  --radius-btn: 0.5rem;
+  --radius-card: 1rem;
+  --radius-btn: 0.625rem;
   --radius-chip: 0.375rem;
 }
 
@@ -171,9 +171,47 @@ body {
   padding-bottom: 0.5rem;
   mask-image: linear-gradient(to top, transparent, black 0.75rem);
 }
+/* The pages of a block hang on a branch. */
+@media (width >= 80rem) {
+  .rail-frame:not(.map-frame) .rail-tree {
+    margin-left: 2.25rem;
+    padding: 0.25rem 0;
+  }
+  .rail-frame:not(.map-frame) .rail-tree > li {
+    position: relative;
+    padding-left: 0.875rem;
+  }
+  .rail-frame:not(.map-frame) .rail-tree > li::before {
+    content: "";
+    position: absolute;
+    top: -0.25rem;
+    left: 0;
+    width: 0.75rem;
+    height: calc(50% + 0.25rem);
+    border: solid var(--edge);
+    border-width: 0 0 1.5px 1.5px;
+    border-bottom-left-radius: 0.5rem;
+  }
+  .rail-frame:not(.map-frame) .rail-tree > li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    border-left: 1.5px solid var(--edge);
+  }
+}
+/* The public page: the sections stand in a line on top, and the page takes the whole width. */
+.rail-frame:has(.public-bar) {
+  --rail: 0px;
+  display: block;
+}
+.public-bar .rail-name {
+  display: inline;
+}
 @media (width >= 80rem) {
   .rail-frame:not(.map-frame) {
-    --rail: 236px;
+    --rail: 248px;
   }
   .rail-frame:not(.map-frame) .rail-name {
     display: inline;
@@ -244,6 +282,257 @@ body {
 /* Sky panel behind a voxel illustration. */
 .art-bg {
   background: var(--art-bg);
+}
+
+/* The sky over a picture of the world, at the hour of the game (components/home/sky.tsx). */
+.sky {
+  background: var(--art-bg);
+}
+.sky[data-phase] {
+  background: linear-gradient(180deg, var(--sky-top), var(--sky-low));
+  color: var(--sky-ink);
+}
+.sky[data-phase="dawn"] {
+  --sky-top: #a9bdee;
+  --sky-low: #ffdcbb;
+  --sky-ink: #16202b;
+}
+.sky[data-phase="day"] {
+  --sky-top: #86c5fb;
+  --sky-low: #d8eeff;
+  --sky-ink: #16202b;
+}
+.sky[data-phase="dusk"] {
+  --sky-top: #27325f;
+  --sky-low: #a2565b;
+  --sky-ink: #ffffff;
+}
+.sky[data-phase="night"] {
+  --sky-top: #0b1330;
+  --sky-low: #24416e;
+  --sky-ink: #ffffff;
+}
+.sky-sun,
+.sky-moon,
+.sky-stars,
+.sky-cloud {
+  position: absolute;
+  z-index: -20;
+  pointer-events: none;
+}
+.sky-sun,
+.sky-moon {
+  left: var(--x);
+  top: var(--y);
+  width: clamp(2.5rem, 6vw, 4.5rem);
+  aspect-ratio: 1;
+  background: #fff3b0;
+  box-shadow:
+    0 0 0 0.6rem rgb(255 243 176 / 0.35),
+    0 0 4rem 1rem rgb(255 236 150 / 0.55);
+}
+.sky-moon {
+  background: #e8eef9;
+  box-shadow: 0 0 3rem 0.5rem rgb(200 216 255 / 0.35);
+}
+.sky-stars {
+  display: none;
+  inset: 0 0 35%;
+  background:
+    radial-gradient(circle, #fff 1px, transparent 1.5px) 12px 18px / 130px 110px,
+    radial-gradient(circle, #cfdcff 1px, transparent 1.5px) 70px 60px / 170px
+      140px;
+  mask-image: linear-gradient(black, transparent);
+}
+.sky[data-phase="night"] .sky-stars {
+  display: block;
+}
+.sky-cloud {
+  width: clamp(9rem, 20vw, 17rem);
+  max-width: none;
+  opacity: 0.9;
+}
+.sky[data-phase="night"] .sky-cloud {
+  opacity: 0.25;
+}
+.sky[data-phase="dusk"] .sky-cloud {
+  opacity: 0.45;
+}
+.sky-cloud-a {
+  top: 6%;
+  left: 34%;
+}
+.sky-cloud-b {
+  top: 34%;
+  right: -3rem;
+}
+/* Nothing flies behind the words: in a low band the sky is on the right, on a phone below them. */
+.sky-band .sky-sun,
+.sky-band .sky-moon {
+  left: calc(40% + var(--x) * 0.45);
+  top: calc(var(--y) * 0.6);
+  width: 2.75rem;
+}
+.sky-band .sky-cloud-a {
+  left: 60%;
+}
+@media (width < 48rem) {
+  .sky-band :is(.sky-sun, .sky-moon) {
+    left: auto;
+    right: 1.5rem;
+    width: 1.75rem;
+  }
+  .sky-band .sky-cloud {
+    display: none;
+  }
+}
+@media (width < 64rem) {
+  .landing-hero :is(.sky-sun, .sky-moon) {
+    top: calc(50% + var(--y) * 0.2);
+  }
+  .landing-hero .sky-cloud-a {
+    top: 52%;
+    left: -3rem;
+  }
+  .landing-hero .sky-cloud-b {
+    top: 70%;
+  }
+}
+@media (width >= 64rem) {
+  .landing-hero .sky-cloud-a {
+    left: 46%;
+  }
+}
+
+/* The first window of the public page: the sky, the island, the grass with mobs. */
+.landing-hero {
+  padding-bottom: 5.5rem;
+}
+.landing-hero::after {
+  content: "";
+  position: absolute;
+  z-index: -5;
+  inset: auto 0 0;
+  height: 2.75rem;
+  background:
+    repeating-linear-gradient(
+        90deg,
+        #4f9a41 0 16px,
+        #5dac4c 16px 48px,
+        #569f46 48px 64px
+      )
+      top / auto 14px repeat-x,
+    repeating-linear-gradient(
+      90deg,
+      #7a5138 0 32px,
+      #6d4731 32px 48px,
+      #84593f 48px 80px
+    );
+}
+.mobs {
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 2.75rem;
+  display: flex;
+  justify-content: space-around;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+.mob {
+  position: relative;
+}
+.mob:nth-child(n + 6) {
+  display: none;
+}
+.mob button {
+  display: block;
+  border-radius: 0.375rem;
+}
+.mob img {
+  width: 52px;
+  height: 52px;
+  transition: transform 0.15s;
+}
+.mob button:hover img {
+  transform: translateY(-4px);
+}
+.mob-bubble {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 50%;
+  translate: -50% 0;
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.625rem;
+  background: #fff;
+  color: #16202b;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mob-bubble:empty {
+  display: none;
+}
+@media (width >= 48rem) {
+  .mob:nth-child(n + 6) {
+    display: block;
+  }
+  .mob img {
+    width: 64px;
+    height: 64px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .floating {
+    animation: float 7s ease-in-out infinite alternate;
+  }
+  .sky-cloud-a {
+    animation: drift 60s linear infinite alternate;
+  }
+  .sky-cloud-b {
+    animation: drift 80s linear infinite alternate-reverse;
+  }
+  .mob-hop {
+    animation: hop 0.45s ease-out;
+  }
+  .mob-boom {
+    animation: boom 0.7s ease-out;
+  }
+  .tile-art {
+    transition: transform 0.3s;
+  }
+  .tile:hover .tile-art {
+    transform: translateY(-6px);
+  }
+}
+@keyframes float {
+  to {
+    transform: translateY(-14px);
+  }
+}
+@keyframes drift {
+  to {
+    transform: translateX(6rem);
+  }
+}
+@keyframes hop {
+  40% {
+    transform: translateY(-22px) rotate(-4deg);
+  }
+}
+@keyframes boom {
+  30% {
+    transform: scale(1.35);
+    filter: brightness(2.2);
+  }
+  60% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+  61% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
 }
 
 /* In the base layer, so a class on the element or the map can say otherwise. */
@@ -454,6 +743,47 @@ html[data-nav-pending] main {
   border-radius: var(--radius-btn);
   background: var(--surface);
 }
+/* The tags: a row of pills on a phone, a list with the numbers of posts beside the feed. */
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.tag {
+  display: inline-flex;
+  min-height: 2.75rem;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding-inline: 1rem;
+  background: var(--surface);
+}
+.tag:is(:hover, [aria-current="page"]) {
+  border-color: var(--brand-600);
+}
+@container feed (min-width: 48rem) {
+  .tag-list {
+    display: block;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    padding: 1rem 1rem 0.5rem;
+    background: var(--surface);
+  }
+  .tag {
+    display: flex;
+    justify-content: space-between;
+    max-width: none;
+    border: 0;
+    border-radius: var(--radius-btn);
+    margin-inline: -0.5rem;
+    padding-inline: 0.5rem;
+  }
+  .tag:is(:hover, [aria-current="page"]) {
+    background: var(--well);
+  }
+}
 @container feed (min-width: 48rem) {
   .feed-frame {
     grid-template-columns: minmax(0, 1fr) 19rem;
@@ -481,17 +811,20 @@ html[data-nav-pending] main {
     overflow: hidden;
     margin-inline: 0;
     padding-inline: 0;
+  }
+  .now-card {
+    overflow: hidden;
     border: 1px solid var(--line);
     border-radius: var(--radius-card);
     background: var(--surface);
+  }
+  .now-card .now-title {
+    padding: 1rem 0.875rem 0.5rem;
   }
   .now-tiles > li {
     flex: none;
     max-width: none;
     border: 0;
     border-radius: 0;
-  }
-  .now-tiles > li + li {
-    border-top: 1px solid var(--line);
   }
 }

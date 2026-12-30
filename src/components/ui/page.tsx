@@ -9,6 +9,7 @@ export function Page({
   feedback,
   okTexts,
   narrow,
+  wide,
   children,
 }: {
   /** Only for a page that the menu does not have. */
@@ -19,11 +20,13 @@ export function Page({
   okTexts?: Record<string, string>;
   /** For forms and reading. */
   narrow?: boolean;
+  /** For two things side by side. */
+  wide?: boolean;
   children: ReactNode;
 }) {
   return (
     <div
-      className={`mx-auto w-full px-4 pb-6 sm:px-8 ${up ? "pt-2 sm:pt-4" : "pt-5 sm:pt-7"} ${narrow ? "max-w-3xl" : "max-w-6xl"}`}
+      className={`mx-auto w-full px-4 pb-6 sm:px-8 ${up ? "pt-2 sm:pt-4" : "pt-5 sm:pt-7"} ${narrow ? "max-w-3xl" : wide ? "max-w-[88rem]" : "max-w-6xl"}`}
     >
       {up && <BackLink to={up} from={from} />}
       {feedback && (feedback.ok || feedback.error) && (

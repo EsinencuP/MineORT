@@ -45,7 +45,6 @@ export type MarkerDto = {
   bookmarked?: boolean;
   layer: Layer;
   /** The article of the encyclopedia about this place. */
-  wiki?: string;
   id: string;
   kind: MarkerRow["kind"];
   dim: Dim;
@@ -111,7 +110,6 @@ async function toDtos(
     ...(m.boundary ? { boundary: m.boundary } : {}),
     ...(m.geometry ? { geometry: m.geometry } : {}),
     ...(linked.done.has(m.id) ? { done: linked.done.get(m.id) } : {}),
-    ...(m.wiki_code ? { wiki: m.wiki_code } : {}),
     layer: layerOf(m, linked.layer.get(m.id)),
     ...(bookmarkEnabled && saved ? { bookmarked: saved.has(m.id) } : {}),
     ...(v.staff ? { y: m.y } : {}),
@@ -216,28 +214,6 @@ export async function newestPlaces(limit: number) {
   return data as { id: string; name: string; icon: string; dim: Dim }[];
 }
 
-export async function getMarkersForCollection(v: MarkerViewer, ids: string[]) {
-  if (!ids.length) return [];
-  const { data, error } = await db()
-    .from("map_markers")
-    .select(COLUMNS)
-    .in("id", ids)
-    .is("deleted_at", null);
-  if (error) throw new Error(`collection markers: ${error.message}`);
-  const visible = new Map(
-    (data as MarkerRow[])
-      .filter((row) => canSee(v, row))
-      .map((row) => [row.id, row]),
-  );
-  return toDtos(
-    v,
-    ids.flatMap((id) => {
-      const row = visible.get(id);
-      return row ? [row] : [];
-    }),
-  );
-}
-
 function guildFor(v: MarkerViewer, input: MarkerInput) {
   if (input.visibility !== "guild") return null;
   if (!v.guildId) throw new MarkerError("marker_no_guild");
@@ -279,7 +255,6 @@ export async function createMarker(v: MarkerViewer, input: MarkerInput) {
       description: input.description,
       icon: input.icon,
       color: input.color,
-      ...(input.wiki ? { wiki_code: input.wiki } : {}),
       ...(input.boundary ? { boundary: input.boundary } : {}),
       visibility: input.kind === "label" ? "public" : input.visibility,
       guild_id: guildId,
@@ -324,9 +299,6 @@ export async function updateMarker(
       description: input.description,
       icon: input.icon,
       color: input.color,
-      ...(input.wiki !== undefined && (row.wiki_code || input.wiki)
-        ? { wiki_code: input.wiki }
-        : {}),
       ...(input.boundary !== undefined && (row.boundary || input.boundary)
         ? { boundary: input.boundary }
         : {}),

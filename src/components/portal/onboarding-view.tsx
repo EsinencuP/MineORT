@@ -334,10 +334,10 @@ export function OnboardingView(p: OnboardingProps) {
                     <ButtonLink href="/start">Как зайти на сервер</ButtonLink>
                   )}
                   <ButtonLink
-                    href="/dashboard"
+                    href="/"
                     variant={ready ? "secondary" : "primary"}
                   >
-                    Перейти в кабинет
+                    На главную
                   </ButtonLink>
                   {pending && (
                     <form action={withdrawApplicationAction}>

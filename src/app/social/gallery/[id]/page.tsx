@@ -4,6 +4,7 @@ import { cache } from "react";
 import { notFound } from "next/navigation";
 import { moderateMediaAction, reportMediaAction } from "@/app/actions/social";
 import { GalleryKeyNav } from "@/components/social/gallery-key-nav";
+import { LinkedCard } from "@/components/social/linked-card";
 import { PendingButton } from "@/components/social/pending-button";
 import { BookmarkButton } from "@/components/social/toggles";
 import { Icon } from "@/components/ui/icon";
@@ -12,6 +13,8 @@ import { Page } from "@/components/ui/page";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { discussionsEnabled, isBookmarked } from "@/lib/community/discussions";
 import { requireFlag } from "@/lib/flags";
+import { DIM_NAMES } from "@/lib/map/dims";
+import { placeOf } from "@/lib/social/builds";
 import { CATEGORIES, getGalleryItem } from "@/lib/social/gallery";
 import { safeBack, withBack } from "@/lib/nav/back";
 import { getViewer } from "@/lib/social/viewer";
@@ -67,6 +70,7 @@ export default async function GalleryItemPage({
     discussionsEnabled() && viewer.userId && viewer.cls !== "restricted"
       ? await isBookmarked(viewer.userId, "media", id)
       : null;
+  const place = await placeOf(item.markerId);
   const field = "field w-full font-normal";
   const label = "flex flex-col gap-1.5 font-medium";
   const ids = (
@@ -227,6 +231,20 @@ export default async function GalleryItemPage({
           />
         </div>
       </div>
+      {place && (
+        <div className="mt-4 max-w-md">
+          <LinkedCard
+            card={{
+              href: `/map?m=${place.id}`,
+              icon: "pin",
+              kind: "Место на карте",
+              title: place.name,
+              note: DIM_NAMES[place.dim],
+            }}
+            back={here}
+          />
+        </div>
+      )}
     </Page>
   );
 }

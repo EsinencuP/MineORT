@@ -9,6 +9,14 @@ export const EVENT_CATEGORIES = {
 } as const;
 export type EventCategory = keyof typeof EVENT_CATEGORIES;
 
+/** The colour of a kind, the same in the calendar and in the lists. */
+export const EVENT_TONE: Record<EventCategory, BadgeTone> = {
+  build: "warn",
+  meetup: "ok",
+  contest: "info",
+  other: "neutral",
+};
+
 export const EVENT_AUDIENCE = {
   public: "Все, даже без входа",
   signed_in: "Вошедшие игроки",

@@ -66,13 +66,13 @@ const data = (keys: Button[][] = []) =>
 
 describe("opener", () => {
   it("opens a page in the Mini App only over https", () => {
-    expect(opener("https://a.example", true)("x", "/wiki?a=1")).toEqual({
+    expect(opener("https://a.example", true)("x", "/map?a=1")).toEqual({
       text: "x",
-      web_app: { url: "https://a.example/tg?to=%2Fwiki%3Fa%3D1" },
+      web_app: { url: "https://a.example/tg?to=%2Fmap%3Fa%3D1" },
     });
-    expect(opener("http://localhost:3000", true)("x", "/wiki")).toEqual({
+    expect(opener("http://localhost:3000", true)("x", "/map")).toEqual({
       text: "x",
-      url: "http://localhost:3000/wiki",
+      url: "http://localhost:3000/map",
     });
   });
 });

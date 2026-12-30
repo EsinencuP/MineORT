@@ -46,7 +46,7 @@ async function asUser(browser: Browser, who: Who): Promise<Page> {
   });
   const page = await ctx.newPage();
   await page.goto(loginUrl(who));
-  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page).toHaveURL(/:\d+\/$/);
   return page;
 }
 

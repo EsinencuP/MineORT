@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 
 /** The one-time code that the game shows in the chat at the first login. */
-export function GameCodeForm({ back = "/dashboard" }: { back?: string }) {
+export function GameCodeForm({ back = "/" }: { back?: string }) {
   return (
     <form
       action={confirmGameLoginAction}

@@ -6,10 +6,10 @@ import { activeIndex, type NavTarget } from "@/lib/nav/active";
 export const TABS: (NavTarget & { label: string; icon: IconName })[] = [
   { label: "Главная", href: "/tg", icon: "home" },
   {
-    label: "События",
+    label: "Планы",
     href: "/tg/events",
     icon: "calendar",
-    also: ["/social/calendar"],
+    also: ["/social/calendar", "/social/projects"],
   },
   {
     label: "Входящие",
@@ -22,7 +22,7 @@ export const TABS: (NavTarget & { label: string; icon: IconName })[] = [
     label: "Ещё",
     href: "/tg/more",
     icon: "menu",
-    also: ["/social", "/players", "/guilds", "/wiki", "/map", "/guide"],
+    also: ["/social", "/players", "/guilds", "/map", "/guide"],
   },
 ];
 
@@ -45,7 +45,6 @@ const PAGES: Record<string, string> = {
   inbox: "/tg/inbox",
   profile: "/tg/me",
   map: "/map",
-  wiki: "/wiki",
 };
 
 /** The page behind a link like t.me/<bot>?startapp=event_<id>; null for anything else. */
@@ -53,7 +52,6 @@ export function startPath(param: string | null | undefined): string | null {
   if (!param || !/^[\w-]{1,64}$/.test(param)) return null;
   if (Object.hasOwn(PAGES, param)) return PAGES[param];
   const [, type, id] = /^([a-z]+)_(.+)$/.exec(param) ?? [];
-  if (type === "wiki" && /^[a-z_]+$/.test(id)) return `/wiki/${id}`;
   if (type === "player") return `/players/${id}`;
   return type && Object.hasOwn(OBJECTS, type) && ID.test(id)
     ? OBJECTS[type](id)

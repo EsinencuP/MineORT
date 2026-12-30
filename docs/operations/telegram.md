@@ -62,10 +62,9 @@ npm run webhook -- set
 
 | Значение | Что откроется |
 |---|---|
-| `events`, `inbox`, `profile`, `map`, `wiki` | Раздел |
+| `events`, `inbox`, `profile`, `map` | Раздел |
 | `event_<номер>`, `post_…`, `build_…`, `project_…`, `marker_…` | Страница события, публикации, постройки, проекта или метка на карте |
 | `player_<ник>` | Профиль игрока |
-| `wiki_<код>` | Статья, например `wiki_cherry_grove` |
 
 ## Как устроен вход
 

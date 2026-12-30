@@ -4,11 +4,9 @@ import { isEnabled } from "@/lib/flags";
 import { STATUS_LABEL } from "@/lib/projects/store";
 import { projectsAtMarker, type StageStatus } from "@/lib/projects/work";
 import { buildsAtMarker, buildsEnabled } from "@/lib/social/builds";
+import { shotsAt } from "@/lib/social/gallery";
 import { postsAbout } from "@/lib/social/store";
 import { getViewer } from "@/lib/social/viewer";
-import { wikiEntry } from "@/lib/wiki/catalogue";
-import { wikiFacts, type WikiFacts } from "@/lib/wiki/facts";
-import { WIKI_TEXTS } from "@/lib/wiki/texts";
 import { db } from "@/lib/supabase-admin";
 import type { MarkerViewer } from "./marker-rules";
 import { getVisibleMarkerRow, MarkerError } from "./markers";
@@ -29,18 +27,12 @@ export type MarkerLinks = {
     needs: { title: string; amount: string }[];
   }[];
   events: { id: string; title: string; startsAt: string }[];
-  /** The article of the encyclopedia the author connected the marker with. */
-  wiki: {
-    code: string;
-    name: string;
-    about: string;
-    take: string;
-    facts: WikiFacts | null;
-  } | null;
   /** The latest notes of guests; null when this place has no guest book for this viewer. */
   guests: { author: string; body: string }[] | null;
   /** Posts of the feed about this place. */
   posts: { id: string; author: string; body: string }[];
+  /** Pictures of the gallery taken here. */
+  shots: { id: string; caption: string; author: string }[];
   /** The viewer may write a post about it. */
   canTell: boolean;
   /** The marker is the viewer's own, so they may tell about what they built here. */
@@ -66,18 +58,6 @@ export async function eventsAt(markerId: string) {
   );
 }
 
-async function articleAt(code: string | null | undefined) {
-  const entry = isEnabled("ff_community_wiki") ? wikiEntry(code) : null;
-  if (!entry) return null;
-  const facts = await wikiFacts(await getViewer(), [entry]);
-  return {
-    code: entry.code,
-    name: entry.name,
-    ...WIKI_TEXTS[entry.code],
-    facts: facts.get(entry.code) ?? null,
-  };
-}
-
 async function guestsAt(id: string) {
   if (!discussionsEnabled()) return null;
   const thread = await getThread(await getViewer(), "marker", id);
@@ -99,13 +79,13 @@ export async function markerLinks(
   const marker = await getVisibleMarkerRow(v, id);
   if (!marker) throw new MarkerError("marker_not_found");
   const viewer = await getViewer();
-  const [builds, projects, events, wiki, guests, posts] = await Promise.all([
+  const [builds, projects, events, guests, posts, shots] = await Promise.all([
     buildsEnabled() ? buildsAtMarker(id) : [],
     isEnabled("ff_p1a") ? projectsAtMarker(id) : [],
     eventsAt(id),
-    articleAt(marker.wiki_code),
     guestsAt(id),
     isEnabled("ff_p1a") ? postsAbout(viewer, { type: "marker", id }) : [],
+    isEnabled("ff_p1a") ? shotsAt(id) : [],
   ]);
   return {
     builds: builds.map(({ id, title, authors, image }) => ({
@@ -116,12 +96,16 @@ export async function markerLinks(
     })),
     projects: projects.map((p) => ({ ...p, status: STATUS_LABEL[p.status] })),
     events,
-    wiki,
     guests,
     posts: posts.map((p) => ({
       id: p.id,
       author: p.author.name,
       body: cut(p.body, 90),
+    })),
+    shots: shots.map((s) => ({
+      id: s.id,
+      caption: s.caption,
+      author: s.owner,
     })),
     canTell: isEnabled("ff_p1a") && discussionsEnabled() && viewer.canPublish,
     canAddBuild: buildsEnabled() && v.member && v.userId === marker.author_id,

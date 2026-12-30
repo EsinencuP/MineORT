@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import { flagGuard, isEnabled, requireFlag, WAVE_FLAGS } from "./flags";
-import { MENU, visibleMenu } from "./menu";
+import { ACCOUNT, MENU, pagesOf, visibleAccount, visibleMenu } from "./menu";
 import { activeIndex } from "./nav/active";
 
 describe("flags", () => {
@@ -39,61 +39,69 @@ describe("flags", () => {
 });
 
 describe("menu", () => {
+  const every = [...MENU, ...pagesOf(MENU), ...ACCOUNT];
   const on = Object.fromEntries(
-    [...WAVE_FLAGS, ...MENU.flatMap((b) => [b, ...(b.children ?? [])])].flatMap(
-      (i) => {
-        const flag = typeof i === "string" ? i : i.flag;
-        return flag ? [[flag.toUpperCase(), "true"]] : [];
-      },
+    [...WAVE_FLAGS, ...every.map((i) => i.flag)].flatMap((flag) =>
+      flag ? [[flag.toUpperCase(), "true"]] : [],
     ),
   );
-  const pages = (env: Record<string, string>) =>
-    visibleMenu(env).flatMap((b) => b.children);
+  const pages = (env: Record<string, string>) => [
+    ...pagesOf(visibleMenu(env)),
+    ...visibleAccount(env),
+  ];
 
   it("shows only P0 blocks with every flag off", () => {
-    expect(visibleMenu({}).map((b) => b.label)).toEqual([
-      "Главная",
-      "Помощь",
-      "Кабинет",
-    ]);
+    expect(visibleMenu({}).map((b) => b.label)).toEqual(["Главная", "Помощь"]);
     expect(pages({}).map((i) => i.href)).toEqual([
       "/",
       "/start",
       "/guide",
       "/rules",
-      "/dashboard",
       "/dashboard?tab=settings",
     ]);
   });
 
   it("adds blocks as waves turn on", () => {
     const env = { FF_P1A: "true", FF_P1C: "true", FF_P1C_ATLAS: "true" };
-    const labels = visibleMenu(env).map((b) => b.label);
-    expect(labels).toEqual(
-      expect.arrayContaining(["Общение", "Игроки", "Карта"]),
-    );
+    expect(visibleMenu(env).map((b) => b.label)).toEqual([
+      "Главная",
+      "Общение",
+      "Планы",
+      "Карта",
+      "Игроки",
+      "Помощь",
+    ]);
   });
 
-  it("opens the first page of a block that is switched on", () => {
-    const plans = visibleMenu({ FF_P1A: "true" }).find(
-      (b) => b.label === "Планы",
+  it("keeps the talk without the polls while they are off", () => {
+    const talk = visibleMenu({ FF_P1A: "true" }).find(
+      (b) => b.label === "Общение",
     );
-    expect(plans?.href).toBe("/social/projects");
-    expect(plans?.children.map((i) => i.label)).toEqual(["Проекты"]);
+    expect(talk?.href).toBe("/social");
+    expect(talk?.children?.map((i) => i.label)).toEqual(["Лента", "Галерея"]);
   });
 
   it("offers every page once and four of them in the phone bar", () => {
     const items = pages(on);
-    expect(items).toHaveLength(MENU.flatMap((b) => b.children).length);
+    expect(items).toHaveLength(pagesOf(MENU).length + ACCOUNT.length);
     expect(new Set(items.map((i) => i.href)).size).toBe(items.length);
     expect(items.flatMap((i) => i.dock ?? [])).toEqual([
       "Главная",
       "Лента",
-      "События",
+      "Планы",
       "Карта",
     ]);
-    // the owner took builds out of the menu
-    expect(items.some((i) => i.href === "/social/builds")).toBe(false);
+  });
+
+  it("does not offer what the owner took away", () => {
+    const hrefs = pages(on).map((i) => i.href);
+    for (const gone of [
+      "/wiki",
+      "/map/collections",
+      "/social/builds",
+      "/social/chronicle",
+    ])
+      expect(hrefs).not.toContain(gone);
   });
 
   it("marks the page of the block a detail page belongs to", () => {
@@ -105,8 +113,9 @@ describe("menu", () => {
     };
     expect(at("/social/post/1")).toBe("Лента");
     expect(at("/social/builds/1")).toBe("Галерея");
-    expect(at("/social/calendar/1/edit")).toBe("События");
-    expect(at("/guilds/masons")).toBe("Гильдии");
+    expect(at("/social/calendar/1/edit")).toBe("Планы");
+    expect(at("/social/projects/1")).toBe("Планы");
+    expect(at("/guilds/masons")).toBe("Игроки");
     expect(at("/dashboard/notifications/settings")).toBe("Настройки");
     expect(at("/dashboard/privacy")).toBe("Настройки");
     expect(at("/dashboard?tab=settings")).toBe("Настройки");

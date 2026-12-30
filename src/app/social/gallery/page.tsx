@@ -5,6 +5,7 @@ import {
   deleteGalleryItemAction,
   updateGalleryItemAction,
 } from "@/app/actions/social";
+import { PlaceField, type PlaceChoice } from "@/components/map/place-field";
 import { GalleryCard } from "@/components/social/gallery-card";
 import { AuthorFilter, GalleryTabs } from "@/components/social/gallery-tabs";
 import { ImagePicker } from "@/components/social/image-picker";
@@ -16,7 +17,7 @@ import { Pager } from "@/components/ui/pager";
 import { SearchForm } from "@/components/ui/search-form";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { requireFlag } from "@/lib/flags";
+import { isEnabled, requireFlag } from "@/lib/flags";
 import { safely } from "@/lib/safe";
 import {
   CATEGORIES,
@@ -24,6 +25,7 @@ import {
   listMyGallery,
   listPublicGallery,
 } from "@/lib/social/gallery";
+import { placeOf } from "@/lib/social/builds";
 import { storageUsage } from "@/lib/social/media";
 import { getViewer } from "@/lib/social/viewer";
 
@@ -84,6 +86,11 @@ function AddButton() {
           <CategoryField value="build" />
           <VisibilityField />
         </div>
+        {isEnabled("ff_p1c_atlas") && (
+          <div className="flex flex-wrap gap-2">
+            <PlaceField name="marker_id" />
+          </div>
+        )}
         <PendingButton pendingText="Добавляем…">
           Добавить в галерею
         </PendingButton>
@@ -92,7 +99,9 @@ function AddButton() {
   );
 }
 
-type Mine = Awaited<ReturnType<typeof listMyGallery>>[number];
+type Mine = Awaited<ReturnType<typeof listMyGallery>>[number] & {
+  place: PlaceChoice | null;
+};
 
 function MyShot({ item: g }: { item: Mine }) {
   const id = <input type="hidden" name="media_id" value={g.id} />;
@@ -150,6 +159,11 @@ function MyShot({ item: g }: { item: Mine }) {
                   </label>
                   <CategoryField value={g.category} />
                   <VisibilityField value={g.visibility} />
+                  {isEnabled("ff_p1c_atlas") && (
+                    <div className="flex flex-wrap gap-2">
+                      <PlaceField name="marker_id" value={g.place} />
+                    </div>
+                  )}
                   <PendingButton pendingText="Сохраняем…">
                     Сохранить
                   </PendingButton>
@@ -184,6 +198,19 @@ function MyShot({ item: g }: { item: Mine }) {
   );
 }
 
+/** The own pictures, each with the place it shows. */
+async function myShots(userId: string): Promise<Mine[]> {
+  const items = await listMyGallery(userId);
+  const ids = [...new Set(items.flatMap((g) => g.markerId ?? []))];
+  const places = new Map(
+    await Promise.all(ids.map(async (id) => [id, await placeOf(id)] as const)),
+  );
+  return items.map((g) => ({
+    ...g,
+    place: (g.markerId && places.get(g.markerId)) || null,
+  }));
+}
+
 export default async function GalleryPage({
   searchParams,
 }: PageProps<"/social/gallery">) {
@@ -203,7 +230,7 @@ export default async function GalleryPage({
     mine
       ? null
       : safely("public gallery", () => listPublicGallery(filter), null),
-    mine ? safely("my gallery", () => listMyGallery(viewer.userId!), null) : [],
+    mine ? safely("my gallery", () => myShots(viewer.userId!), null) : [],
     mine
       ? safely("storage usage", () => storageUsage(viewer.userId!), null)
       : null,

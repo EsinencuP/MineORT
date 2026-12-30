@@ -6,7 +6,7 @@ test("home renders with main CTA", async ({ page }) => {
     "MineOrt V",
   );
   await expect(
-    page.getByRole("heading", { name: "Состояние сервера" }),
+    page.getByRole("list", { name: "Состояние сервера" }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Начать играть" }).first(),
@@ -122,7 +122,7 @@ test("menu hides unavailable items and has no dead links", async ({
   page,
   request,
 }, info) => {
-  await page.goto("/");
+  await page.goto("/rules");
   if (info.project.name === "mobile-320") {
     await page.getByRole("button", { name: "Ещё", exact: true }).click();
   }
@@ -134,9 +134,9 @@ test("menu hides unavailable items and has no dead links", async ({
           .filter({ visible: true });
   const atlasOn =
     process.env.FF_P1C === "true" && process.env.FF_P1C_ATLAS === "true";
-  await expect(nav.getByRole("link", { name: /^Карта( мира)?$/ })).toHaveCount(
-    atlasOn ? 1 : 0,
-  );
+  await expect(
+    nav.getByRole("link", { name: "Карта", exact: true }),
+  ).toHaveCount(atlasOn ? 1 : 0);
   const hrefs = await nav
     .getByRole("link")
     .evaluateAll((a) => a.map((x) => x.getAttribute("href")!));

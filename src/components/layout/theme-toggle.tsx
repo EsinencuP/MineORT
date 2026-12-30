@@ -1,35 +1,11 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { Icon } from "@/components/ui/icon";
+import { useTheme } from "./theme";
 
-type Theme = "dark" | "light";
-
-const read = (): Theme =>
-  document.documentElement.dataset.theme === "light" ? "light" : "dark";
-const subscribe = (cb: () => void) => {
-  const mo = new MutationObserver(cb);
-  mo.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["data-theme"],
-  });
-  return () => mo.disconnect();
-};
-
+/** The sun or the moon, for those who have no menu of their own. */
 export function ThemeToggle() {
-  // The <html data-theme> attribute is the single source of truth.
-  const theme = useSyncExternalStore<Theme>(subscribe, read, () => "dark");
-
-  const flip = () => {
-    const next: Theme = theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    try {
-      localStorage.setItem("mo-theme", next);
-    } catch {
-      /* storage blocked: the choice just lasts for this page */
-    }
-  };
-
+  const [theme, flip] = useTheme();
   return (
     <button
       type="button"
@@ -41,6 +17,32 @@ export function ThemeToggle() {
       className="hover:bg-well rounded-btn inline-flex size-11 items-center justify-center"
     >
       <Icon name={theme === "dark" ? "sun" : "moon"} size={24} />
+    </button>
+  );
+}
+
+/** The same as a line of the account menu, with a switch at its end. */
+export function ThemeSwitch({ className = "" }: { className?: string }) {
+  const [theme, flip] = useTheme();
+  const dark = theme === "dark";
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={dark}
+      onClick={flip}
+      className={className}
+    >
+      <Icon name="moon" />
+      <span className="flex-1 text-left">Тёмная тема</span>
+      <span
+        aria-hidden="true"
+        className={`flex h-6 w-10 items-center rounded-full p-0.5 transition-colors ${dark ? "bg-brand-600" : "bg-edge"}`}
+      >
+        <span
+          className={`size-5 rounded-full bg-white shadow transition-transform ${dark ? "translate-x-4" : ""}`}
+        />
+      </span>
     </button>
   );
 }

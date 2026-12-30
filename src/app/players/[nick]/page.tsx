@@ -16,7 +16,7 @@ import { fullDate } from "@/lib/site/dates";
 import { buildsEnabled, buildTile, listBuilds } from "@/lib/social/builds";
 import { listPublicGallery } from "@/lib/social/gallery";
 import { getViewer } from "@/lib/social/viewer";
-import { discoveriesOf } from "@/lib/wiki/facts";
+import { discoveriesOf } from "@/lib/discoveries/store";
 
 export const dynamic = "force-dynamic";
 
@@ -63,7 +63,7 @@ export default async function PlayerPage({
       null,
     ),
     canFollow ? isFollowing(viewer.userId!, "author", profile.userId) : false,
-    profile.show_discoveries && isEnabled("ff_community_wiki")
+    profile.show_discoveries && isEnabled("ff_community_progress")
       ? safely("profile discoveries", () => discoveriesOf(profile.userId), null)
       : null,
   ]);

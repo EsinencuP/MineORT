@@ -11,8 +11,9 @@ import { Page, PageHead } from "@/components/ui/page";
 import { Pager } from "@/components/ui/pager";
 import { TabLinks } from "@/components/ui/tab-links";
 import { EmptyState, ErrorState } from "@/components/ui/states";
-import { requireFlag } from "@/lib/flags";
+import { isEnabled, requireFlag } from "@/lib/flags";
 import { safely } from "@/lib/safe";
+import { authorsOf } from "@/lib/social/authors";
 import { listMyGallery } from "@/lib/social/gallery";
 import { linkCard, linkedFrom } from "@/lib/social/linked";
 import { worldNow } from "@/lib/social/now";
@@ -87,7 +88,7 @@ export default async function SocialPage({
     advanced && viewer.canPublish && typeof sp.about === "string"
       ? linkedFrom(sp.about)
       : null;
-  const [feed, gallery, tiles, tags, lines, aboutCard] = await Promise.all([
+  const [feed, gallery, tiles, tags, lines, aboutCard, me] = await Promise.all([
     loadFeed,
     viewer.canPublish
       ? safely("my gallery", () => listMyGallery(viewer.userId!), [])
@@ -104,6 +105,9 @@ export default async function SocialPage({
         )
       : [],
     about && safely("post about", () => linkCard(viewer, about), null),
+    viewer.canPublish
+      ? safely("feed author", () => authorsOf([viewer.userId!]), null)
+      : null,
   ]);
   const cards = new Map(
     advanced
@@ -145,6 +149,7 @@ export default async function SocialPage({
           : []),
       ];
 
+  const nick = me?.get(viewer.userId!)?.nick ?? null;
   const isGuest = viewer.cls === "guest";
 
   return (
@@ -160,13 +165,16 @@ export default async function SocialPage({
         }
       />
       <FeedFrame
-        now={<NowColumn tiles={tiles} />}
+        now={
+          <NowColumn tiles={tiles} chronicle={chronicleKinds().length > 0} />
+        }
         tags={<TagList tags={tags} tag={tag} />}
       >
         {viewer.canPublish ? (
           <FeedComposerPanel
             key={`${aboutCard?.href ?? ""}:${sp.ok === "posted"}`}
             initiallyExpanded={!!aboutCard || sp.new === "1"}
+            nick={nick}
           >
             <Composer
               viewer={viewer}
@@ -175,6 +183,8 @@ export default async function SocialPage({
               advanced={advanced}
               published={sp.ok === "posted"}
               about={aboutCard}
+              nick={nick}
+              places={advanced && isEnabled("ff_p1c_atlas")}
             />
           </FeedComposerPanel>
         ) : (

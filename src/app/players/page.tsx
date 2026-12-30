@@ -6,6 +6,7 @@ import { Page, PageHead } from "@/components/ui/page";
 import { Pager } from "@/components/ui/pager";
 import { SearchForm } from "@/components/ui/search-form";
 import { EmptyState, ErrorState } from "@/components/ui/states";
+import { TabLinks } from "@/components/ui/tab-links";
 import { isEnabled, requireFlag } from "@/lib/flags";
 import { listPlayers } from "@/lib/community/profile";
 import { listGuilds } from "@/lib/guilds/store";
@@ -47,6 +48,20 @@ export default async function PlayersPage({
   return (
     <Page feedback={sp}>
       <PageHead title={tab === "guilds" ? "Гильдии" : "Игроки"} />
+      {guildsOn && (
+        <TabLinks
+          label="Игроки и гильдии"
+          className="mb-4"
+          items={[
+            { label: "Игроки", href: "/players", current: tab === "players" },
+            {
+              label: "Гильдии",
+              href: "/players?tab=guilds",
+              current: tab === "guilds",
+            },
+          ]}
+        />
+      )}
       <div className="flex flex-col gap-4">
         {tab === "guilds" ? (
           guilds.length === 0 ? (

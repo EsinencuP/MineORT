@@ -24,7 +24,7 @@ import type { Place } from "@/lib/social/builds";
 import type { EventResults, EventView as Event } from "@/lib/social/events";
 import { plural } from "@/lib/site/plural";
 import { EventRange } from "./event-time";
-import { crowd } from "./event-tile";
+import { crowd } from "@/components/plans/plan-row";
 
 type Person = { id: string; name: string; nick: string | null };
 

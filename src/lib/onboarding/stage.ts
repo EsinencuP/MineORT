@@ -132,7 +132,7 @@ export function ctaFor(stage: OnboardingStage): Cta {
       return {
         label: "Как подключиться",
         href: "/guide",
-        secondary: { label: "Кабинет", href: "/dashboard" },
+        secondary: { label: "Главная", href: "/" },
       };
   }
 }

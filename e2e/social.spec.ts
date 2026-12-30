@@ -57,7 +57,7 @@ async function asUser(browser: Browser, who: Who): Promise<Page> {
   });
   const page = await ctx.newPage();
   await page.goto(loginUrl(who));
-  await expect(page).toHaveURL(/\/dashboard/);
+  await expect(page).toHaveURL(/:\d+\/$/);
   return page;
 }
 async function userId(who: Who) {
@@ -146,8 +146,7 @@ async function publish(
     await expect(page.getByText("Готово", { exact: true })).toBeVisible();
   }
   if (opts.private) {
-    await page.getByRole("button", { name: "Ещё", exact: true }).click();
-    await page.getByLabel("Только я").check();
+    await page.getByLabel("Кто увидит").selectOption("private");
   }
   const [submitted] = await Promise.all([
     page.waitForResponse(

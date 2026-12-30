@@ -95,6 +95,7 @@ export function ServerOverview({
       </div>
       {status.note && <p className="text-ink-muted">{status.note}</p>}
       <StatLine
+        className="gap-x-5!"
         items={[
           {
             label: "Сейчас играют",

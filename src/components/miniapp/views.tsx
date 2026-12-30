@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { EventHour, EventLeaf } from "@/components/events/event-time";
-import { crowd } from "@/components/events/event-tile";
+import { crowd } from "@/components/plans/plan-row";
 import { QuickSignUp } from "@/components/events/quick-sign-up";
 import {
   InboxView,

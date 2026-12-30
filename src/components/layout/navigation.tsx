@@ -2,33 +2,29 @@
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ReactNode,
-  type RefObject,
-} from "react";
-import { MinecraftAvatar } from "@/components/portal/minecraft-avatar";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { TabLinks } from "@/components/ui/tab-links";
-import { CABINET, type MenuItem, type VisibleBlock } from "@/lib/menu";
+import { INBOX, pagesOf, type MenuBlock, type MenuItem } from "@/lib/menu";
 import { activeIndex } from "@/lib/nav/active";
+import { AccountMenu, type Account } from "./account-menu";
 import { ThemeToggle } from "./theme-toggle";
 
 export type NavigationProps = {
-  blocks: VisibleBlock[];
+  blocks: MenuBlock[];
+  /** The own pages of the player. */
+  own: MenuItem[];
   /** Null for a guest; undefined when the site could not find out who this is. */
-  account: { nick: string | null } | null | undefined;
+  account: Account | null | undefined;
   /** Players in the game now, "6 из 20". */
   online: string | null;
   /** Notifications are switched on and the visitor is signed in. */
   bell: boolean;
 };
 
-const INBOX = "/dashboard/notifications";
+/** The public page of the server has its menu on top; its drafts too. */
+const PUBLIC = /^\/(design\/home\/(guest|empty))?$/;
 
 /** How many notifications wait, asked again on every page: the panel itself is drawn only once. */
 function useUnread(on: boolean) {
@@ -48,44 +44,31 @@ function useUnread(on: boolean) {
   return count;
 }
 
-function Unread({
-  count,
-  className = "",
-}: {
-  count: number;
-  className?: string;
-}) {
-  if (!count) return null;
-  return (
-    <span
-      className={`bg-danger text-on-danger inline-flex min-w-5 justify-center rounded-full px-1 text-[13px] leading-5 font-semibold whitespace-nowrap ${className}`}
-    >
-      {count > 99 ? "99+" : count}
-      <span className="sr-only"> непрочитанных уведомлений</span>
-    </span>
-  );
-}
-
 function Bell({ unread }: { unread: number }) {
   return (
     <Link
       href={INBOX}
       title="Уведомления"
-      className="hover:bg-well rounded-btn relative inline-flex size-11 items-center justify-center"
+      className="hover:bg-well rounded-btn relative inline-flex size-11 shrink-0 items-center justify-center"
     >
       <Icon name="bell" size={24} />
       <span className="sr-only">Уведомления</span>
-      <Unread count={unread} className="absolute -top-0.5 -right-0.5" />
+      {unread > 0 && (
+        <span className="bg-danger text-on-danger absolute -top-0.5 -right-0.5 inline-flex min-w-5 justify-center rounded-full px-1 text-[13px] leading-5 font-semibold whitespace-nowrap">
+          {unread > 99 ? "99+" : unread}
+          <span className="sr-only"> непрочитанных уведомлений</span>
+        </span>
+      )}
     </Link>
   );
 }
 
-function Logo() {
+function Logo({ className = "" }: { className?: string }) {
   return (
     <Link
       href="/"
       aria-label="MineOrt V: на главную"
-      className="wide:justify-start wide:px-2 flex min-h-11 items-center justify-center gap-2.5"
+      className={`flex min-h-11 items-center gap-2.5 ${className}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/brand/logo-160.webp" alt="" width={36} height={36} />
@@ -97,11 +80,11 @@ function Logo() {
 }
 
 /** The pages that match the words typed into the search, from every block. */
-function matches(blocks: VisibleBlock[], search: string) {
+function matches(pages: MenuItem[], search: string) {
   const query = search.trim().toLocaleLowerCase("ru");
-  return blocks
-    .flatMap((block) => block.children)
-    .filter((item) => item.label.toLocaleLowerCase("ru").includes(query));
+  return pages.filter((page) =>
+    page.label.toLocaleLowerCase("ru").includes(query),
+  );
 }
 
 function Search({
@@ -118,14 +101,14 @@ function Search({
       <span className="sr-only">Поиск разделов</span>
       <Icon
         name="search"
-        className="text-ink-muted pointer-events-none absolute top-1/2 left-3 -translate-y-1/2"
+        className="text-ink-muted pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2"
       />
       <input
         type="search"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder="Найти раздел"
-        className="field min-h-11 w-full pl-10"
+        className="bg-well text-ink placeholder:text-ink-muted min-h-11 w-full rounded-full border border-transparent pr-3 pl-11 placeholder:opacity-100"
       />
     </label>
   );
@@ -141,87 +124,68 @@ const inSight = (link: HTMLAnchorElement | null) =>
   link?.scrollIntoView({ block: "nearest" });
 
 const PAGE =
-  "hover:bg-well text-ink-muted hover:text-ink aria-[current=page]:bg-brand-50 aria-[current=page]:text-ink rounded-btn flex min-h-9 items-center justify-center gap-2 text-[13px] font-semibold wide:justify-start wide:pr-2 wide:text-[15px]";
+  "hover:bg-well text-ink-muted hover:text-ink aria-[current=page]:bg-brand-50 aria-[current=page]:text-ink rounded-btn flex min-h-9 items-center justify-center gap-2.5 text-[13px] font-medium aria-[current=page]:font-semibold wide:min-h-10 wide:justify-start wide:px-2.5 wide:text-[15px]";
 
-/** One block of the panel: its first page, and the others under it when it is unfolded. */
-function Block({
-  block,
-  current,
-  unread,
-  face,
-}: {
-  block: VisibleBlock;
-  current?: MenuItem;
-  unread: number;
-  /** The face and the name of the player, for the cabinet. */
-  face?: { nick: string | null };
-}) {
+/** One block of the panel: a page, or a branch with its pages. */
+function Block({ block, current }: { block: MenuBlock; current?: MenuItem }) {
   const id = useId();
-  const here = !!current && block.children.includes(current);
-  const [unfolded, setUnfolded] = useState(false);
-  const alone = block.children.length === 1;
-  const open = !alone && (here || unfolded);
+  const pages = block.children;
+  const here = !!current && (pages ?? [block]).includes(current);
+  const [unfolded, setUnfolded] = useState(!!block.unfolded);
+  const open = !!pages && (here || unfolded);
+  const alone = !pages && here;
   return (
-    <li className={face ? "mt-auto pt-2" : undefined}>
+    <li>
       <div
-        className={`group hover:bg-well rounded-btn relative flex items-stretch ${alone && here ? "bg-brand-50" : ""}`}
+        className={`hover:bg-well rounded-btn relative flex items-stretch ${
+          alone ? "bg-brand-50" : open && here ? "wide:bg-well" : ""
+        }`}
       >
         <Link
           href={block.href}
-          aria-current={alone && here ? "page" : undefined}
-          className="wide:min-h-11 wide:flex-row wide:justify-start wide:gap-3 wide:px-2.5 wide:text-base flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[13px] font-semibold"
+          aria-current={alone ? "page" : undefined}
+          className="wide:min-h-11 wide:flex-row wide:justify-start wide:gap-3 wide:pr-2 wide:pl-6 wide:text-base flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[13px] font-semibold"
         >
-          {face ? (
-            <MinecraftAvatar nick={face.nick} size={28} />
-          ) : (
-            <Icon
-              name={block.icon}
-              size={24}
-              className={here ? "text-brand-700" : "text-ink-muted"}
-            />
-          )}
-          {face?.nick ? (
-            <>
-              <span
-                title={face.nick}
-                className="wide:block hidden min-w-0 truncate"
-              >
-                {face.nick}
-              </span>
-              <span className="wide:sr-only">{block.label}</span>
-            </>
-          ) : (
-            block.label
-          )}
+          <Icon
+            name={block.icon}
+            size={24}
+            className={here ? "text-brand-700" : "text-ink-muted"}
+          />
+          {block.label}
         </Link>
-        {!alone && !here && (
+        {pages && (
           <button
             type="button"
             aria-expanded={open}
             aria-controls={id}
+            disabled={here}
             onClick={() => setUnfolded(!unfolded)}
-            className="text-ink-muted hover:text-ink wide:inline-flex hidden w-9 items-center justify-center"
+            className="text-ink-muted hover:text-ink wide:flex absolute inset-y-0 left-0 hidden w-6 items-center justify-center"
           >
             <span className="sr-only">Разделы: {block.label}</span>
-            <Icon name="chevron-down" className={open ? "rotate-180" : ""} />
+            <Icon
+              name="chevron-down"
+              size={14}
+              className={open ? "" : "-rotate-90"}
+            />
           </button>
         )}
       </div>
       {open && (
-        <ul
-          id={id}
-          className={`wide:pl-11.5 py-1 ${here ? "" : "wide:block hidden"}`}
-        >
-          {block.children.map((item) => (
-            <li key={item.href}>
+        <ul id={id} className={`rail-tree ${here ? "" : "wide:block hidden"}`}>
+          {pages.map((page) => (
+            <li key={page.href}>
               <Link
-                href={item.href}
-                aria-current={item === current ? "page" : undefined}
-                ref={item === current ? inSight : undefined}
-                className={`${PAGE} wide:pl-2.5 wide:-ml-2.5`}
+                href={page.href}
+                aria-current={page === current ? "page" : undefined}
+                ref={page === current ? inSight : undefined}
+                className={PAGE}
               >
-                {item.label}
-                {item.href === INBOX && <Unread count={unread} />}
+                <Icon
+                  name={page.icon}
+                  className="text-brand-700 wide:block hidden"
+                />
+                {page.label}
               </Link>
             </li>
           ))}
@@ -233,6 +197,7 @@ function Block({
 
 function Panel({
   blocks,
+  own,
   account,
   online,
   bell,
@@ -240,10 +205,12 @@ function Panel({
   unread,
 }: NavigationProps & { current?: MenuItem; unread: number }) {
   const [search, setSearch] = useState("");
-  const found = search.trim() ? matches(blocks, search) : null;
+  const found = search.trim()
+    ? matches([...pagesOf(blocks), ...own], search)
+    : null;
   return (
-    <aside className="site-chrome bg-surface border-line wide:px-3 sticky top-0 hidden h-dvh flex-col gap-3 border-r px-1.5 py-3 md:flex">
-      <Logo />
+    <aside className="site-chrome bg-surface border-line wide:px-3 sticky top-0 z-[61] hidden h-dvh flex-col gap-3 border-r px-1.5 py-3 md:flex">
+      <Logo className="wide:justify-start wide:px-2 justify-center" />
       <Search
         value={search}
         onChange={setSearch}
@@ -255,62 +222,99 @@ function Panel({
       >
         {found ? (
           <ul>
-            {found.map((item) => (
-              <li key={item.href}>
+            {found.map((page) => (
+              <li key={page.href}>
                 <Link
-                  href={item.href}
+                  href={page.href}
                   onClick={() => setSearch("")}
                   className="hover:bg-well rounded-btn flex min-h-11 items-center gap-3 px-2.5 font-semibold"
                 >
-                  <Icon name={item.icon} size={24} className="text-ink-muted" />
-                  {item.label}
+                  <Icon name={page.icon} size={24} className="text-ink-muted" />
+                  {page.label}
                 </Link>
               </li>
             ))}
             {!found.length && <li>{NOTHING}</li>}
           </ul>
         ) : (
-          <ul className="flex min-h-full flex-col gap-0.5">
+          <ul className="flex flex-col gap-1">
             {blocks.map((block) => (
-              <Block
-                key={block.label}
-                block={block}
-                current={current}
-                unread={unread}
-                face={
-                  block.children[0].href === CABINET && account
-                    ? account
-                    : undefined
-                }
-              />
+              <Block key={block.label} block={block} current={current} />
             ))}
           </ul>
         )}
       </nav>
+      {online && (
+        <p
+          className="text-ink-muted wide:block hidden px-2.5 text-sm"
+          title="Сейчас на сервере"
+        >
+          <span
+            aria-hidden="true"
+            className="bg-brand-500 mr-2 inline-block size-2 rounded-full"
+          />
+          В игре {online}
+        </p>
+      )}
       <div className="border-line wide:flex-row flex flex-col items-center gap-1 border-t pt-2">
-        {online && (
-          <p
-            className="text-ink-muted wide:block wide:px-2.5 mr-auto hidden text-sm"
-            title="Сейчас на сервере"
-          >
-            <span
-              aria-hidden="true"
-              className="bg-brand-600 mr-2 inline-block size-2"
-            />
-            В игре {online}
-          </p>
+        {account ? (
+          <>
+            {bell && (
+              <span className="wide:order-last">
+                <Bell unread={unread} />
+              </span>
+            )}
+            <AccountMenu account={account} pages={own} current={current} up />
+          </>
+        ) : (
+          <>
+            {account === null && (
+              <ButtonLink
+                href="/login"
+                className="wide:order-none wide:flex-1 order-last w-full"
+              >
+                Войти
+              </ButtonLink>
+            )}
+            <ThemeToggle />
+          </>
         )}
-        <span className="wide:ml-auto wide:flex-row flex flex-col items-center gap-1">
-          {bell && <Bell unread={unread} />}
-          <ThemeToggle />
-        </span>
       </div>
-      {account === null && (
-        <ButtonLink href="/login" className="w-full">
+    </aside>
+  );
+}
+
+/** The public page has no side panel: the same sections stand over the picture. */
+function PublicBar({ blocks }: { blocks: MenuBlock[] }) {
+  return (
+    <header className="site-chrome public-bar border-line bg-paper sticky top-0 z-20 hidden border-b md:block">
+      <div className="mx-auto flex min-h-16 max-w-6xl items-center gap-2 px-4 sm:px-8">
+        <Logo />
+        <nav
+          aria-label="Главное меню"
+          className="flex min-w-0 flex-1 justify-center"
+        >
+          <ul className="flex">
+            {blocks
+              .filter((block) => block.href !== "/")
+              .map((block) => (
+                <li key={block.label}>
+                  <Link
+                    href={block.href}
+                    className="hover:bg-well inline-flex min-h-11 items-center rounded-full px-3 font-semibold lg:px-4"
+                  >
+                    {block.label}
+                  </Link>
+                </li>
+              ))}
+          </ul>
+        </nav>
+        <ThemeToggle />
+        <ButtonLink href="/login" variant="secondary">
           Войти
         </ButtonLink>
-      )}
-    </aside>
+      </div>
+    </header>
   );
 }
 
@@ -323,39 +327,33 @@ function Dock({
   current,
   sheet,
 }: {
-  blocks: VisibleBlock[];
+  blocks: MenuBlock[];
   current?: MenuItem;
   sheet: RefObject<HTMLDialogElement | null>;
 }) {
   const docked = blocks.flatMap((block) =>
-    block.children
-      .filter((item) => item.dock)
-      .map((item) => ({ ...item, block })),
+    pagesOf([block])
+      .filter((page) => page.dock)
+      .map((page) => ({ page, here: pagesOf([block]).includes(current!) })),
   );
-  const block = blocks.find((b) => current && b.children.includes(current));
-  const inDock = docked.some((item) => item.block === block);
   return (
     <nav
       aria-label="Главное меню"
       className="site-chrome border-line bg-surface fixed inset-x-0 bottom-0 z-20 border-t pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <ul className="grid auto-cols-fr grid-flow-col">
-        {docked.map((item) => (
-          <li key={item.href}>
+        {docked.map(({ page, here }) => (
+          <li key={page.href}>
             <Link
-              href={item.href}
+              href={page.href}
               // another page of the block is open: the place is right, the page is not
               aria-current={
-                item.href === current?.href
-                  ? "page"
-                  : item.block === block
-                    ? "true"
-                    : undefined
+                page === current ? "page" : here ? "true" : undefined
               }
               className={DOCK}
             >
-              <Icon name={item.icon} size={24} />
-              {item.dock}
+              <Icon name={page.icon} size={24} />
+              {page.dock}
             </Link>
           </li>
         ))}
@@ -363,7 +361,12 @@ function Dock({
           <button
             type="button"
             aria-haspopup="dialog"
-            aria-current={block && !inDock ? "true" : undefined}
+            aria-current={
+              pagesOf(blocks).includes(current!) &&
+              !docked.some(({ here }) => here)
+                ? "true"
+                : undefined
+            }
             onClick={() => sheet.current?.showModal()}
             className={DOCK}
           >
@@ -376,79 +379,56 @@ function Dock({
   );
 }
 
-/** Every page of the site on a phone, block by block. */
+/** Every page of the site on a phone. */
 function Sheet({
   blocks,
   account,
   current,
-  unread,
   sheet,
 }: Pick<NavigationProps, "blocks" | "account"> & {
   current?: MenuItem;
-  unread: number;
   sheet: RefObject<HTMLDialogElement | null>;
 }) {
-  const [search, setSearch] = useState("");
-  const link = (item: MenuItem) => (
-    <li key={item.href}>
-      <Link
-        href={item.href}
-        aria-current={item === current ? "page" : undefined}
-        className="bg-surface border-line aria-[current=page]:border-brand-600 aria-[current=page]:bg-brand-50 rounded-btn flex min-h-11 items-center gap-1.5 border px-3 text-[15px] font-semibold"
-      >
-        {item.label}
-        {item.href === INBOX && <Unread count={unread} />}
-      </Link>
-    </li>
-  );
   return (
     <dialog
       ref={sheet}
       aria-label="Все разделы"
-      onClose={() => setSearch("")}
       // a tap beside the sheet or on any link closes it
       onClick={(e) => {
         const at = e.target as Element;
         if (at === e.currentTarget || at.closest("a")) e.currentTarget.close();
       }}
-      className="bg-paper text-ink border-line rounded-t-card mx-0 mt-auto mb-0 max-h-[90dvh] w-full max-w-none overflow-y-auto overscroll-contain border-t p-0 backdrop:bg-black/60"
+      className="bg-surface text-ink border-line mx-0 mt-auto mb-0 max-h-[90dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-[1.25rem] border-t p-0 backdrop:bg-black/60"
     >
       <div className="px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <div className="flex items-center gap-2">
-          {/* first in order, so that opening the sheet does not bring up the keyboard */}
+        <div className="flex items-center gap-1">
+          <h2 className="flex-1 px-1">Все разделы</h2>
+          <ThemeToggle />
           <button
             type="button"
             aria-label="Закрыть"
             onClick={() => sheet.current?.close()}
-            className="hover:bg-well rounded-btn order-last inline-flex size-11 items-center justify-center"
+            className="hover:bg-well rounded-btn inline-flex size-11 items-center justify-center"
           >
             <Icon name="close" size={24} />
           </button>
-          <Search value={search} onChange={setSearch} className="flex-1" />
-          <ThemeToggle />
         </div>
-        {search.trim() ? (
-          <ul className="mt-4 flex flex-wrap gap-2">
-            {matches(blocks, search).map(link)}
-            {!matches(blocks, search).length && <li>{NOTHING}</li>}
-          </ul>
-        ) : (
-          blocks.map((block) => (
-            <section key={block.label} className="mt-4">
-              {block.children.length > 1 && (
-                <h2 className="mb-2 flex items-center gap-2 text-base">
-                  <Icon name={block.icon} className="text-ink-muted" />
-                  {block.label}
-                </h2>
-              )}
-              <ul className="flex flex-wrap gap-2">
-                {block.children.map(link)}
-              </ul>
-            </section>
-          ))
-        )}
+        <ul className="mt-2 grid grid-cols-2 gap-2">
+          {pagesOf(blocks).map((page) => (
+            <li key={page.href}>
+              <Link
+                href={page.href}
+                aria-current={page === current ? "page" : undefined}
+                className="bg-well aria-[current=page]:bg-brand-50 aria-[current=page]:outline-brand-600 rounded-btn flex min-h-12 items-center gap-2.5 px-3 text-[15px] font-semibold aria-[current=page]:outline-2"
+              >
+                <Icon name={page.icon} className="text-brand-700" />
+                {page.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
         {account === null && (
-          <ButtonLink href="/login" className="mt-5 w-full">
+          <ButtonLink href="/login" className="mt-4 w-full">
             Войти через Telegram
           </ButtonLink>
         )}
@@ -459,65 +439,62 @@ function Sheet({
 
 /**
  * The only navigation of the site, the same on every page: a panel on the left (narrow on a tablet
- * and beside the map), and on a phone a bar at the bottom with the pages of the block on top.
+ * and beside the map), and on a phone a bar at the bottom with the pages of the block on top. The
+ * public page has the sections in a line over its picture instead of the panel.
  */
 export function Navigation(props: NavigationProps) {
-  const { blocks, account, bell } = props;
+  const { blocks, own, account, bell } = props;
   const sheet = useRef<HTMLDialogElement>(null);
   const pathname = usePathname();
   const params = useSearchParams();
   const unread = useUnread(bell);
-  const pages = blocks.flatMap((block) => block.children);
+  const pages = [...pagesOf(blocks), ...own];
   const current: MenuItem | undefined =
     pages[activeIndex(pages, pathname, params)];
-  const block = blocks.find((b) => current && b.children.includes(current));
-  const face: ReactNode = account ? (
-    <Link
-      href={CABINET}
-      className="inline-flex size-11 items-center justify-center"
-    >
-      <MinecraftAvatar nick={account.nick} size={32} />
-      <span className="sr-only">Кабинет</span>
-    </Link>
-  ) : (
-    <Link
-      href={account === null ? "/login" : CABINET}
-      className="text-brand-700 flex min-h-11 items-center px-2 font-semibold"
-    >
-      {account === null ? "Войти" : "Кабинет"}
-    </Link>
-  );
+  const siblings = blocks.find((b) => current && b.children?.includes(current));
   return (
     <>
-      <header className="site-chrome phone-header bg-surface md:hidden">
+      <header className="site-chrome phone-header bg-surface relative z-[25] md:hidden">
         <div className="flex min-h-14 items-center justify-between px-4">
           <Logo />
           <div className="flex items-center gap-1">
             {bell && <Bell unread={unread} />}
-            {face}
+            {account ? (
+              <AccountMenu account={account} pages={own} current={current} />
+            ) : (
+              <Link
+                href="/login"
+                className="text-brand-700 flex min-h-11 items-center px-2 font-semibold"
+              >
+                Войти
+              </Link>
+            )}
           </div>
         </div>
-        {block && block.children.length > 1 ? (
+        {siblings?.children ? (
           <TabLinks
-            label={block.label}
-            items={block.children.map((item) => ({
-              href: item.href,
-              label: item.label,
-              current: item === current,
+            label={siblings.label}
+            items={siblings.children.map((page) => ({
+              href: page.href,
+              label: page.label,
+              current: page === current,
             }))}
-            className="px-1"
+            className="m-0! px-4! pb-2.5!"
           />
         ) : (
           <div className="border-line border-b" />
         )}
       </header>
-      <Panel {...props} current={current} unread={unread} />
+      {account === null && PUBLIC.test(pathname) ? (
+        <PublicBar blocks={blocks} />
+      ) : (
+        <Panel {...props} current={current} unread={unread} />
+      )}
       <Dock blocks={blocks} current={current} sheet={sheet} />
       <Sheet
         blocks={blocks}
         account={account}
         current={current}
-        unread={unread}
         sheet={sheet}
       />
     </>
