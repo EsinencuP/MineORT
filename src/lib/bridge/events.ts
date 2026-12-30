@@ -1,4 +1,4 @@
-import { METRICS } from "@/lib/community/metrics";
+import { COUNTERS } from "@/lib/community/metrics";
 import { isDim } from "@/lib/map/dims";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -83,7 +83,7 @@ export function parseGameEvent(
         counters.some(
           ([key, n]) =>
             key === "discovered_regions" ||
-            !Object.hasOwn(METRICS, key) ||
+            !Object.hasOwn(COUNTERS, key) ||
             !within(n, COUNTER_LIMIT) ||
             n < 0,
         ) ||

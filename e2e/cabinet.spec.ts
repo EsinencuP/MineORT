@@ -216,9 +216,7 @@ test("the dashboard shows four separate honest statuses and the address only aft
     .update({ applied_state: "failed" })
     .eq("user_id", id);
   await carol.goto("/dashboard");
-  await expect(
-    carol.getByText(/Не удалось применить на сервере/),
-  ).toBeVisible();
+  await expect(carol.getByText("Сбой, администратор знает")).toBeVisible();
   expect(await carol.content()).not.toContain(ADDRESS);
   await db
     .from("whitelist_entries")

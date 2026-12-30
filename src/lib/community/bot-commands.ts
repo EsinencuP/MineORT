@@ -14,7 +14,7 @@ import { buildsEnabled, listBuilds } from "@/lib/social/builds";
 import { SocialError } from "@/lib/social/errors";
 import { changeEventSignup, getEvent, listUpcoming } from "@/lib/social/events";
 import { playerViewer, type Viewer } from "@/lib/social/viewer";
-import { ACHIEVEMENTS, isAchievement } from "./achievements";
+import { ACHIEVEMENTS } from "./achievements";
 import { playerStats } from "./activity";
 import { beginGameBotLink, botStatus, connectBot, unlinkBot } from "./bot";
 import {
@@ -43,7 +43,7 @@ import {
   saveNotificationPreferences,
 } from "./notifications";
 import { withChannel } from "./preferences";
-import { getPrivacy } from "./profile";
+import { lookOfPlayer } from "./looks";
 import { playerProgress } from "./progress";
 
 export const miniAppEnabled = () => isEnabled("ff_telegram_miniapp");
@@ -112,20 +112,18 @@ async function events(p: Player, open: Open) {
 }
 
 async function profile(p: Player, open: Open) {
-  const [stats, builds, progress, privacy, upcoming, zone] = await Promise.all([
+  const [stats, builds, progress, look, upcoming, zone] = await Promise.all([
     playerStats(p.userId),
     buildsEnabled() && p.nick ? listBuilds({ author: p.nick }, 24) : null,
     playerProgress(p.userId),
-    getPrivacy(p.userId),
+    lookOfPlayer(p.userId),
     isEnabled("ff_p1b_social") ? listUpcoming(p.viewer, 20) : [],
     zoneOf(p),
   ]);
   return profileText(
     {
       name: p.name,
-      title: isAchievement(privacy.title)
-        ? ACHIEVEMENTS[privacy.title].wear
-        : null,
+      title: look.title && ACHIEVEMENTS[look.title].wear,
       playTime: stats.find((s) => s.metric === "play_seconds")?.text ?? null,
       builds: builds?.builds.length ?? 0,
       achievements: progress.awards.length,

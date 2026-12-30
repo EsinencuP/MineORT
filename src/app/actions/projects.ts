@@ -21,7 +21,7 @@ import {
   saveStage,
   setRoute,
 } from "@/lib/projects/work";
-import { run, str } from "./run";
+import { run, runForm, str } from "./run";
 
 const int = (v: FormDataEntryValue | null) => {
   const s = str(v);
@@ -62,7 +62,7 @@ function fieldsFrom(formData: FormData) {
 }
 
 export async function createProjectAction(formData: FormData) {
-  return run(
+  return runForm(
     formData,
     "/social/projects/new",
     "created",
@@ -78,7 +78,7 @@ export async function createProjectAction(formData: FormData) {
 
 export async function updateProjectAction(formData: FormData) {
   const id = str(formData.get("project_id"));
-  return run(formData, `/social/projects/${id}`, "saved", (viewer) =>
+  return runForm(formData, `/social/projects/${id}`, "saved", (viewer) =>
     updateProject(viewer, id, fieldsFrom(formData)),
   );
 }

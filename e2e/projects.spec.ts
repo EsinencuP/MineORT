@@ -115,7 +115,7 @@ test("a member creates a project with needs, a place and coordinates", async ({
   await bob
     .getByLabel("Описание", { exact: true })
     .fill("Соединим два берега, чтобы ходить без обхода.");
-  await bob.getByRole("button", { name: /^Место, обложка/ }).click();
+  await bob.getByText(/^Место, обложка/).click();
   await bob.locator('[name="place"]').fill("Ущелье у спавна");
   await bob.locator('[name="dimension"]').selectOption("overworld");
   await bob.locator('[name="x"]').fill("120");
@@ -165,7 +165,7 @@ test("a guest and a player without admission read the project but cannot sign up
   await guest.getByRole("link", { name: new RegExp(TITLE) }).click();
   await expect(guest.getByRole("heading", { name: TITLE })).toBeVisible();
   await expect(
-    guest.getByRole("link", { name: "Войти и присоединиться" }),
+    guest.getByRole("link", { name: "Войти и помочь" }),
   ).toBeVisible();
   await expect(
     guest.getByRole("button", { name: "Присоединиться" }),
@@ -177,15 +177,13 @@ test("a guest and a player without admission read the project but cannot sign up
   const dave = await asUser(browser, "dave");
   await dave.goto(`/social/projects/${await projectId()}`);
   await expect(
-    dave.getByText("Присоединиться могут участники сервера."),
+    dave.getByText("Помогать могут участники сервера."),
   ).toBeVisible();
   await expect(
     dave.getByRole("link", { name: "Создать", exact: true }),
   ).toHaveCount(0);
   await dave.goto("/social/projects/new");
-  await expect(
-    dave.getByText("Планы создают участники сервера."),
-  ).toBeVisible();
+  await expect(dave.getByText("Планы создают участники сервера")).toBeVisible();
 });
 
 test("a member joins, promises a share, leaves and brings something that waits for the organiser", async ({
@@ -236,7 +234,9 @@ test("a member joins, promises a share, leaves and brings something that waits f
     .selectOption({ label: "Железо" });
   await carol.getByLabel("Сколько", { exact: true }).fill("90");
   await carol.getByRole("button", { name: "Отправить организатору" }).click();
-  await expect(carol.getByText("Ваш вклад ждёт подтверждения")).toBeVisible();
+  await expect(
+    carol.getByRole("region", { name: "Ждёт организатора" }),
+  ).toContainText("Ваш вклад: Железо 90 шт.");
   await expect(carol.getByText("0 из 192 шт.")).toBeVisible();
 });
 
@@ -322,7 +322,9 @@ test("the author changes the status; a finished project takes no more participan
 
   const carol = await asUser(browser, "carol");
   await carol.goto(`/social/projects/${id}`);
-  await expect(carol.getByText("Готово", { exact: true })).toBeVisible();
+  await expect(
+    carol.getByText("Готово", { exact: true }).first(),
+  ).toBeVisible();
   await expect(
     carol.getByRole("button", { name: "Присоединиться" }),
   ).toHaveCount(0);
@@ -346,13 +348,19 @@ test("a moderator closes a project with a reason; it disappears for others; the 
   const id = await projectId();
   const alice = await asUser(browser, "alice");
   await alice.goto(`/social/projects/${id}`);
-  await alice.getByRole("button", { name: "Закрыть проект" }).click();
+  const close = async (reason: string) => {
+    await alice.getByRole("button", { name: "Действия с проектом" }).click();
+    await alice.getByRole("button", { name: "Закрыть проект" }).click();
+    const window = alice.getByRole("dialog");
+    await window.getByLabel("Причина закрытия").fill(reason);
+    await window.getByRole("button", { name: "Закрыть проект" }).click();
+  };
+  await close("");
   await expect(
     alice.getByText("Укажите причину (не короче 3 символов)."),
   ).toBeVisible();
   await alice.goto(`/social/projects/${id}`);
-  await alice.getByLabel("Причина закрытия").fill("Нарушает правила сервера");
-  await alice.getByRole("button", { name: "Закрыть проект" }).click();
+  await close("Нарушает правила сервера");
   await expect(alice.getByText("Проект закрыт.")).toBeVisible();
 
   const guest = await guestPage(browser);

@@ -1,5 +1,7 @@
 import "server-only";
 import { isEnabled } from "@/lib/flags";
+import { awardFeats } from "@/lib/community/looks";
+import { progressEnabled } from "@/lib/community/progress";
 import { db } from "@/lib/supabase-admin";
 import { parseGameEvent, type GameEvent } from "./events";
 
@@ -11,7 +13,18 @@ export async function recordEvents(serverId: string, events: GameEvent[]) {
     p_markers: isEnabled("ff_p1c_atlas"),
   });
   if (error) throw new Error(`bridge_record_events: ${error.message}`);
-  return (data as { out_result: string }[]).map((r) => r.out_result);
+  const results = (data as { out_result: string }[]).map((r) => r.out_result);
+  if (progressEnabled())
+    await awardFeats([
+      ...new Set(
+        events
+          .filter(
+            (e, n) => e.type === "player.stats" && results[n] === "accepted",
+          )
+          .map((e) => e.player_uuid),
+      ),
+    ]);
+  return results;
 }
 
 /** The server forgets an event after the answer, so what the site refused stays here for a while. */

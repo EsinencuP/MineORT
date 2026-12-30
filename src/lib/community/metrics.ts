@@ -1,4 +1,4 @@
-/** What the game server counts. The numbers are the vanilla statistics of the player. */
+/** The usual numbers of a player. They come from the vanilla statistics. */
 export const METRICS: Record<string, string> = {
   play_seconds: "Время в игре",
   walked_blocks: "Пройдено блоков",
@@ -7,6 +7,21 @@ export const METRICS: Record<string, string> = {
   mob_kills: "Побеждено мобов",
   deaths: "Смертей",
   discovered_regions: "Открыто районов",
+};
+
+/** Everything the game server counts: the usual numbers and what the heavy achievements need. */
+export const COUNTERS: Record<string, string> = {
+  ...METRICS,
+  dragon_kills: "Побед над драконом",
+  wither_kills: "Побед над визером",
+  warden_kills: "Побед над варденом",
+  raids_won: "Отбито набегов",
+  diamond_ore: "Алмазной руды",
+  gold_ore: "Золотой руды",
+  ancient_debris: "Древних обломков",
+  honey_harvests: "Собрано ульев",
+  animals_bred: "Разведено животных",
+  fish_caught: "Поймано рыб",
 };
 
 const number = new Intl.NumberFormat("ru");

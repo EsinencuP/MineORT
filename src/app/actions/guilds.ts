@@ -20,7 +20,6 @@ import {
   transferOwner,
   withdrawRequest,
 } from "@/lib/guilds/store";
-import { isAchievement } from "@/lib/community/achievements";
 import { PRIVACY_ROWS, type Privacy } from "@/lib/community/privacy";
 import { savePrivacy } from "@/lib/community/profile";
 import { SocialError } from "@/lib/social/errors";
@@ -152,7 +151,7 @@ export async function respondInvitationAction(formData: FormData) {
 }
 
 export async function requestJoinAction(formData: FormData) {
-  return run(formData, "/guilds", "requested", (uid) =>
+  return run(formData, "/players?tab=guilds", "requested", (uid) =>
     requestJoin(
       uid,
       str(formData.get("guild_id")),
@@ -162,7 +161,7 @@ export async function requestJoinAction(formData: FormData) {
 }
 
 export async function withdrawRequestAction(formData: FormData) {
-  return run(formData, "/guilds", "withdrawn", (uid) =>
+  return run(formData, "/players?tab=guilds", "withdrawn", (uid) =>
     withdrawRequest(uid, str(formData.get("request_id"))),
   );
 }
@@ -186,9 +185,6 @@ export async function savePrivacyAction(formData: FormData) {
     (uid) =>
       savePrivacy(uid, {
         bio: str(formData.get("bio")),
-        title: isAchievement(formData.get("title"))
-          ? (formData.get("title") as Privacy["title"])
-          : null,
         // savePrivacy refuses anything that is not a level
         levels: Object.fromEntries(
           Object.keys(PRIVACY_ROWS).map((row) => [

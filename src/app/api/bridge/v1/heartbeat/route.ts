@@ -4,6 +4,9 @@ import {
   isSnapshotColumnMissing,
   parseServerSnapshot,
 } from "@/lib/site/server-snapshot";
+import { gameLooks } from "@/lib/community/looks";
+import { progressEnabled } from "@/lib/community/progress";
+import { safely } from "@/lib/safe";
 import { db } from "@/lib/supabase-admin";
 
 export const dynamic = "force-dynamic";
@@ -53,18 +56,26 @@ export async function POST(req: NextRequest) {
         ? body.whitelist_enabled
         : null,
   };
+  const snapshot = parseServerSnapshot(body);
   const servers = db().from("bridge_servers");
   let { error } = await servers
-    .update({ ...heartbeat, live_snapshot: parseServerSnapshot(body) })
+    .update({ ...heartbeat, live_snapshot: snapshot })
     .eq("id", auth.serverId);
   if (error && isSnapshotColumnMissing(error)) {
     ({ error } = await servers.update(heartbeat).eq("id", auth.serverId));
   }
   if (error) throw new Error(`heartbeat update: ${error.message}`);
 
+  const online = snapshot?.online_player_ids ?? [];
+  const looks =
+    !paused && progressEnabled()
+      ? await safely("game looks", () => gameLooks(online), null)
+      : null;
   return bridgeJson({
     ok: true,
     min_bridge_version: auth.server.min_bridge_version,
     paused,
+    // absent when unknown: the server then keeps what it shows
+    ...(looks && { looks }),
   });
 }

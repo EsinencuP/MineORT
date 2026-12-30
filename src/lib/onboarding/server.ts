@@ -1,6 +1,5 @@
 import "server-only";
 import { getCurrentUser } from "@/lib/auth/current-user";
-import { hasAcceptedCurrentRules } from "@/lib/access/store";
 import { hasOpenLoginCode } from "@/lib/bridge/login";
 import { db } from "@/lib/supabase-admin";
 import { computeStage, type OnboardingStage } from "./stage";
@@ -10,7 +9,7 @@ export async function getStageForUser(userId: string): Promise<{
   stage: OnboardingStage;
   whitelistApplied: boolean;
 }> {
-  const [user, memberships, apps, rules, identity, wl] = await Promise.all([
+  const [user, memberships, apps, identity, wl] = await Promise.all([
     db().from("users").select("account_status").eq("id", userId).single(),
     db()
       .from("access_memberships")
@@ -24,7 +23,6 @@ export async function getStageForUser(userId: string): Promise<{
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .limit(1),
-    hasAcceptedCurrentRules(userId),
     db()
       .from("minecraft_identities")
       .select("id, game_identity")
@@ -60,7 +58,6 @@ export async function getStageForUser(userId: string): Promise<{
           decidedAt: app.decided_at as string | null,
         }
       : null,
-    rulesAccepted: await rules,
     hasNick: !!identity.data,
     whitelist,
     gameIdentity:

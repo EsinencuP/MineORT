@@ -2,14 +2,14 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { AchievementList } from "@/components/community/progress-view";
 import { GuildTag } from "@/components/guilds/guild-tag";
-import { MinecraftAvatar } from "@/components/portal/minecraft-avatar";
+import { Figure } from "@/components/players/figure";
+import { PlayerName } from "@/components/players/player-name";
 import { ButtonLink } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { LongText } from "@/components/ui/long-text";
 import { RowLink, RowList } from "@/components/ui/row";
 import { StatLine } from "@/components/ui/stat-line";
 import { Tabs, type Tab } from "@/components/ui/tabs";
-import { ACHIEVEMENTS } from "@/lib/community/achievements";
 import type { Profile } from "@/lib/community/profile";
 import { fullDate, shortDate } from "@/lib/site/dates";
 
@@ -158,16 +158,18 @@ export function ProfileView({
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
         <div className="flex min-w-0 flex-1 basis-80 items-start gap-4 sm:gap-6">
-          <MinecraftAvatar nick={p.nickname} size={96} />
+          <Figure
+            nick={p.nickname}
+            worn={p.look.worn}
+            width={126}
+            label={`Персонаж ${p.nickname}`}
+            className="w-24! sm:w-32!"
+          />
           <div className="min-w-0">
-            <h1 className="break-words">{p.nickname}</h1>
+            <h1>
+              <PlayerName name={p.nickname} look={p.look} />
+            </h1>
             <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
-              {p.title && (
-                <span className="text-warn inline-flex items-center gap-1.5 font-semibold">
-                  <Icon name="trophy" />
-                  {ACHIEVEMENTS[p.title].wear}
-                </span>
-              )}
               {p.guild_slug && (
                 <Link
                   href={`/guilds/${p.guild_slug}`}

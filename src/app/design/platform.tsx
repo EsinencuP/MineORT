@@ -20,6 +20,9 @@ import type { EventView as Event } from "@/lib/social/events";
 import { dayIn } from "@/lib/site/calendar";
 import { COMMUNITY_TZ } from "@/lib/site/dates";
 import type { StageStatus } from "@/lib/projects/work";
+import { RecordsView } from "@/components/players/records-view";
+import type { GameRecord } from "@/lib/community/records";
+import { NO_LOOK, type Look } from "@/lib/community/achievements";
 import { DEFAULT_PRIVACY } from "@/lib/community/privacy";
 import type { Profile } from "@/lib/community/profile";
 import {
@@ -61,7 +64,7 @@ const closed = (): Profile => ({
   rank_name: null,
   rank_level: null,
   bio: "",
-  title: null,
+  look: NO_LOOK,
   lastSeenAt: null,
   stats: [],
   achievements: [],
@@ -80,7 +83,11 @@ const open = (): Profile => ({
   rank_name: "Мастер",
   rank_level: 4,
   bio: "Строю мосты и всё, что с них видно. Ищу напарников на железную дорогу.",
-  title: "raid_contribution",
+  look: {
+    title: "feat_dragon",
+    color: "feat_dragon",
+    worn: ["feat_dragon", "feat_bee"],
+  },
   lastSeenAt: inDays(0),
   stats: [
     { metric: "play_seconds", label: "Время в игре", text: "42 ч 15 мин" },
@@ -88,6 +95,7 @@ const open = (): Profile => ({
     { metric: "mined_blocks", label: "Сломано блоков", text: "61 000" },
   ],
   achievements: [
+    { code: "feat_dragon", earnedAt: inDays(-1) },
     { code: "marker", earnedAt: inDays(-40) },
     { code: "raid_contribution", earnedAt: inDays(-12) },
     { code: "build", earnedAt: inDays(-4) },
@@ -123,6 +131,10 @@ const comment = (n: number, author: string, body: string) => ({
   author_id: author,
   author,
   nick: author,
+  look:
+    author === "Noor_K"
+      ? ({ title: "feat_fish", color: "feat_fish" } as const)
+      : undefined,
   parent_id: null,
   body,
   pinned: false,
@@ -131,6 +143,43 @@ const comment = (n: number, author: string, body: string) => ({
   target_id: "1",
   unread: false,
 });
+
+const records = (): GameRecord[] => {
+  const dragon = {
+    title: "feat_dragon",
+    color: "feat_dragon",
+    worn: ["feat_dragon"],
+  } as Look;
+  const row = (
+    metric: string,
+    label: string,
+    best: [string, string, Look?][],
+  ) => ({
+    metric,
+    label,
+    best: best.map(([nick, text, look = NO_LOOK]) => ({ nick, text, look })),
+  });
+  return [
+    row("play_seconds", "Время в игре", [
+      ["Alex_B", "186 ч", dragon],
+      ["Kai_Stone", "142 ч"],
+      ["Noor_K", "97 ч"],
+    ]),
+    row("mined_blocks", "Сломано блоков", [
+      ["Kai_Stone", "318 400"],
+      ["Alex_B", "201 050", dragon],
+    ]),
+    row("fish_caught", "Поймано рыб", [
+      [
+        "Noor_K",
+        "1 204",
+        { title: null, color: "feat_fish", worn: ["feat_fish"] },
+      ],
+      ["SunnyDay", "310"],
+      ["demo", "12"],
+    ]),
+  ];
+};
 
 const build = (): BuildViewProps => ({
   build: {
@@ -201,7 +250,12 @@ const post: FeedPost = {
   pinned: false,
   createdAt: inDays(-1),
   editedAt: inDays(0),
-  author: { id: "demo", name: "SunnyDay", nick: "SunnyDay" },
+  author: {
+    id: "demo",
+    name: "SunnyDay",
+    nick: "SunnyDay",
+    look: { title: "feat_bee", color: "feat_bee" },
+  },
   images: [],
   likes: 7,
   liked: true,
@@ -424,6 +478,7 @@ const plans = () => (
       toPhone: true,
     }}
     closed={false}
+    guest={false}
     events={events()
       .filter((e) => !e.past)
       .slice(0, 4)}
@@ -809,10 +864,40 @@ export const platformScreens: Record<string, () => React.ReactNode> = {
         awards: [
           { code: "marker", earned_at: inDays(-12) },
           { code: "build", earned_at: inDays(-4) },
+          { code: "feat_bee", earned_at: inDays(-3) },
+          { code: "feat_dragon", earned_at: inDays(-1) },
         ],
+        totals: {
+          diamond_ore: 1240,
+          gold_ore: 3870,
+          fish_caught: 912,
+          mined_blocks: 318_400,
+          elytra_blocks: 640_000,
+          animals_bred: 2210,
+          raids_won: 6,
+          ancient_debris: 112,
+          warden_kills: 1,
+        },
+      }}
+      nick="Kai_Stone"
+      look={{
+        title: "feat_dragon",
+        color: "feat_dragon",
+        worn: ["feat_dragon", "feat_bee"],
+      }}
+      holders={{
+        feat_dragon: { count: 2, first: "Alex_B" },
+        feat_bee: { count: 1, first: "Kai_Stone" },
+        feat_raid: { count: 1, first: "Noor_K" },
       }}
       seasons={[]}
     />
+  ),
+  records: () => (
+    <>
+      <h1 className="mb-5">Рекорды</h1>
+      <RecordsView closed records={records()} />
+    </>
   ),
   bookmarks: () => (
     <div className="mx-auto max-w-3xl">
@@ -919,11 +1004,7 @@ export const platformScreens: Record<string, () => React.ReactNode> = {
   privacy: () => (
     <>
       <h1 className="mb-5">Кто что видит</h1>
-      <PrivacyForm
-        value={{ ...DEFAULT_PRIVACY, title: "build" }}
-        titles={["marker", "build"]}
-        inGuild
-      />
+      <PrivacyForm value={DEFAULT_PRIVACY} looks inGuild />
     </>
   ),
 };

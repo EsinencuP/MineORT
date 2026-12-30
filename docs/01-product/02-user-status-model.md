@@ -264,7 +264,7 @@ stateDiagram-v2
 
 1. Согласие — запись в `rules_acceptances` (`user_id`, `rules_version_id`, `accepted_at`).
 2. Согласие требуется для **текущей мажорной версии** правил. Минорная правка (описка, формулировка) повторного принятия не требует. Текст правил даёт владелец до 01.12 (OD-06); команда не придумывает содержание.
-3. Согласие — предусловие стадии `needs_access`: без него `onboarding_stage=needs_rules`, подача заявки (`applications.submit`) и погашение приглашения (`invitations.redeem`) отклоняются сервером, а не только скрываются в UI (AC-33).
+3. Согласие даётся галочкой в форме заявки или приглашения, отдельной стадии у него нет (решение от 30.12.2026: сначала ник, потом заявка вместе с правилами). Без согласия подача заявки (`applications.submit`) и погашение приглашения (`invitations.redeem`) отклоняются сервером, а не только скрываются в UI (AC-33).
 4. Публикация новой мажорной версии (SC-ADM-03, AC-07) делает согласия предыдущей версии недействительными: у участников с уже одобренным допуском это не отзывает доступ, но блокирует новые заявки и приглашения, показывает баннер «Правила обновлены, подтвердите» и фиксируется в `/dashboard` [ПРЕДЛОЖЕНИЕ КОМАНДЫ]. Нужно ли в этом случае ограничивать вход в игру — [ОПРЕДЕЛИТЬ] (OD-06).
 5. Принятие и просмотр правил для гостя: `/rules` публично; принять правила может только tg_user+ (нужна привязка к `user_id`).
 
@@ -317,7 +317,7 @@ stateDiagram-v2
 
 ## 8. Производный onboarding_stage
 
-`onboarding_stage` — вычисляемое значение (не колонка), используется для CTA (см. [01-information-architecture.md](01-information-architecture.md), §4) и мастера `/start`. Значения: `guest`, `needs_rules`, `needs_nick`, `needs_access`, `application_pending`, `application_rejected`, `access_preparing`, `ready_to_install`, `first_login_pending`, `active`, `restricted`.
+`onboarding_stage` — вычисляемое значение (не колонка), используется для CTA (см. [01-information-architecture.md](01-information-architecture.md), §4) и мастера `/start`. Значения: `guest`, `needs_nick`, `needs_access`, `application_pending`, `application_rejected`, `access_preparing`, `ready_to_install`, `first_login_pending`, `active`, `restricted`.
 
 Вычисляется строго сверху вниз; первое совпавшее условие определяет стадию. `restricted` проверяется раньше всех и перекрывает остальные.
 
@@ -326,7 +326,7 @@ stateDiagram-v2
 | 1 | Нет сессии | `guest` | |
 | 2 | `account_status` ∈ {`suspended`, `banned`} или `membership.status=suspended`; либо `membership.status=revoked` и последняя заявка не `rejected` | `restricted` | Перекрывает всё ниже. `deleted` — сессия невозможна |
 | 3 | Последняя `applications.status=rejected`, членство `revoked`, срок повтора ещё идёт | `application_rejected` | После истечения паузы переходит в `needs_access`; по сути — исключение из п. 2 для отказа |
-| 4 | Не принята актуальная мажорная версия правил **и** нет `membership.status=approved` | `needs_rules` | Для одобренных игроков новая версия правил не меняет стадию, а даёт баннер (§4, п. 4) |
+| 4 | — | — | Стадия `needs_rules` убрана 30.12.2026: правила принимаются вместе с заявкой (§4, п. 3) |
 | 5 | Нет `minecraft_identities` с `binding_status` ∈ {`reserved`, `confirmed`} | `needs_nick` | |
 | 6 | `applications.status=pending` или `membership.status=pending` | `application_pending` | |
 | 7 | Нет членства `approved` (нет заявки, `draft`, `withdrawn`, нет погашенного приглашения) | `needs_access` | |
@@ -341,7 +341,7 @@ stateDiagram-v2
 
 | Ситуация | Измерения | Стадия |
 |---|---|---|
-| Только что вошёл через Telegram | сессия есть, правила не приняты | `needs_rules` |
+| Только что вошёл через Telegram | сессия есть, ника нет | `needs_nick` |
 | Ник выбран, заявка не подана | `reserved`, нет заявки | `needs_access` |
 | Заявка отправлена | `applications.pending` | `application_pending` |
 | Одобрено, MC выключен | `membership.approved`, `desired=on`, `applied_state=pending` | `access_preparing` |
@@ -360,7 +360,7 @@ stateDiagram-v2
 | # | Значение аудита | Комбинация измерений в модели | Стадия |
 |---|---|---|---|
 | 1 | `new` | Нет `users` / нет сессии | `guest` |
-| 2 | `identity_linked` | `users.account_status=active`; Telegram привязан; ник не выбран | `needs_rules` / `needs_nick` |
+| 2 | `identity_linked` | `users.account_status=active`; Telegram привязан; ник не выбран | `needs_nick` |
 | 3 | `minecraft_name_selected` | `minecraft_identities.binding_status=reserved`; нет заявки / приглашения | `needs_access` |
 | 4 | `invite_validated` | `invitations.status=exhausted` (погашено); `membership.approved` | `access_preparing` |
 | 5 | `application_pending` | `applications.status=pending`; `membership.pending` | `application_pending` |

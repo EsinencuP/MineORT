@@ -3,7 +3,8 @@ import { authorsOf } from "@/lib/social/authors";
 import { db } from "@/lib/supabase-admin";
 import { isEnabled } from "@/lib/flags";
 import type { AchievementCode } from "./achievements";
-import { playerStats } from "./activity";
+import { playerTotals } from "./activity";
+import { orderedMetrics } from "./metrics";
 
 export const progressEnabled = () => isEnabled("ff_community_progress");
 
@@ -22,8 +23,8 @@ export async function awardProgress(userId: string, code: AchievementCode) {
 }
 
 export async function playerProgress(userId: string) {
-  const [metrics, awards] = await Promise.all([
-    playerStats(userId),
+  const [totals, awards] = await Promise.all([
+    playerTotals(userId),
     db()
       .from("game_achievements")
       .select("code,earned_at")
@@ -32,7 +33,10 @@ export async function playerProgress(userId: string) {
   ]);
   if (awards.error) throw new Error("player progress lookup failed");
   return {
-    metrics,
+    metrics: orderedMetrics(totals),
+    totals: Object.fromEntries(
+      totals.map((row) => [row.metric, Number(row.value)]),
+    ) as Record<string, number>,
     awards: awards.data as { code: string; earned_at: string }[],
   };
 }

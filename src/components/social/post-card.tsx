@@ -6,6 +6,7 @@ import {
   pinPostAction,
   reportPostAction,
 } from "@/app/actions/social";
+import { PlayerName } from "@/components/players/player-name";
 import { MinecraftAvatar } from "@/components/portal/minecraft-avatar";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
@@ -183,17 +184,16 @@ export function PostCard({
       <header className="flex items-center gap-3">
         <MinecraftAvatar nick={post.author.nick} size={44} />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold">
-            {post.author.nick ? (
-              <Link
-                href={`/players/${encodeURIComponent(post.author.nick)}`}
-                className="underline-offset-4 hover:underline"
-              >
-                {post.author.name}
-              </Link>
-            ) : (
-              post.author.name
-            )}
+          <p className="font-semibold">
+            <PlayerName
+              name={post.author.name}
+              look={post.author.look}
+              href={
+                post.author.nick
+                  ? `/players/${encodeURIComponent(post.author.nick)}`
+                  : undefined
+              }
+            />
           </p>
           <p className="text-ink-muted flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
             {short ? (

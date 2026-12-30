@@ -6,18 +6,20 @@ import { Icon } from "@/components/ui/icon";
 import { DIM_NAMES, DIMS, type Dim } from "@/lib/map/dims";
 
 export type PlaceChoice = { id: string; name: string; icon: string; dim: Dim };
+/** On the list a place also has its point. */
+type Listed = PlaceChoice & { x: number; z: number };
 
 /** So many places are offered at once; the rest are found by name. */
 const SHOWN = 30;
 
-let known: Promise<PlaceChoice[]> | null = null;
+let known: Promise<Listed[]> | null = null;
 /** Every place this player may see, read once, when somebody is about to choose. */
 const readPlaces = () =>
   (known ??= Promise.all(
     DIMS.map(async (dim) => {
       const res = await fetch(`/api/map/markers?dim=${dim}`);
       if (!res.ok) throw new Error(String(res.status));
-      return ((await res.json()) as { markers: PlaceChoice[] }).markers;
+      return ((await res.json()) as { markers: Listed[] }).markers;
     }),
   )
     .then((all) =>
@@ -57,22 +59,29 @@ export function PlaceField({
   link = false,
   value = null,
   label = "Место на карте",
+  onChoose,
 }: {
   name: string;
   /** Sends the address of the place on the map, not its id. */
   link?: boolean;
   value?: PlaceChoice | null;
   label?: string;
+  onChoose?: (place: Listed) => void;
 }) {
   const id = useId();
   const [chosen, choose] = useState(value);
   const [open, setOpen] = useState(false);
-  const [places, setPlaces] = useState<PlaceChoice[] | "failed" | null>(null);
+  const [places, setPlaces] = useState<Listed[] | "failed" | null>(null);
   const [query, setQuery] = useState("");
   const term = query.trim().toLowerCase();
   const found = Array.isArray(places)
     ? places.filter((place) => place.name.toLowerCase().includes(term))
     : [];
+  const take = (place: Listed) => {
+    choose(place);
+    setOpen(false);
+    onChoose?.(place);
+  };
   return (
     <div className="contents">
       <input
@@ -125,7 +134,7 @@ export function PlaceField({
               if (e.key === "Escape") setOpen(false);
               if (e.key !== "Enter") return;
               e.preventDefault();
-              if (found[0]) choose(found[0]);
+              if (found[0]) take(found[0]);
             }}
             className="field min-h-11 w-full"
           />
@@ -136,8 +145,7 @@ export function PlaceField({
                   <button
                     type="button"
                     onClick={() => {
-                      choose(place);
-                      setOpen(false);
+                      take(place);
                     }}
                     className="hover:bg-well rounded-btn flex min-h-11 w-full items-center gap-3 px-2 text-left"
                   >

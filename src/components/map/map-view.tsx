@@ -879,8 +879,11 @@ export function MapView({ backHref = "/" }: { backHref?: string }) {
       e.target instanceof HTMLInputElement ||
       e.target instanceof HTMLSelectElement ||
       e.target instanceof HTMLTextAreaElement
-    )
+    ) {
+      // a window over the map closes from its search field too
+      if (e.key === "Escape" && overlay !== "none") setOverlay("none");
       return;
+    }
     if (e.key === "Escape") {
       if (overlay !== "none") setOverlay("none");
       else if (area.open) area.close();

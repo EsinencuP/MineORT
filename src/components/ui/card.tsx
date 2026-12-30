@@ -1,8 +1,12 @@
 import type { ComponentProps } from "react";
 
-export function Card({ className = "", ...props }: ComponentProps<"section">) {
+export function Card({
+  as: Tag = "section",
+  className = "",
+  ...props
+}: Omit<ComponentProps<"section">, "ref"> & { as?: "section" | "li" }) {
   return (
-    <section
+    <Tag
       className={`bg-surface [:where(&)]:border-line rounded-card border p-4 sm:p-5 ${className}`}
       {...props}
     />

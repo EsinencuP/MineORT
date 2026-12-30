@@ -11,9 +11,11 @@ import {
   submitApplication,
   withdrawApplication,
 } from "@/lib/access/store";
+import { messageFor } from "@/lib/access/messages";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { confirmGameLogin, unlinkGame } from "@/lib/bridge/login";
 import { safeReturnTo } from "@/lib/auth/session-policy";
+import { answerAt } from "./run";
 
 const str = (v: FormDataEntryValue | null) =>
   typeof v === "string" ? v.trim() : "";
@@ -30,6 +32,24 @@ async function ensureRulesAccepted(userId: string, formData: FormData) {
   await acceptRules(userId, current.id);
 }
 
+async function attempt(
+  formData: FormData,
+  fallbackPath: string,
+  fn: (userId: string) => Promise<unknown>,
+) {
+  const back = safeReturnTo(str(formData.get("return_to")) || fallbackPath);
+  const user = await getCurrentUser();
+  if (!user)
+    redirect(`/api/auth/telegram/start?return_to=${encodeURIComponent(back)}`);
+  try {
+    await fn(user.userId);
+    return { back };
+  } catch (e) {
+    if (!(e instanceof AccessError)) throw e;
+    return { back, error: e.code as string };
+  }
+}
+
 /** Runs a mutation as the signed-in user; always ends in a redirect with ?error=code or ?ok=1. */
 async function run(
   formData: FormData,
@@ -37,20 +57,16 @@ async function run(
   okKey: string,
   fn: (userId: string) => Promise<unknown>,
 ): Promise<never> {
-  const back = safeReturnTo(str(formData.get("return_to")) || fallbackPath);
-  const user = await getCurrentUser();
-  if (!user)
-    redirect(`/api/auth/telegram/start?return_to=${encodeURIComponent(back)}`);
-  let error: string | null = null;
-  try {
-    await fn(user.userId);
-  } catch (e) {
-    if (!(e instanceof AccessError)) throw e;
-    error = e.code;
-  }
-  const url = new URL(back, "http://x");
-  url.searchParams.set(error ? "error" : "ok", error ?? okKey);
-  redirect(url.pathname + url.search);
+  const { back, error } = await attempt(formData, fallbackPath, fn);
+  answerAt(back, error ? { error } : { ok: okKey });
+}
+
+/** The same for a `KeepForm`: a refusal comes back as words, and what was typed is not lost. */
+async function runForm(...args: Parameters<typeof run>): Promise<string> {
+  const [formData, fallbackPath, okKey, fn] = args;
+  const { back, error } = await attempt(formData, fallbackPath, fn);
+  if (error) return messageFor(error)!;
+  answerAt(back, { ok: okKey });
 }
 
 export async function acceptRulesAction(formData: FormData) {
@@ -60,13 +76,13 @@ export async function acceptRulesAction(formData: FormData) {
 }
 
 export async function reserveNickAction(formData: FormData) {
-  return run(formData, "/onboarding/minecraft", "nick", (uid) =>
+  return runForm(formData, "/onboarding/minecraft", "nick", (uid) =>
     reserveNickname(uid, str(formData.get("nick"))),
   );
 }
 
 export async function redeemInvitationAction(formData: FormData) {
-  return run(formData, "/onboarding/minecraft", "invite", async (uid) => {
+  return runForm(formData, "/onboarding/minecraft", "invite", async (uid) => {
     await ensureRulesAccepted(uid, formData);
     await redeemInvitation(uid, str(formData.get("token")));
   });
@@ -83,7 +99,7 @@ export async function submitApplicationAction(formData: FormData) {
     ]
       .filter(Boolean)
       .join("\n") || str(formData.get("text"));
-  return run(formData, "/onboarding/minecraft", "applied", async (uid) => {
+  return runForm(formData, "/onboarding/minecraft", "applied", async (uid) => {
     await ensureRulesAccepted(uid, formData);
     await submitApplication(uid, text.slice(0, 1000) || null);
   });

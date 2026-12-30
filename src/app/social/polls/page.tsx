@@ -285,7 +285,11 @@ export default async function PollsPage({
       {viewer.cls === "guest" ? (
         <EmptyState
           title="Голосования видят вошедшие игроки"
-          action={<ButtonLink href="/login">Войти через Telegram</ButtonLink>}
+          action={
+            <ButtonLink href="/login?return_to=%2Fsocial%2Fpolls">
+              Войти через Telegram
+            </ButtonLink>
+          }
         />
       ) : polls === null ? (
         <ErrorState

@@ -17,6 +17,7 @@ import {
   type Channel,
   type Preferences,
 } from "./preferences";
+import { ACHIEVEMENTS, FEATS, isAchievement, isFeat } from "./achievements";
 import {
   commentPath,
   discussionsEnabled,
@@ -25,6 +26,7 @@ import {
 } from "./discussions";
 import { getProject } from "@/lib/projects/store";
 import { buildsEnabled, getBuild } from "@/lib/social/builds";
+import { authorsOf } from "@/lib/social/authors";
 import { getFeedPost } from "@/lib/social/store";
 import { smsEnabled, smsMessage } from "./sms";
 
@@ -61,10 +63,18 @@ export type Notification = {
   category: Category;
   target_type: string;
   target_id: string;
+  /** An achievement is named here: "achievement:<code>". */
+  dedupe_key?: string;
   due_at: string;
   read_at: string | null;
   removed_at: string | null;
 };
+
+/** Which achievement a message is about. */
+export function achievementOf({ kind, dedupe_key }: Notification) {
+  const code = kind === "achievement" && dedupe_key?.split(":")[1];
+  return isAchievement(code) ? code : null;
+}
 
 export const notificationsEnabled = () =>
   isEnabled("ff_community_notifications");
@@ -141,6 +151,9 @@ export function visibleOnChannel(
   );
 }
 
+const short = (text: string, most = 120) =>
+  text.length > most ? `${text.slice(0, most)}…` : text;
+
 export type NotificationTarget = {
   title: string;
   /** The event itself, for messages that show its time and buttons. */
@@ -150,6 +163,19 @@ export type NotificationTarget = {
   scope: string;
   reply?: { type: ThreadType; targetId: string; commentId: string };
 };
+
+/** Whose application it is: the nickname, or the name in Telegram. */
+async function applicantOf(id: string) {
+  const { data, error } = await db()
+    .from("applications")
+    .select("user_id")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(`applicant: ${error.message}`);
+  const user = data?.user_id as string | undefined;
+  const name = user && (await authorsOf([user])).get(user)?.name;
+  return name ? `Заявка: ${name}` : "Открыть заявки";
+}
 
 export async function notificationTarget(
   notification: Notification,
@@ -172,8 +198,11 @@ export async function notificationTarget(
   if (notification.target_type === "comment" && discussionsEnabled()) {
     const comment = await getComment(viewer, notification.target_id);
     if (!comment) return null;
+    const author = (await authorsOf([comment.author_id])).get(
+      comment.author_id,
+    );
     return {
-      title: "Открыть ответ",
+      title: `${author?.name ?? "Игрок"}: ${short(comment.body)}`,
       href: commentPath(comment),
       deadline: null,
       scope: `${comment.target_type}:${comment.target_id}`,
@@ -190,12 +219,10 @@ export async function notificationTarget(
     return {
       title:
         notification.kind === "announcement"
-          ? post.body.length > 300
-            ? `${post.body.slice(0, 300)}…`
-            : post.body
+          ? short(post.body, 300)
           : notification.kind === "comment_reply"
-            ? `${post.author.name}: ${post.body.length > 120 ? `${post.body.slice(0, 120)}…` : post.body}`
-            : "Открыть публикацию",
+            ? `${post.author.name}: ${short(post.body)}`
+            : short(post.body) || "Открыть публикацию",
       href: `/social/post/${post.id}`,
       deadline: null,
       scope: `post:${post.id}`,
@@ -226,7 +253,9 @@ export async function notificationTarget(
     if (!(await isStaff(viewer.userId))) return null;
     const application = notification.target_type === "application";
     return {
-      title: application ? "Открыть заявки" : "Открыть жалобы",
+      title: application
+        ? await applicantOf(notification.target_id)
+        : "Открыть жалобы",
       href: application ? "/admin/applications" : "/admin/moderation",
       deadline: null,
       scope: "category:staff",
@@ -244,9 +273,9 @@ export async function notificationTarget(
     return {
       title:
         data.status === "approved"
-          ? "Вас приняли. Адрес сервера на главной странице сайта"
-          : "Заявка отклонена. Причина на главной странице сайта",
-      href: "/dashboard",
+          ? "Вас приняли. Что делать дальше, написано на главной"
+          : "Заявка отклонена. Причина написана на главной",
+      href: "/",
       deadline: null,
       scope: `application:${notification.target_id}`,
     };
@@ -271,8 +300,13 @@ export async function notificationTarget(
     isEnabled("ff_community_progress") &&
     notification.target_id === viewer.userId
   ) {
+    const code = achievementOf(notification);
     return {
-      title: "Ваши достижения",
+      title: !code
+        ? "Ваши достижения"
+        : isFeat(code)
+          ? `${FEATS[code].title}. Награда: ${FEATS[code].item.toLowerCase()}, тег и цвет ника`
+          : ACHIEVEMENTS[code].title,
       href: "/dashboard/progress",
       deadline: null,
       scope: `progress:${viewer.userId}`,

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PlayerName } from "@/components/players/player-name";
 import { MinecraftAvatar } from "@/components/portal/minecraft-avatar";
 import type { Member } from "@/lib/community/profile";
 import { withBack } from "@/lib/nav/back";
@@ -12,7 +13,7 @@ export function PlayerCard({ p, back }: { p: Member; back?: string }) {
     >
       <MinecraftAvatar nick={p.nickname} size={48} />
       <span className="min-w-0">
-        <span className="block truncate font-semibold">{p.nickname}</span>
+        <PlayerName name={p.nickname} look={p.look} className="font-semibold" />
         {p.guild_tag && p.guild_color && (
           <span className="mt-0.5 flex items-center gap-2 text-sm">
             <GuildTag tag={p.guild_tag} color={p.guild_color} />

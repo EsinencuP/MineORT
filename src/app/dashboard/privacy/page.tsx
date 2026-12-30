@@ -1,9 +1,8 @@
 import { redirect } from "next/navigation";
 import { PrivacyForm } from "@/components/players/privacy-form";
 import { SettingsFrame } from "@/components/portal/settings-frame";
-import { isAchievement } from "@/lib/community/achievements";
 import { getPrivacy } from "@/lib/community/profile";
-import { playerProgress } from "@/lib/community/progress";
+import { progressEnabled } from "@/lib/community/progress";
 import { requireFlag } from "@/lib/flags";
 import { getMyGuild } from "@/lib/guilds/store";
 import { safely } from "@/lib/safe";
@@ -17,10 +16,9 @@ export default async function PrivacyPage({
   await requireFlag("ff_p1a");
   const viewer = await getViewer();
   if (!viewer.userId) redirect("/login");
-  const [sp, value, progress, mine] = await Promise.all([
+  const [sp, value, mine] = await Promise.all([
     searchParams,
     getPrivacy(viewer.userId),
-    safely("titles", () => playerProgress(viewer.userId!), null),
     safely("my guild", () => getMyGuild(viewer.userId!), null),
   ]);
   return (
@@ -31,9 +29,7 @@ export default async function PrivacyPage({
     >
       <PrivacyForm
         value={value}
-        titles={(progress?.awards ?? [])
-          .map((a) => a.code)
-          .filter(isAchievement)}
+        looks={progressEnabled()}
         inGuild={!!mine?.guild}
       />
     </SettingsFrame>

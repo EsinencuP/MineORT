@@ -7,7 +7,6 @@ export type OnboardingStage =
   | "guest"
   | "restricted"
   | "application_rejected"
-  | "needs_rules"
   | "needs_nick"
   | "application_pending"
   | "needs_access"
@@ -21,7 +20,6 @@ export type StageInput = {
   accountStatus: string | null;
   membership: "pending" | "approved" | "suspended" | "revoked" | null;
   lastApplication: { status: string; decidedAt: string | null } | null;
-  rulesAccepted: boolean;
   hasNick: boolean;
   whitelist: { desired: string; applied: string } | null;
   gameIdentity: "unconfirmed" | "confirmed" | null;
@@ -56,7 +54,6 @@ export function computeStage(i: StageInput): OnboardingStage {
     return "application_rejected";
   }
 
-  if (!i.rulesAccepted && i.membership !== "approved") return "needs_rules";
   if (!i.hasNick) return "needs_nick";
   if (i.lastApplication?.status === "pending" || i.membership === "pending")
     return "application_pending";
@@ -90,12 +87,6 @@ export function ctaFor(stage: OnboardingStage): Cta {
         label: "Заявка отклонена",
         href: "/dashboard",
         secondary: { label: "Как играть", href: "/guide" },
-      };
-    case "needs_rules":
-      return {
-        label: "Принять правила",
-        href: "/onboarding/minecraft",
-        secondary: { label: "Читать правила", href: "/rules" },
       };
     case "needs_nick":
       return {

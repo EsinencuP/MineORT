@@ -234,7 +234,7 @@ test("visibility: guest sees only news; a player without admission reads but can
   const alice = await asUser(browser, "alice");
   await openComposer(alice);
   await alice.getByLabel("Текст записи").fill(`Новость ${TAG}`);
-  await alice.getByRole("button", { name: "Ещё", exact: true }).click();
+  await alice.locator("summary", { hasText: "Ещё" }).click();
   await alice.getByLabel("Официальная новость").check();
   await alice.getByLabel("Закрепить").check();
   await alice.getByRole("button", { name: "Опубликовать" }).click();

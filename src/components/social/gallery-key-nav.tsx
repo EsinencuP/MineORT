@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 
 /** ← / → move between images, Esc returns to the grid (the page keeps working without JavaScript). */
 export function GalleryKeyNav({
@@ -14,7 +14,8 @@ export function GalleryKeyNav({
   back: string;
 }) {
   const router = useRouter();
-  useEffect(() => {
+  // with the picture itself, so that a key pressed right after it has changed is not lost
+  useLayoutEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       // an open menu or window takes the keys itself

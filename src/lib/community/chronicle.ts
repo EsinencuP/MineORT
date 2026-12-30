@@ -1,5 +1,6 @@
 import "server-only";
 import type { IconName } from "@/components/ui/icon";
+import { FEATS, isFeat } from "@/lib/community/achievements";
 import { rankOf } from "@/lib/community/profile";
 import { isEnabled, type FlagName } from "@/lib/flags";
 import type { Viewer } from "@/lib/social/viewer";
@@ -23,6 +24,13 @@ export const CHRONICLE_KINDS = {
     icon: "book",
     flag: "ff_community_progress",
     href: () => "/map",
+  },
+  feat: {
+    title: "Подвиги",
+    note: "Подвиг",
+    icon: "trophy",
+    flag: "ff_community_progress",
+    href: (t) => `/players/${encodeURIComponent(t)}?tab=achievements`,
   },
   build: {
     title: "Постройки",
@@ -103,7 +111,9 @@ export async function listChronicle(
     lines: rows.map((r) => ({
       kind: r.kind,
       at: r.at,
-      title: r.title ?? discoveryName(r.target) ?? r.target,
+      title: isFeat(r.title)
+        ? FEATS[r.title].title
+        : (r.title ?? discoveryName(r.target) ?? r.target),
       who: r.who,
       href: CHRONICLE_KINDS[r.kind].href(r.target),
     })),

@@ -91,7 +91,11 @@ export const miniAppScreens: Record<string, () => React.ReactNode> = {
       <MeTab
         name="Steve_01"
         nick="Steve_01"
-        title="explorer"
+        look={{
+          title: "feat_midas",
+          color: "feat_midas",
+          worn: ["feat_midas", "feat_debris"],
+        }}
         guild={{ name: "Каменщики", slug: "masons" }}
         stats={[
           { label: "В игре", text: "27 ч" },

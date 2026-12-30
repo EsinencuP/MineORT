@@ -18,6 +18,7 @@ import { ImagePicker } from "@/components/social/image-picker";
 import { LocalDateTimeInput } from "@/components/social/local-datetime-input";
 import { PendingButton } from "@/components/social/pending-button";
 import { Card } from "@/components/ui/card";
+import { KeepForm } from "@/components/ui/keep-form";
 import { Page, PageHead } from "@/components/ui/page";
 import { Tabs } from "@/components/ui/tabs";
 import { requireUser } from "@/lib/auth/guards";
@@ -203,7 +204,7 @@ export default async function EditEventPage({
                     label: "Событие",
                     content: (
                       <Card aria-label="Событие">
-                        <form
+                        <KeepForm
                           action={saveEventAction}
                           className="flex flex-col gap-4"
                         >
@@ -219,7 +220,7 @@ export default async function EditEventPage({
                           >
                             Сохранить
                           </PendingButton>
-                        </form>
+                        </KeepForm>
                       </Card>
                     ),
                   },

@@ -208,7 +208,7 @@ export function MarkerList(props: {
       >
         {props.markers.length === 0 && (
           <li style={{ color: "var(--ink-soft)", padding: u(g, 3) }}>
-            {props.total === 0 ? props.emptyText : "Ничего не найдено."}
+            {props.query ? "Ничего не найдено." : props.emptyText}
           </li>
         )}
         {props.markers.map((m) => {
@@ -406,7 +406,7 @@ export function MarkerCard(props: {
           На карте
         </TextButton>
         {m.bookmarked !== undefined && (
-          <form action={bookmarkAction} className="col-span-2">
+          <form action={bookmarkAction}>
             <input type="hidden" name="type" value="marker" />
             <input type="hidden" name="target" value={m.id} />
             <input type="hidden" name="return_to" value={`/map?m=${m.id}`} />
@@ -416,19 +416,15 @@ export function MarkerCard(props: {
               value={m.bookmarked ? "1" : "0"}
             />
             <TextButton theme={theme} type="submit" className="w-full">
-              {m.bookmarked ? "Убрать закладку" : "В закладки"}
+              {m.bookmarked ? "Из закладок" : "В закладки"}
             </TextButton>
           </form>
         )}
-        {m.canDelete && (
-          <TextButton
-            theme={theme}
-            icon={icon("trash")}
-            onClick={props.onDelete}
-          >
-            Удалить
-          </TextButton>
-        )}
+        <CopyLink
+          theme={theme}
+          path={`/map?m=${m.id}`}
+          className={m.bookmarked === undefined ? "col-span-2" : ""}
+        />
         {m.canEdit && (
           <TextButton
             theme={theme}
@@ -437,6 +433,15 @@ export function MarkerCard(props: {
             onClick={props.onEdit}
           >
             Настроить
+          </TextButton>
+        )}
+        {m.canDelete && (
+          <TextButton
+            theme={theme}
+            icon={icon("trash")}
+            onClick={props.onDelete}
+          >
+            Удалить
           </TextButton>
         )}
         {props.signedIn &&
@@ -453,6 +458,32 @@ export function MarkerCard(props: {
           )}
       </div>
     </Panel>
+  );
+}
+
+function CopyLink(props: {
+  theme: AtlasTheme;
+  path: string;
+  className: string;
+}) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <TextButton
+      theme={props.theme}
+      className={props.className}
+      onClick={() =>
+        // without the permission the address of the page is still there to copy
+        navigator.clipboard
+          .writeText(window.location.origin + props.path)
+          .then(() => {
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+          })
+          .catch(() => undefined)
+      }
+    >
+      <span aria-live="polite">{copied ? "Скопировано" : "Ссылка"}</span>
+    </TextButton>
   );
 }
 
@@ -632,11 +663,13 @@ export function MarkerEditor(props: {
                 </button>
               ))}
             </div>
-            {d.visibility === "public" && (
-              <div className="atlas-hint">
-                Публичную метку остальные увидят после проверки модератором.
-              </div>
-            )}
+            <div className="atlas-hint">
+              {d.visibility === "public"
+                ? "Публичную метку остальные увидят после проверки модератором."
+                : d.visibility === "guild"
+                  ? "Метку увидит ваша гильдия."
+                  : "Метку видите только вы."}
+            </div>
           </>
         )}
         {props.canLabel &&

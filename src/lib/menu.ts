@@ -8,6 +8,8 @@ export type MenuItem = {
   /** Other path prefixes that belong to this page (highlights it as the current one). */
   also?: string[];
   icon: IconName;
+  /** Other words people look for it by. */
+  words?: string;
   /** Its caption in the bottom bar of a phone; the pages without one are under "Ещё". */
   dock?: string;
 };
@@ -33,10 +35,17 @@ export const MENU: MenuBlock[] = [
     icon: "comment",
     unfolded: true,
     children: [
-      { label: "Лента", href: "/social", icon: "feed", dock: "Лента" },
+      {
+        label: "Лента",
+        href: "/social",
+        words: "новости хроника записи посты",
+        icon: "feed",
+        dock: "Лента",
+      },
       {
         label: "Галерея",
         href: "/social/gallery",
+        words: "скриншоты снимки постройки",
         icon: "image",
         also: ["/social/builds"],
       },
@@ -44,6 +53,7 @@ export const MENU: MenuBlock[] = [
         label: "Голосования",
         href: "/social/polls",
         flag: "ff_p1b_social",
+        words: "опросы",
         icon: "poll",
       },
     ],
@@ -52,6 +62,7 @@ export const MENU: MenuBlock[] = [
     label: "Планы",
     href: "/social/calendar",
     flag: "ff_p1a",
+    words: "события проекты календарь стройки",
     icon: "calendar",
     also: ["/social/projects"],
     dock: "Планы",
@@ -60,6 +71,7 @@ export const MENU: MenuBlock[] = [
     label: "Карта",
     href: "/map",
     flag: "ff_p1c_atlas",
+    words: "метки места порталы мир",
     icon: "map",
     dock: "Карта",
   },
@@ -67,6 +79,7 @@ export const MENU: MenuBlock[] = [
     label: "Игроки",
     href: "/players",
     flag: "ff_p1a",
+    words: "гильдии рекорды ники профиль участники",
     icon: "users",
     also: ["/guilds"],
   },
@@ -75,8 +88,18 @@ export const MENU: MenuBlock[] = [
     href: "/start",
     icon: "help",
     children: [
-      { label: "Подключиться", href: "/start", icon: "play" },
-      { label: "Как играть", href: "/guide", icon: "book" },
+      {
+        label: "Подключиться",
+        href: "/start",
+        words: "адрес сервер ip версия вход",
+        icon: "play",
+      },
+      {
+        label: "Как играть",
+        href: "/guide",
+        words: "гайд инструкция команды",
+        icon: "book",
+      },
       { label: "Правила", href: "/rules", icon: "rules" },
     ],
   },
@@ -90,29 +113,34 @@ export const ACCOUNT: MenuItem[] = [
     label: "Уведомления",
     href: INBOX,
     flag: "ff_community_notifications",
+    words: "ответы оповещения",
     icon: "bell",
   },
   {
     label: "Сообщения",
     href: "/dashboard/messages",
     flag: "ff_community_sms",
+    words: "личные чат переписка",
     icon: "mail",
   },
   {
     label: "Достижения",
     href: "/dashboard/progress",
     flag: "ff_community_progress",
+    words: "титул теги награды крылья подвиги статистика сезоны",
     icon: "trophy",
   },
   {
     label: "Закладки",
     href: "/dashboard/bookmarks",
     flag: "ff_social_comments",
+    words: "сохранённое избранное",
     icon: "bookmark",
   },
   {
     label: "Настройки",
     href: "/dashboard?tab=settings",
+    words: "приватность профиль telegram тема выход аккаунт",
     icon: "settings",
     also: [
       "/dashboard/privacy",

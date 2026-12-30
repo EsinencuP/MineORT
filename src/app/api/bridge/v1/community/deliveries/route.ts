@@ -1,6 +1,8 @@
 import type { NextRequest } from "next/server";
 import { authenticateBridge, bridgeJson, isAuthError } from "@/lib/bridge/auth";
+import { FEATS, isFeat } from "@/lib/community/achievements";
 import {
+  achievementOf,
   mutedScopes,
   notificationLabels,
   notificationPreferences,
@@ -95,6 +97,7 @@ export async function POST(req: NextRequest) {
         return null;
       }
       const base = { player: out_player, lease: out_lease };
+      const code = achievementOf(item);
       return sms
         ? { ...base, from: sms.sender, text: sms.body }
         : {
@@ -102,6 +105,11 @@ export async function POST(req: NextRequest) {
             text: `${notificationLabels[item.kind] ?? "MineOrt"}: ${target.title}`,
             url: new URL(target.href, process.env.APP_URL || req.nextUrl.origin)
               .href,
+            // a heavy achievement is told to the whole server
+            ...(isFeat(code) && {
+              feat: FEATS[code].title,
+              color: FEATS[code].ink[1],
+            }),
           };
     }),
   );

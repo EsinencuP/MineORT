@@ -14,7 +14,6 @@ const base: StageInput = {
   accountStatus: "active",
   membership: null,
   lastApplication: null,
-  rulesAccepted: true,
   hasNick: true,
   whitelist: null,
   gameIdentity: "unconfirmed",
@@ -31,8 +30,7 @@ describe("onboarding_stage (section 8, top to bottom)", () => {
   it("guest without a session", () =>
     expect(stage({ signedIn: false })).toBe("guest"));
 
-  it("walks the path: rules -> nick -> access -> pending", () => {
-    expect(stage({ rulesAccepted: false, hasNick: false })).toBe("needs_rules");
+  it("walks the path: nick -> access -> pending", () => {
     expect(stage({ hasNick: false })).toBe("needs_nick");
     expect(stage({})).toBe("needs_access");
     expect(
@@ -64,13 +62,6 @@ describe("onboarding_stage (section 8, top to bottom)", () => {
       "application_rejected",
     );
     expect(stage(rejected(8))).toBe("needs_access");
-  });
-
-  it("new rules block only people without admission; admitted players are not pushed back", () => {
-    expect(stage({ rulesAccepted: false })).toBe("needs_rules");
-    expect(
-      stage({ rulesAccepted: false, ...approved, gameIdentity: "confirmed" }),
-    ).toBe("active");
   });
 
   it("access_preparing until the server confirms (pending, failed, drift, desired off)", () => {
@@ -123,7 +114,6 @@ describe("main CTA per stage", () => {
     "guest",
     "restricted",
     "application_rejected",
-    "needs_rules",
     "needs_nick",
     "application_pending",
     "needs_access",
@@ -142,7 +132,6 @@ describe("main CTA per stage", () => {
   });
 
   it("matches the documented targets", () => {
-    expect(ctaFor("needs_rules").href).toBe("/onboarding/minecraft");
     expect(ctaFor("needs_access").href).toBe("/onboarding/minecraft");
     expect(ctaFor("application_pending").href).toBe("/dashboard");
     // nothing to install yet: the cabinet shows how the access goes

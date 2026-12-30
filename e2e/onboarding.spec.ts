@@ -111,22 +111,9 @@ test("the main CTA follows onboarding_stage without logging in again", async ({
   const carol = await asUser(browser, "carol");
   await carol.goto("/");
   await expect(
-    carol.getByRole("main").getByRole("link", { name: "Принять правила" }),
-  ).toHaveAttribute("href", "/onboarding/minecraft");
-
-  const id = await userId("carol");
-  const { data: rules } = await db
-    .from("rules_versions")
-    .select("id")
-    .eq("version_major", major)
-    .single();
-  await db
-    .from("rules_acceptances")
-    .insert({ user_id: id, rules_version_id: rules!.id });
-  await carol.goto("/");
-  await expect(
     carol.getByRole("main").getByRole("link", { name: "Указать ник" }),
-  ).toBeVisible();
+  ).toHaveAttribute("href", "/onboarding/minecraft");
+  const id = await userId("carol");
 
   await db
     .from("minecraft_identities")
@@ -143,7 +130,7 @@ test("the main CTA follows onboarding_stage without logging in again", async ({
     .single();
   await carol.goto("/");
   await expect(
-    carol.getByRole("heading", { name: "Заявка на рассмотрении" }),
+    carol.getByRole("heading", { name: "Заявка у администрации" }),
   ).toBeVisible();
   await db
     .from("applications")

@@ -9,6 +9,8 @@ import {
 } from "@/components/notifications/inbox-view";
 import { CopyButton } from "@/components/portal/copy-button";
 import { GameCodeForm } from "@/components/portal/game-code-form";
+import { Figure } from "@/components/players/figure";
+import { PlayerName } from "@/components/players/player-name";
 import { MinecraftAvatar } from "@/components/portal/minecraft-avatar";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { ButtonLink } from "@/components/ui/button";
@@ -21,6 +23,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import {
   ACHIEVEMENTS,
   type AchievementCode,
+  type Look,
 } from "@/lib/community/achievements";
 import type { Cta } from "@/lib/onboarding/stage";
 import type { PublicServerInfo } from "@/lib/site/server-status";
@@ -296,7 +299,7 @@ export function EventsTab({
 export type MeProps = {
   name: string;
   nick: string | null;
-  title: AchievementCode | null;
+  look: Look;
   guild: { name: string; slug: string } | null;
   stats: { label: string; text: string }[];
   achievements: AchievementCode[];
@@ -322,14 +325,11 @@ export function MeTab(p: MeProps) {
   return (
     <>
       <div className="flex items-center gap-4">
-        <MinecraftAvatar nick={p.nick} size={72} />
+        <Figure nick={p.nick} worn={p.look.worn} width={90} />
         <div className="min-w-0">
-          <h1 className={`${TITLE} break-words`}>{p.nick ?? p.name}</h1>
-          {p.title && (
-            <p className="text-gold mt-1 text-sm font-semibold">
-              {ACHIEVEMENTS[p.title].wear}
-            </p>
-          )}
+          <h1 className={TITLE}>
+            <PlayerName name={p.nick ?? p.name} look={p.look} />
+          </h1>
           {p.guild && (
             <Link
               href={`/guilds/${p.guild.slug}`}

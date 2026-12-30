@@ -199,6 +199,7 @@ async function PlayerPage({
         id: post.id,
         name: post.author.name,
         nick: post.author.nick,
+        look: post.author.look,
         body: post.body,
         createdAt: post.createdAt,
         image: post.images[0]
@@ -211,8 +212,8 @@ async function PlayerPage({
       stats={[
         { label: "В игре", value: activity?.playTime ?? null },
         { label: "Последний вход", value: activity?.lastLogin ?? null },
-        { label: "Событий", value: activity?.events ?? null },
-        { label: "Достижений", value: activity?.achievements ?? null },
+        { label: "События", value: activity?.events ?? null },
+        { label: "Достижения", value: activity?.achievements ?? null },
       ]}
     />
   );

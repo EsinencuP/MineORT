@@ -22,19 +22,19 @@ const STEP: Partial<
     { title: string; text?: string; button?: string; href?: string }
   >
 > = {
-  needs_rules: {
-    title: "Примите правила",
-    text: "После этого можно будет указать ник и получить доступ.",
+  needs_nick: {
+    title: "Укажите ник в Minecraft",
+    text: "Для него откроется доступ на сервер.",
+    button: "Указать ник",
   },
-  needs_nick: { title: "Укажите ник в Minecraft", button: "Указать ник" },
   needs_access: {
     title: "Получите доступ",
     text: "Подойдёт приглашение от участника или короткая заявка.",
     button: "Получить доступ",
   },
   application_pending: {
-    title: "Заявка на рассмотрении",
-    text: "Ответ придёт сюда. Делать ничего не нужно.",
+    title: "Заявка у администрации",
+    text: "Ответ придёт в уведомления. Делать ничего не нужно.",
     button: "Посмотреть заявку",
     href: "/onboarding/minecraft",
   },
@@ -65,11 +65,11 @@ const CODE = new Set<OnboardingStage>([
   "first_login_pending",
 ]);
 
-/** Nothing has been asked for yet, so there is nothing to follow. */
+/** Until the administration has answered, the title already says everything. */
 const FRESH = new Set<OnboardingStage>([
-  "needs_rules",
   "needs_nick",
   "needs_access",
+  "application_pending",
 ]);
 
 /** The one thing that stands between a person and the game; nothing for those who already play. */

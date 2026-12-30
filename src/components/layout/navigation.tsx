@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui/icon";
 import { TabLinks } from "@/components/ui/tab-links";
 import { INBOX, pagesOf, type MenuBlock, type MenuItem } from "@/lib/menu";
 import { activeIndex } from "@/lib/nav/active";
+import { returnHere } from "@/lib/nav/back";
 import { AccountMenu, type Account } from "./account-menu";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -83,9 +84,15 @@ function Logo({ className = "" }: { className?: string }) {
 function matches(pages: MenuItem[], search: string) {
   const query = search.trim().toLocaleLowerCase("ru");
   return pages.filter((page) =>
-    page.label.toLocaleLowerCase("ru").includes(query),
+    `${page.label} ${page.words ?? ""}`
+      .toLocaleLowerCase("ru")
+      .split(" ")
+      .some((word) => word.startsWith(query)),
   );
 }
+
+/** What was typed may be a nickname. */
+const NICK = /^\w{3,16}$/;
 
 function Search({
   value,
@@ -98,7 +105,7 @@ function Search({
 }) {
   return (
     <label className={`relative block ${className}`}>
-      <span className="sr-only">Поиск разделов</span>
+      <span className="sr-only">Поиск раздела или игрока</span>
       <Icon
         name="search"
         className="text-ink-muted pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2"
@@ -107,7 +114,7 @@ function Search({
         type="search"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="Найти раздел"
+        placeholder="Раздел или ник"
         className="bg-well text-ink placeholder:text-ink-muted min-h-11 w-full rounded-full border border-transparent pr-3 pl-11 placeholder:opacity-100"
       />
     </label>
@@ -203,8 +210,10 @@ function Panel({
   bell,
   current,
   unread,
-}: NavigationProps & { current?: MenuItem; unread: number }) {
+  login,
+}: NavigationProps & { current?: MenuItem; unread: number; login: string }) {
   const [search, setSearch] = useState("");
+  const players = blocks.find((block) => block.href === "/players");
   const found = search.trim()
     ? matches([...pagesOf(blocks), ...own], search)
     : null;
@@ -234,7 +243,19 @@ function Panel({
                 </Link>
               </li>
             ))}
-            {!found.length && <li>{NOTHING}</li>}
+            {players && NICK.test(search.trim()) && (
+              <li>
+                <Link
+                  href={`${players.href}?q=${search.trim()}`}
+                  onClick={() => setSearch("")}
+                  className="hover:bg-well rounded-btn flex min-h-11 items-center gap-3 px-2.5 font-semibold"
+                >
+                  <Icon name="search" size={24} className="text-ink-muted" />
+                  <span className="truncate">Игрок {search.trim()}</span>
+                </Link>
+              </li>
+            )}
+            {!found.length && !NICK.test(search.trim()) && <li>{NOTHING}</li>}
           </ul>
         ) : (
           <ul className="flex flex-col gap-1">
@@ -270,7 +291,7 @@ function Panel({
           <>
             {account === null && (
               <ButtonLink
-                href="/login"
+                href={login}
                 className="wide:order-none wide:flex-1 order-last w-full"
               >
                 Войти
@@ -285,7 +306,7 @@ function Panel({
 }
 
 /** The public page has no side panel: the same sections stand over the picture. */
-function PublicBar({ blocks }: { blocks: MenuBlock[] }) {
+function PublicBar({ blocks, login }: { blocks: MenuBlock[]; login: string }) {
   return (
     <header className="site-chrome public-bar border-line bg-paper sticky top-0 z-20 hidden border-b md:block">
       <div className="mx-auto flex min-h-16 max-w-6xl items-center gap-2 px-4 sm:px-8">
@@ -310,7 +331,7 @@ function PublicBar({ blocks }: { blocks: MenuBlock[] }) {
           </ul>
         </nav>
         <ThemeToggle />
-        <ButtonLink href="/login" variant="secondary">
+        <ButtonLink href={login} variant="secondary">
           Войти
         </ButtonLink>
       </div>
@@ -385,8 +406,10 @@ function Sheet({
   account,
   current,
   sheet,
+  login,
 }: Pick<NavigationProps, "blocks" | "account"> & {
   current?: MenuItem;
+  login: string;
   sheet: RefObject<HTMLDialogElement | null>;
 }) {
   return (
@@ -428,7 +451,7 @@ function Sheet({
           ))}
         </ul>
         {account === null && (
-          <ButtonLink href="/login" className="mt-4 w-full">
+          <ButtonLink href={login} className="mt-4 w-full">
             Войти через Telegram
           </ButtonLink>
         )}
@@ -451,6 +474,10 @@ export function Navigation(props: NavigationProps) {
   const pages = [...pagesOf(blocks), ...own];
   const current: MenuItem | undefined =
     pages[activeIndex(pages, pathname, params)];
+  // the sign-in leads back to where it was pressed
+  const login = /^\/(login)?$/.test(pathname)
+    ? "/login"
+    : `/login?return_to=${encodeURIComponent(returnHere(pathname, params))}`;
   const siblings = blocks.find((b) => current && b.children?.includes(current));
   return (
     <>
@@ -463,7 +490,7 @@ export function Navigation(props: NavigationProps) {
               <AccountMenu account={account} pages={own} current={current} />
             ) : (
               <Link
-                href="/login"
+                href={login}
                 className="text-brand-700 flex min-h-11 items-center px-2 font-semibold"
               >
                 Войти
@@ -486,9 +513,9 @@ export function Navigation(props: NavigationProps) {
         )}
       </header>
       {account === null && PUBLIC.test(pathname) ? (
-        <PublicBar blocks={blocks} />
+        <PublicBar blocks={blocks} login={login} />
       ) : (
-        <Panel {...props} current={current} unread={unread} />
+        <Panel {...props} current={current} unread={unread} login={login} />
       )}
       <Dock blocks={blocks} current={current} sheet={sheet} />
       <Sheet
@@ -496,6 +523,7 @@ export function Navigation(props: NavigationProps) {
         account={account}
         current={current}
         sheet={sheet}
+        login={login}
       />
     </>
   );

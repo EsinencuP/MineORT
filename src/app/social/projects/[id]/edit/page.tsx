@@ -14,9 +14,10 @@ import { ProjectFields } from "@/components/projects/project-fields";
 import { PendingButton } from "@/components/social/pending-button";
 import { Card } from "@/components/ui/card";
 import { Disclosure } from "@/components/ui/disclosure";
+import { KeepForm } from "@/components/ui/keep-form";
 import { Page, PageHead } from "@/components/ui/page";
 import { Tabs } from "@/components/ui/tabs";
-import { requireFlag } from "@/lib/flags";
+import { isEnabled, requireFlag } from "@/lib/flags";
 import { getProject, MAX_NEEDS, STATUS_LABEL } from "@/lib/projects/store";
 import {
   getProjectWork,
@@ -368,7 +369,7 @@ export default async function EditProjectPage({
             label: "Описание",
             content: (
               <Card aria-label="Описание и место">
-                <form
+                <KeepForm
                   action={updateProjectAction}
                   className="flex flex-col gap-4"
                 >
@@ -378,6 +379,7 @@ export default async function EditProjectPage({
                     covers={gallery
                       .filter((g) => g.visibility === "public" && !g.hidden)
                       .map((g) => ({ id: g.id, caption: g.caption }))}
+                    map={isEnabled("ff_p1c_atlas")}
                     idPrefix="e"
                   />
                   <PendingButton
@@ -386,7 +388,7 @@ export default async function EditProjectPage({
                   >
                     Сохранить проект
                   </PendingButton>
-                </form>
+                </KeepForm>
               </Card>
             ),
           },

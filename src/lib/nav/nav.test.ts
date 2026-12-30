@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { activeIndex } from "./active";
-import { safeBack, withBack } from "./back";
+import { returnHere, safeBack, withBack } from "./back";
 
 const q = (s = "") => new URLSearchParams(s);
 
@@ -69,6 +69,15 @@ describe("safeBack", () => {
       expect(safeBack(bad, allowed), bad).toBeNull();
     expect(safeBack(undefined, allowed)).toBeNull();
     expect(safeBack(["/social/gallery"], allowed)).toBeNull();
+  });
+});
+
+describe("returnHere", () => {
+  it("keeps the filters and drops the answer and the back address", () => {
+    expect(returnHere("/social", q("author=a&error=x&ok=y"))).toBe(
+      "/social?author=a",
+    );
+    expect(returnHere("/guide", q("back=//evil.test"))).toBe("/guide");
   });
 });
 

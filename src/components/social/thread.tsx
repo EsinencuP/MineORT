@@ -5,15 +5,18 @@ import {
   readThreadAction,
   reportCommentAction,
 } from "@/app/actions/discussions";
+import { PlayerName } from "@/components/players/player-name";
 import { MinecraftAvatar } from "@/components/portal/minecraft-avatar";
 import { PendingButton } from "@/components/social/pending-button";
 import { RichText } from "@/components/social/rich-text";
+import { ButtonLink } from "@/components/ui/button";
 import { Disclosure } from "@/components/ui/disclosure";
 import { Menu, type MenuEntry } from "@/components/ui/menu";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
   discussionsEnabled,
   getThread,
+  threadPath,
   type ThreadType,
 } from "@/lib/community/discussions";
 import { safely } from "@/lib/safe";
@@ -138,7 +141,10 @@ function CommentRow({
       <div className="min-w-0">
         <p className="flex flex-wrap items-baseline gap-x-2">
           <strong className="font-semibold">
-            {mine ? "Вы" : comment.author}
+            <PlayerName
+              name={mine ? "Вы" : comment.author}
+              look={comment.look}
+            />
           </strong>
           <time
             dateTime={comment.created_at}
@@ -199,6 +205,15 @@ export function ThreadView(props: ThreadProps) {
     <div className="flex max-w-3xl flex-col gap-3">
       {viewer.canPublish && (
         <CommentForm type={type} id={id} back={back} canPin={canPin} />
+      )}
+      {!viewer.userId && (
+        <ButtonLink
+          href={`/login?return_to=${encodeURIComponent(back ?? threadPath(type, id))}`}
+          variant="secondary"
+          className="self-start"
+        >
+          Войти, чтобы ответить
+        </ButtonLink>
       )}
       {unread > 0 && (
         <form action={readThreadAction}>

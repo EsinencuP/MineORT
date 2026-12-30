@@ -1,17 +1,24 @@
 import { Disclosure } from "@/components/ui/disclosure";
-import { DIMENSIONS, type ProjectDetail } from "@/lib/projects/store";
+import type { ProjectDetail } from "@/lib/projects/store";
+import { ProjectPlace } from "./project-place";
 
 const field = "field min-h-11 w-full";
 
 /** Fields shared by the create form and the author's edit form. */
 export function ProjectFields({
   value,
+  title,
   covers,
+  map,
   idPrefix = "p",
 }: {
   value?: Partial<ProjectDetail>;
+  /** Typed already in the form of an event. */
+  title?: string;
   /** The author's public gallery images to choose a cover from. */
   covers: { id: string; caption: string }[];
+  /** The map is open, so the place can be chosen there. */
+  map: boolean;
   idPrefix?: string;
 }) {
   const id = (n: string) => `${idPrefix}-${n}`;
@@ -27,7 +34,7 @@ export function ProjectFields({
           required
           minLength={3}
           maxLength={120}
-          defaultValue={value?.title}
+          defaultValue={value?.title ?? title}
           className={field}
         />
       </div>
@@ -47,63 +54,7 @@ export function ProjectFields({
       </div>
       <Disclosure label="Место, обложка, число помощников" open={!!value}>
         <div className="flex flex-col gap-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor={id("place")} className="font-medium">
-                Место
-              </label>
-              <input
-                id={id("place")}
-                name="place"
-                maxLength={120}
-                defaultValue={value?.place}
-                placeholder="Например: спавн, берег озера"
-                className={field}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor={id("dim")} className="font-medium">
-                Мир
-              </label>
-              <select
-                id={id("dim")}
-                name="dimension"
-                defaultValue={value?.dimension ?? "overworld"}
-                className={field}
-              >
-                {Object.entries(DIMENSIONS).map(([k, label]) => (
-                  <option key={k} value={k}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <fieldset className="grid grid-cols-3 gap-3">
-            <legend className="mb-1.5 font-medium">
-              Координаты, по желанию
-            </legend>
-            {(
-              [
-                ["x", "X", value?.x],
-                ["y", "Y", value?.y],
-                ["z", "Z", value?.z],
-              ] as const
-            ).map(([name, label, v]) => (
-              <div key={name} className="flex flex-col gap-1.5">
-                <label htmlFor={id(name)} className="font-medium">
-                  {label}
-                </label>
-                <input
-                  id={id(name)}
-                  name={name}
-                  type="number"
-                  defaultValue={v ?? undefined}
-                  className={field}
-                />
-              </div>
-            ))}
-          </fieldset>
+          <ProjectPlace value={value} map={map} />
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <label htmlFor={id("max")} className="font-medium">

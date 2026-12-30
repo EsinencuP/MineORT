@@ -130,6 +130,7 @@ export default async function PlansPage({
             : null
         }
         closed={closed}
+        guest={viewer.cls === "guest"}
         events={moreEvents ? events!.slice(0, NEAREST) : events}
         projects={found && found.projects}
         canCreate={viewer.canPublish}

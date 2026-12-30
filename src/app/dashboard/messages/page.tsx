@@ -71,7 +71,7 @@ export default async function MessagesPage({
       <MessagesView
         nick={nick}
         operation={randomUUID()}
-        mode={prefs.data?.receive_mode ?? "limited"}
+        mode={prefs.data?.receive_mode ?? "all"}
         messages={messages.map((m) => ({
           id: m.id,
           incoming: m.recipient_id === viewer.userId,

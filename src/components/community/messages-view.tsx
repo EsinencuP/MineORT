@@ -9,6 +9,7 @@ import { MinecraftAvatar } from "@/components/portal/minecraft-avatar";
 import { LocalTime } from "@/components/social/local-time";
 import { PendingButton } from "@/components/social/pending-button";
 import { buttonClass } from "@/components/ui/button-styles";
+import { KeepForm } from "@/components/ui/keep-form";
 import { DialogButton, Menu } from "@/components/ui/menu";
 import { PageHead } from "@/components/ui/page";
 import { RowList } from "@/components/ui/row";
@@ -131,7 +132,12 @@ function MessageForm({
   nick,
 }: Pick<MessagesViewProps, "operation" | "nick">) {
   return (
-    <form action={sendSmsAction} className="flex flex-col items-start gap-3">
+    // a sent message brings a new operation, and with it an empty form
+    <KeepForm
+      key={operation}
+      action={sendSmsAction}
+      className="flex flex-col items-start gap-3"
+    >
       <input type="hidden" name="operation" value={operation} />
       {nick ? (
         <>
@@ -153,7 +159,7 @@ function MessageForm({
         />
       </label>
       <PendingButton className="self-end">Отправить</PendingButton>
-    </form>
+    </KeepForm>
   );
 }
 

@@ -15,6 +15,7 @@ import { moderateMedia } from "./gallery";
 import { canSeePost, type Viewer } from "./viewer";
 import { discussionsEnabled } from "@/lib/community/discussions";
 import { likeTerm } from "@/lib/admin/players";
+import type { NameLook } from "@/lib/community/achievements";
 import { EVENT_ID } from "./events";
 import { linkCard, type LinkedRef } from "./linked";
 import { piecesOf, tagsIn } from "./rich-text";
@@ -30,7 +31,7 @@ export type FeedPost = {
   pinned: boolean;
   createdAt: string;
   editedAt: string | null;
-  author: { id: string; name: string; nick: string | null };
+  author: { id: string; name: string; nick: string | null; look?: NameLook };
   images: { id: string; width: number; height: number; caption: string }[];
   likes: number;
   liked: boolean;

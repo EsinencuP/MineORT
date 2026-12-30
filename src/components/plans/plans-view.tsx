@@ -8,6 +8,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { buttonClass } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
+import { Banner } from "@/components/ui/notice";
 import { PageHead } from "@/components/ui/page";
 import { RowList } from "@/components/ui/row";
 import { EmptyState, ErrorState } from "@/components/ui/states";
@@ -52,6 +53,8 @@ export type PlansViewProps = {
   } | null;
   /** The calendar is there, but not for a guest. */
   closed: boolean;
+  /** A guest sees only what was opened to everybody. */
+  guest: boolean;
   /** Null when they could not be read. */
   events: EventView[] | null;
   projects: ProjectCardData[] | null;
@@ -60,6 +63,8 @@ export type PlansViewProps = {
   /** What leads to the rest of a long list. */
   more?: ReactNode;
 };
+
+const LOGIN = "/login?return_to=%2Fsocial%2Fcalendar";
 
 const EMPTY: Record<Show, [string, string]> = {
   all: ["Планов пока нет", "Соберите игроков на стройку, поход или конкурс."],
@@ -114,7 +119,7 @@ export function PlansView(p: PlansViewProps) {
         {p.closed && (
           <EmptyState
             title="Календарь видят вошедшие игроки"
-            action={<ButtonLink href="/login">Войти через Telegram</ButtonLink>}
+            action={<ButtonLink href={LOGIN}>Войти через Telegram</ButtonLink>}
           />
         )}
         {calendar && (
@@ -179,6 +184,16 @@ export function PlansView(p: PlansViewProps) {
                 current: show === p.show,
               }))}
             />
+          )}
+          {p.guest && !p.closed && (
+            <Banner
+              tone="info"
+              action={
+                <ButtonLink href={LOGIN}>Войти через Telegram</ButtonLink>
+              }
+            >
+              Большую часть событий видят только игроки.
+            </Banner>
           )}
           {(events === null || projects === null) && (
             <ErrorState

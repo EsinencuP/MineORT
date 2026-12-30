@@ -87,6 +87,7 @@ test("addresses of removed and joined pages lead to what replaced them", async (
   for (const [old, now] of [
     ["/wiki/plains", "/map"],
     ["/map/collections/1", "/map"],
+    ["/guilds", "/players?tab=guilds"],
     ["/social/projects?mine=1", "/social/calendar?show=mine"],
     ["/social/projects", "/social/calendar?show=projects"],
   ]) {

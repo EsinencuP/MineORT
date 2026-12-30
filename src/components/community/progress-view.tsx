@@ -3,16 +3,28 @@ import { Icon } from "@/components/ui/icon";
 import { PageHead } from "@/components/ui/page";
 import { StatLine } from "@/components/ui/stat-line";
 import { Tabs } from "@/components/ui/tabs";
-import { ACHIEVEMENTS } from "@/lib/community/achievements";
+import {
+  ACHIEVEMENTS,
+  FEAT_CODES,
+  inkOf,
+  isFeat,
+  MARK_CODES,
+  type Look,
+} from "@/lib/community/achievements";
+import type { Holders } from "@/lib/community/looks";
 import { formatMetric, METRICS } from "@/lib/community/metrics";
 import type { playerProgress, seasonProgress } from "@/lib/community/progress";
 import { shortDate } from "@/lib/site/dates";
+import { Feats, MarkTag } from "./feats";
 
 export type ProgressViewProps = {
   progress: Pick<
     Awaited<ReturnType<typeof playerProgress>>,
-    "metrics" | "awards"
+    "metrics" | "awards" | "totals"
   >;
+  nick: string | null;
+  look: Look;
+  holders: Holders;
   seasons: Awaited<ReturnType<typeof seasonProgress>>;
 };
 
@@ -21,8 +33,11 @@ type Code = keyof typeof ACHIEVEMENTS;
 /** Achievements side by side: the picture of an item, the name, one line. */
 export function AchievementList({
   items,
+  look,
 }: {
   items: { code: Code; at?: string | null }[];
+  /** On the own page: the tag of an earned one can be put on. */
+  look?: Look;
 }) {
   return (
     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -42,7 +57,12 @@ export function AchievementList({
               className={`pixelated shrink-0 ${at ? "" : "opacity-50 grayscale"}`}
             />
             <span className="min-w-0">
-              <b className="block font-semibold">{a.title}</b>
+              <b
+                className="block font-semibold"
+                style={isFeat(code) ? { color: inkOf(code) } : undefined}
+              >
+                {a.title}
+              </b>
               <span className="text-ink-muted block text-sm">
                 {at ? (
                   <span className="text-ok inline-flex items-center gap-1">
@@ -53,6 +73,11 @@ export function AchievementList({
                   a.rule
                 )}
               </span>
+              {at && look && (
+                <span className="mt-2 block">
+                  <MarkTag code={code} look={look} />
+                </span>
+              )}
             </span>
           </li>
         );
@@ -62,9 +87,15 @@ export function AchievementList({
 }
 
 /** Achievements, statistics of the game and the seasons. */
-export function ProgressView({ progress, seasons }: ProgressViewProps) {
+export function ProgressView({
+  progress,
+  seasons,
+  nick,
+  look,
+  holders,
+}: ProgressViewProps) {
   const earned = new Map(progress.awards.map((a) => [a.code, a.earned_at]));
-  const all = (Object.keys(ACHIEVEMENTS) as Code[]).map((code) => ({
+  const marks = MARK_CODES.map((code) => ({
     code,
     at: earned.get(code),
   }));
@@ -75,15 +106,30 @@ export function ProgressView({ progress, seasons }: ProgressViewProps) {
         label="Достижения и статистика"
         tabs={[
           {
-            id: "awards",
-            label: "Достижения",
-            count: earned.size,
+            id: "feats",
+            label: "Подвиги",
+            count: FEAT_CODES.filter((code) => earned.has(code)).length,
+            content: (
+              <Feats
+                nick={nick}
+                earned={new Set(earned.keys())}
+                totals={progress.totals}
+                look={look}
+                holders={holders}
+              />
+            ),
+          },
+          {
+            id: "marks",
+            label: "Первые шаги",
+            count: marks.filter((a) => a.at).length,
             content: (
               // what is already earned comes first
               <AchievementList
+                look={look}
                 items={[
-                  ...all.filter((a) => a.at),
-                  ...all.filter((a) => !a.at),
+                  ...marks.filter((a) => a.at),
+                  ...marks.filter((a) => !a.at),
                 ]}
               />
             ),

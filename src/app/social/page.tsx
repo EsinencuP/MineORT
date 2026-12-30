@@ -197,7 +197,7 @@ export default async function SocialPage({
                 </ButtonLink>
               ) : viewer.cls === "user" ? (
                 <ButtonLink href="/onboarding/minecraft">
-                  Получить доступ
+                  Доступ на сервер
                 </ButtonLink>
               ) : null
             }

@@ -2,8 +2,8 @@ import { redirect } from "next/navigation";
 import { MeTab } from "@/components/miniapp/views";
 import { Notice } from "@/components/ui/notice";
 import { getAccessOverview, getProfile } from "@/lib/access/store";
-import { isAchievement } from "@/lib/community/achievements";
-import { getPrivacy } from "@/lib/community/profile";
+import { isAchievement, NO_LOOK } from "@/lib/community/achievements";
+import { lookOfPlayer } from "@/lib/community/looks";
 import { playerProgress } from "@/lib/community/progress";
 import { isEnabled } from "@/lib/flags";
 import { getMyGuild } from "@/lib/guilds/store";
@@ -16,13 +16,13 @@ export const metadata = { title: "Профиль" };
 export default async function MiniAppMe({ searchParams }: PageProps<"/tg/me">) {
   const { userId } = await getViewer();
   if (!userId) redirect("/tg?to=%2Ftg%2Fme");
-  const [sp, access, me, privacy, progress, mine] = await Promise.all([
+  const [sp, access, me, look, progress, mine] = await Promise.all([
     searchParams,
     getAccessOverview(userId),
     getProfile(userId),
     isEnabled("ff_p1a")
-      ? safely("app profile", () => getPrivacy(userId), null)
-      : null,
+      ? safely("app look", () => lookOfPlayer(userId), NO_LOOK)
+      : NO_LOOK,
     safely("app progress", () => playerProgress(userId), null),
     isEnabled("ff_p1b_guilds")
       ? safely("app guild", () => getMyGuild(userId), null)
@@ -43,7 +43,7 @@ export default async function MiniAppMe({ searchParams }: PageProps<"/tg/me">) {
       <MeTab
         name={me.name}
         nick={nick}
-        title={isAchievement(privacy?.title) ? privacy.title : null}
+        look={look}
         guild={mine?.guild ?? null}
         stats={(progress?.metrics ?? []).map(({ label, text }) => ({
           label,

@@ -2,12 +2,16 @@ import "server-only";
 import { orderedMetrics } from "./metrics";
 import { db } from "@/lib/supabase-admin";
 
-/** Statistics of a player in the order of the list, ready to be shown. */
-export async function playerStats(userId: string) {
+/** Everything the game has counted for a player. */
+export async function playerTotals(userId: string) {
   const { data, error } = await db().rpc("game_totals", { p_user: userId });
   if (error) throw new Error(`game_totals: ${error.message}`);
-  return orderedMetrics(data as { metric: string; value: number }[]);
+  return data as { metric: string; value: number }[];
 }
+
+/** Statistics of a player in the order of the list, ready to be shown. */
+export const playerStats = async (userId: string) =>
+  orderedMetrics(await playerTotals(userId));
 
 /** Numbers for the cabinet; null where there is nothing yet. */
 export async function dashboardStats(userId: string) {

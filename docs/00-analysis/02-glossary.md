@@ -57,7 +57,7 @@
 | Действие Bridge | `server_actions.status` | `queued` · `leased` · `succeeded` · `failed_retryable` · `failed` · `expired` · `cancelled` |
 | Вызов игрового входа | `login_challenges.status` | `pending` · `confirmed` · `denied` · `expired` · `abandoned` |
 | Сервер Bridge | `bridge_servers.status` | `online` · `offline` · `paused` |
-| Стадия онбординга (производная) | `onboarding_stage` | `guest` · `needs_rules` · `needs_nick` · `needs_access` · `application_pending` · `application_rejected` · `access_preparing` · `ready_to_install` · `first_login_pending` · `active` · `restricted` |
+| Стадия онбординга (производная) | `onboarding_stage` | `guest` · `needs_nick` · `needs_access` · `application_pending` · `application_rejected` · `access_preparing` · `ready_to_install` · `first_login_pending` · `active` · `restricted` |
 | Уровень доступа к платформе | — | `guest` · `tg_user` · `applicant` · `member` · `restricted` |
 | Запрос (заказ) | `requests.status`, `type = order` | `open` → `in_progress` → `done` \| `cancelled` |
 | Запрос (помощь) | `requests.status`, `type = help` | `seeking` → `volunteers_found` → `done` → `closed` |

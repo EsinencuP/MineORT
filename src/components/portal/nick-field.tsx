@@ -7,23 +7,16 @@ const FORMAT = /^[A-Za-z0-9_]{3,16}$/;
 
 /**
  * Nickname input with a live avatar preview and instant format feedback.
- * The server validates again and also reports taken or quarantined names.
+ * The server validates again, and the form says when a name is taken or kept for somebody.
  */
-export function NickField({
-  defaultValue = "",
-  serverError,
-}: {
-  defaultValue?: string;
-  serverError?: string | null;
-}) {
+export function NickField({ defaultValue = "" }: { defaultValue?: string }) {
   const id = useId();
   const [value, setValue] = useState(defaultValue);
   const trimmed = value.trim();
-  const formatError =
+  const error =
     trimmed.length > 0 && !FORMAT.test(trimmed)
       ? "3–16 символов: латиница, цифры и «_»."
       : null;
-  const error = formatError ?? serverError ?? null;
 
   return (
     <div>

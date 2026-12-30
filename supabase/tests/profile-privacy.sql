@@ -22,7 +22,7 @@ begin
   insert into public.privacy_settings(user_id, bio, title, about_level, joined_level, guild_level, stats_level, events_level)
   values (ann, 'I dig', 'marker', 'members', 'me', 'members', 'members', 'all');
   select * into r from public.community_members(0) where user_id = ann;
-  if r.bio <> '' or r.title is not null or r.since is not null or r.guild_slug is not null or r.rank_level is not null
+  if r.bio <> '' or r.title <> 'marker' or r.since is not null or r.guild_slug is not null or r.rank_level is not null
      or r.show_stats or not r.show_events then raise exception 'guest: %', r; end if;
   if exists (select 1 from public.public_members where nickname = 'Ann_1' and guild_slug is not null)
      or (select bio from public.public_profiles where nickname = 'Ann_1') <> '' then raise exception 'the views show more than a guest may see'; end if;

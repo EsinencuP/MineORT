@@ -36,7 +36,12 @@ export function EventFields({
   markers: Option[];
   projects: Option[];
   /** Filled in beforehand: the form was opened from a day, a place or a project. */
-  chosen?: { day?: string; marker?: string; project?: string };
+  chosen?: {
+    title?: string;
+    day?: string;
+    marker?: string;
+    project?: string;
+  };
 }) {
   const duration = value?.durationMinutes ?? 120;
   const durations = EVENT_DURATIONS.includes(duration)
@@ -61,7 +66,7 @@ export function EventFields({
           required
           minLength={3}
           maxLength={120}
-          defaultValue={value?.title}
+          defaultValue={value?.title ?? chosen.title}
           className={eventField}
         />
       </label>
@@ -206,7 +211,7 @@ export function EventFields({
               <input
                 type="checkbox"
                 name="public_list"
-                defaultChecked={value?.publicList}
+                defaultChecked={value?.publicList ?? true}
                 className="shrink-0"
               />
               Показывать, кто придёт

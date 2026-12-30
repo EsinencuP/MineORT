@@ -32,7 +32,7 @@ import {
 } from "@/lib/social/events";
 import { linkedFrom } from "@/lib/social/linked";
 import { castVote, closePoll, createPoll } from "@/lib/social/polls";
-import { run, runInPlace, str, strs } from "./run";
+import { run, runForm, runInPlace, str, strs } from "./run";
 
 const visibilityOf = (v: string): "public" | "private" =>
   v === "private" ? "private" : "public";
@@ -222,7 +222,7 @@ export async function closePollAction(formData: FormData) {
 /** Creates an event, or changes the one named by `event_id`. */
 export async function saveEventAction(formData: FormData) {
   const id = str(formData.get("event_id")) || null;
-  return run(
+  return runForm(
     formData,
     id ? `/social/calendar/${id}/edit` : "/social/calendar/new",
     id ? "saved" : "created",

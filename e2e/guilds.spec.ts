@@ -267,6 +267,8 @@ test("the owner invites, a player accepts; another applies and is accepted; the 
 
   // the owner promotes Dave to deputy through the page
   const row = bob.locator("li", { hasText: nick("dave") });
+  await row.getByRole("button", { name: /^Действия/ }).click();
+  await row.getByRole("button", { name: "Изменить ранг" }).click();
   await row.getByLabel(/Новый ранг/).selectOption({ label: "Заместитель" });
   await row.getByRole("button", { name: "Назначить" }).click();
   await expect(bob.getByText("Ранг изменён.")).toBeVisible();
@@ -341,11 +343,37 @@ test("a manager cannot reach the admin area or the manage page of a foreign guil
   await expect(dave.getByRole("link", { name: "Управление" })).toBeVisible();
 });
 
+test("an event for the guild is offered to its members and seen only by them", async ({
+  browser,
+}) => {
+  const title = `Сбор гильдии ${RUN}`;
+  const bob = await asUser(browser, "bob");
+  await bob.goto("/social/calendar/new");
+  await bob.getByLabel("Название").fill(title);
+  const start = new Date(Date.now() + 3 * 86_400_000);
+  await bob
+    .getByLabel("Начало")
+    .fill(`${start.toISOString().slice(0, 10)}T19:00`);
+  await bob.getByText(/^Ещё: карта/).click();
+  await bob.getByLabel("Кто увидит событие").selectOption("guild");
+  await bob.getByRole("button", { name: "Создать событие" }).click();
+  await expect(bob.getByRole("heading", { name: title })).toBeVisible();
+  await expect(bob.getByText("Для гильдии")).toBeVisible();
+  const address = new URL(bob.url()).pathname;
+
+  const dave = await asUser(browser, "dave"); // of the same guild
+  await dave.goto(address);
+  await expect(dave.getByRole("heading", { name: title })).toBeVisible();
+  const carol = await asUser(browser, "carol"); // of another one
+  expect((await carol.request.get(address)).status()).toBe(404);
+  await db.from("events").delete().eq("title", title);
+});
+
 test("leaders edit the description; an admin edits name, colour and size; others cannot", async ({
   browser,
 }) => {
   const bob = await asUser(browser, "bob");
-  await bob.goto(`/guilds/${SLUG}/manage`);
+  await bob.goto(`/guilds/${SLUG}/manage?tab=about`);
   await bob.getByLabel(/Что видят гости/).fill("Строим мосты и ночные рынки.");
   await bob.getByRole("button", { name: "Сохранить описание" }).click();
   await expect(bob.getByText("Описание гильдии сохранено.")).toBeVisible();
@@ -744,13 +772,13 @@ test("the catalog shows only confirmed members; search and the no-guild filter w
   await expect(guest.getByText("Строю мосты")).toBeVisible();
   await guest.goto(`/guilds/${fresh}`);
   await expect(guest.getByText(nick("bob"))).toHaveCount(0);
-  // another member of the server still sees the guild, but not the date
-  const alice = await asUser(browser, "alice");
-  await alice.goto(`/players/${nick("bob")}`);
+  // another player still sees the guild, but not the date (a moderator would see both)
+  const dave = await asUser(browser, "dave");
+  await dave.goto(`/players/${nick("bob")}`);
   await expect(
-    alice.getByRole("link", { name: `Четвёртая ${RUN}` }),
+    dave.getByRole("link", { name: `Четвёртая ${RUN}` }),
   ).toBeVisible();
-  await expect(alice.getByText(/^На сервере с/)).toHaveCount(0);
+  await expect(dave.getByText(/^На сервере с/)).toHaveCount(0);
 });
 
 test("closed tables are not readable with the public key", async () => {

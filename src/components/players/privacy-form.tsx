@@ -1,13 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { savePrivacyAction } from "@/app/actions/guilds";
 import { PendingButton } from "@/components/social/pending-button";
 import { Card } from "@/components/ui/card";
-import {
-  ACHIEVEMENTS,
-  type AchievementCode,
-} from "@/lib/community/achievements";
+import { Icon } from "@/components/ui/icon";
 import {
   LEVELS,
   PRIVACY_ROWS,
@@ -26,12 +24,12 @@ const field = "field w-full font-normal";
 /** "Кто что видит": a table of levels, and beside it what a player says about themselves. */
 export function PrivacyForm({
   value,
-  titles,
+  looks,
   inGuild,
 }: {
   value: Privacy;
-  /** Achievements the player has: each one gives a title. */
-  titles: AchievementCode[];
+  /** The page where a tag, a colour and things are put on is switched on. */
+  looks: boolean;
   inGuild: boolean;
 }) {
   const [seen, setSeen] = useState(value.levels);
@@ -142,24 +140,15 @@ export function PrivacyForm({
               className={field}
             />
           </label>
-          <label className="flex flex-col gap-1.5 font-medium">
-            Титул
-            <select
-              name="title"
-              defaultValue={value.title ?? ""}
-              className={`${field} min-h-11`}
+          {looks && (
+            <Link
+              href="/dashboard/progress"
+              className="text-brand-700 inline-flex min-h-11 items-center gap-2 font-semibold"
             >
-              <option value="">Без титула</option>
-              {titles.map((code) => (
-                <option key={code} value={code}>
-                  {ACHIEVEMENTS[code].wear}
-                </option>
-              ))}
-            </select>
-            <span className="text-ink-muted text-sm font-normal">
-              Титулы дают достижения.
-            </span>
-          </label>
+              <Icon name="trophy" />
+              Тег, цвет ника и вещи
+            </Link>
+          )}
         </Card>
         <PendingButton pendingText="Сохраняем…">Сохранить</PendingButton>
       </div>

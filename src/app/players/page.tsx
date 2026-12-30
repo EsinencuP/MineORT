@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GuildTag } from "@/components/guilds/guild-tag";
+import { RecordsView } from "@/components/players/records-view";
 import { PlayerCard } from "@/components/guilds/player-card";
 import { Page, PageHead } from "@/components/ui/page";
 import { Pager } from "@/components/ui/pager";
 import { SearchForm } from "@/components/ui/search-form";
+import { ButtonLink } from "@/components/ui/button";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { TabLinks } from "@/components/ui/tab-links";
 import { isEnabled, requireFlag } from "@/lib/flags";
-import { listPlayers } from "@/lib/community/profile";
+import { getPrivacy, listPlayers } from "@/lib/community/profile";
+import { progressEnabled } from "@/lib/community/progress";
+import { listRecords } from "@/lib/community/records";
 import { listGuilds } from "@/lib/guilds/store";
 import { safely } from "@/lib/safe";
 import { getViewer } from "@/lib/social/viewer";
@@ -16,13 +20,22 @@ import { getViewer } from "@/lib/social/viewer";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Игроки" };
 
+const TITLES = { players: "Игроки", guilds: "Гильдии", records: "Рекорды" };
+
 export default async function PlayersPage({
   searchParams,
 }: PageProps<"/players">) {
   await requireFlag("ff_p1a");
   const sp = await searchParams;
   const guildsOn = isEnabled("ff_p1b_guilds");
-  const tab = guildsOn && sp.tab === "guilds" ? "guilds" : "players";
+  const recordsOn = progressEnabled();
+  const tab =
+    guildsOn && sp.tab === "guilds"
+      ? "guilds"
+      : recordsOn && sp.tab === "records"
+        ? "records"
+        : "players";
+  const viewer = await getViewer();
   const q = typeof sp.q === "string" ? sp.q.slice(0, 32) : "";
   const g = guildsOn && typeof sp.g === "string" ? sp.g.slice(0, 40) : "";
   const page = Math.max(0, Number.parseInt(String(sp.p ?? "0"), 10) || 0);
@@ -32,10 +45,22 @@ export default async function PlayersPage({
     tab === "players"
       ? await safely(
           "players",
-          async () => listPlayers(await getViewer(), { q, guild: g, page }),
+          async () => listPlayers(viewer, { q, guild: g, page }),
           null,
         )
       : null;
+  const records =
+    tab === "records"
+      ? await safely("records", () => listRecords(viewer), null)
+      : null;
+  const me = tab === "records" && viewer.userId;
+  const closed = me
+    ? await safely(
+        "own statistics",
+        async () => (await getPrivacy(me)).levels.stats === "me",
+        true,
+      )
+    : false;
   const pager = (p: number) => {
     const u = new URLSearchParams();
     if (q) u.set("q", q);
@@ -47,23 +72,45 @@ export default async function PlayersPage({
 
   return (
     <Page feedback={sp}>
-      <PageHead title={tab === "guilds" ? "Гильдии" : "Игроки"} />
-      {guildsOn && (
+      <PageHead title={TITLES[tab]} />
+      {(guildsOn || recordsOn) && (
         <TabLinks
-          label="Игроки и гильдии"
+          label="Игроки, гильдии и рекорды"
           className="mb-4"
           items={[
             { label: "Игроки", href: "/players", current: tab === "players" },
-            {
-              label: "Гильдии",
-              href: "/players?tab=guilds",
-              current: tab === "guilds",
-            },
+            ...(guildsOn
+              ? [
+                  {
+                    label: "Гильдии",
+                    href: "/players?tab=guilds",
+                    current: tab === "guilds",
+                  },
+                ]
+              : []),
+            ...(recordsOn
+              ? [
+                  {
+                    label: "Рекорды",
+                    href: "/players?tab=records",
+                    current: tab === "records",
+                  },
+                ]
+              : []),
           ]}
         />
       )}
       <div className="flex flex-col gap-4">
-        {tab === "guilds" ? (
+        {tab === "records" ? (
+          records ? (
+            <RecordsView records={records} closed={closed} />
+          ) : (
+            <ErrorState
+              title="Не удалось загрузить рекорды"
+              description="Обновите страницу через минуту."
+            />
+          )
+        ) : tab === "guilds" ? (
           guilds.length === 0 ? (
             <EmptyState
               title="Гильдий пока нет"
@@ -127,7 +174,8 @@ export default async function PlayersPage({
             ) : result.players.length === 0 ? (
               <EmptyState
                 title="Никого не нашли"
-                description="Проверьте ник или выберите «Все гильдии»."
+                description="Проверьте ник или посмотрите весь список."
+                action={<ButtonLink href="/players">Показать всех</ButtonLink>}
               />
             ) : (
               <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

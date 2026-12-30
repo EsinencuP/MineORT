@@ -17,8 +17,10 @@ import { MinecraftAvatar } from "@/components/portal/minecraft-avatar";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Icon } from "@/components/ui/icon";
+import { PlayerName } from "@/components/players/player-name";
 import { RowList } from "@/components/ui/row";
 import { StatLine } from "@/components/ui/stat-line";
+import type { NameLook } from "@/lib/community/achievements";
 import { DIM_NAMES, type Dim } from "@/lib/map/dims";
 import { shortDate } from "@/lib/site/dates";
 import type { ServerOverviewInfo } from "@/lib/site/server-status";
@@ -42,6 +44,7 @@ export type HomeProps = NextStepProps & {
     id: string;
     name: string;
     nick: string | null;
+    look?: NameLook;
     body: string;
     createdAt: string;
     image: string | null;
@@ -109,7 +112,7 @@ function Greeting({ nick, stage, server, has }: HomeProps) {
             {has.canPublish && has.social && (
               <ButtonLink href="/social?new=1">
                 <Icon name="edit" />
-                Написать
+                Написать в ленту
               </ButtonLink>
             )}
             {has.map && (
@@ -188,7 +191,10 @@ export function HomeView(p: HomeProps) {
               title="Планы"
               href="/social/calendar"
               empty={
-                !plans && "Пока ничего не запланировано. Начните что-нибудь."
+                !plans &&
+                (p.has.canPublish
+                  ? "Пока ничего не запланировано. Начните что-нибудь."
+                  : "Пока ничего не запланировано.")
               }
             >
               {p.events.map((e) => (
@@ -215,7 +221,11 @@ export function HomeView(p: HomeProps) {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline gap-2">
-                        <b className="truncate font-semibold">{post.name}</b>
+                        <PlayerName
+                          name={post.name}
+                          look={post.look}
+                          className="font-semibold"
+                        />
                         <span className="text-ink-muted shrink-0 text-sm">
                           {shortDate(post.createdAt)}
                         </span>

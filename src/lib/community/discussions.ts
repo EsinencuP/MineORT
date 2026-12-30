@@ -6,6 +6,7 @@ import { SocialError } from "@/lib/social/errors";
 import { authorsOf } from "@/lib/social/authors";
 import type { Viewer } from "@/lib/social/viewer";
 import { db } from "@/lib/supabase-admin";
+import type { NameLook } from "./achievements";
 
 export const discussionsEnabled = () => isEnabled("ff_social_comments");
 const THREADS = [
@@ -21,6 +22,14 @@ export const threadType = (raw: string): raw is ThreadType =>
   THREADS.includes(raw as ThreadType);
 export const threadPath = (type: ThreadType, id: string) =>
   `/social/discussion/${type}/${id}`;
+
+/** Pages that show their comments themselves; the rest have a page of the discussion. */
+const PAGES: Partial<Record<ThreadType, string>> = {
+  post: "/social/post/",
+  event: "/social/calendar/",
+  project: "/social/projects/",
+  build: "/social/builds/",
+};
 
 export async function isFollowing(
   userId: string,
@@ -125,6 +134,7 @@ export async function getThread(
       ...row,
       author: authors.get(row.author_id)?.name ?? "Игрок",
       nick: authors.get(row.author_id)?.nick ?? null,
+      look: authors.get(row.author_id)?.look as NameLook | undefined,
       unread: !read.data || row.created_at > read.data.read_at,
     })),
   };
@@ -150,7 +160,11 @@ export async function getComment(
 export function commentPath(
   comment: Pick<Comment, "id" | "target_type" | "target_id">,
 ) {
-  return `${threadPath(comment.target_type, comment.target_id)}?focus=${comment.id}#comment-${comment.id}`;
+  const page = PAGES[comment.target_type];
+  const path = page
+    ? page + comment.target_id
+    : threadPath(comment.target_type, comment.target_id);
+  return `${path}?focus=${comment.id}#comment-${comment.id}`;
 }
 
 export async function addComment(

@@ -55,6 +55,7 @@ const STATES: Record<string, string[]> = {
     "post",
     "messages",
     "progress",
+    "records",
     "bookmarks",
     "account",
     "settings",

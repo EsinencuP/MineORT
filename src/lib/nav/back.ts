@@ -37,6 +37,16 @@ export function safeBack(
   }
 }
 
+/**
+ * This page as an address to return to after the sign-in: without the answer to the last action and
+ * without a back address, which nobody has checked at this point.
+ */
+export function returnHere(pathname: string, params: URLSearchParams) {
+  const rest = new URLSearchParams(params);
+  for (const name of [BACK_PARAM, "ok", "error"]) rest.delete(name);
+  return pathname + (rest.size ? `?${rest}` : "");
+}
+
 /** Adds the list address to a detail link so the way back keeps filters, search and page. */
 export function withBack(href: string, back: string | null | undefined) {
   if (!back) return href;

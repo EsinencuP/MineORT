@@ -8,6 +8,7 @@ import {
 import { Button, ButtonLink } from "@/components/ui/button";
 import { buttonClass } from "@/components/ui/button-styles";
 import { Card } from "@/components/ui/card";
+import { KeepForm } from "@/components/ui/keep-form";
 import { DialogButton } from "@/components/ui/menu";
 import { Tabs } from "@/components/ui/tabs";
 import { messageFor } from "@/lib/access/messages";
@@ -39,12 +40,6 @@ export type OnboardingProps = {
   serverState?: "online" | "offline" | "paused" | "unknown";
 };
 
-const NICK_ERRORS = new Set([
-  "nick_invalid_format",
-  "nick_taken",
-  "nick_quarantined",
-  "nick_locked",
-]);
 const OK_TEXT: Record<string, string> = {
   nick: "Ник сохранён.",
   invite: "Приглашение принято.",
@@ -85,8 +80,7 @@ function RulesCheckbox() {
 /** The way to the server: only the step that is open now, never the ones behind or ahead. */
 export function OnboardingView(p: OnboardingProps) {
   const err = p.error;
-  const nickError = err && NICK_ERRORS.has(err) ? messageFor(err) : null;
-  const globalError = err && !NICK_ERRORS.has(err) ? messageFor(err) : null;
+  const globalError = err ? messageFor(err) : null;
   const hasNick = !!p.nick;
   const pending = p.application?.status === "pending";
   const rejected =
@@ -148,17 +142,20 @@ export function OnboardingView(p: OnboardingProps) {
       state: "done",
     },
     {
-      label: "Доступ одобрен",
+      label: approved ? "Доступ одобрен" : "Ждём решения администрации",
       state: approved ? "done" : "current",
     },
     {
-      label: "Сервер добавил ваш ник",
+      label:
+        approved && !p.whitelistApplied
+          ? "Сервер добавляет ваш ник"
+          : "Сервер добавил ваш ник",
       state: approved ? (p.whitelistApplied ? "done" : "current") : "todo",
     },
   ];
 
   const invitation = (
-    <form
+    <KeepForm
       action={redeemInvitationAction}
       className="flex flex-col items-start gap-3"
     >
@@ -180,10 +177,10 @@ export function OnboardingView(p: OnboardingProps) {
       <Button type="submit" disabled={disabled}>
         Использовать приглашение
       </Button>
-    </form>
+    </KeepForm>
   );
   const application = (
-    <form
+    <KeepForm
       action={submitApplicationAction}
       className="flex flex-col items-start gap-3"
     >
@@ -195,6 +192,7 @@ export function OnboardingView(p: OnboardingProps) {
           rows={3}
           maxLength={600}
           required
+          placeholder="Сколько играете, что любите строить, кого здесь знаете"
           className={FIELD}
         />
       </label>
@@ -206,7 +204,7 @@ export function OnboardingView(p: OnboardingProps) {
       <Button type="submit" disabled={disabled}>
         Отправить заявку
       </Button>
-    </form>
+    </KeepForm>
   );
 
   return (
@@ -237,7 +235,7 @@ export function OnboardingView(p: OnboardingProps) {
 
       {!hasNick ? (
         <Card>
-          <form action={reserveNickAction} className="flex flex-col gap-4">
+          <KeepForm action={reserveNickAction} className="flex flex-col gap-4">
             <input
               type="hidden"
               name="return_to"
@@ -247,14 +245,11 @@ export function OnboardingView(p: OnboardingProps) {
                   : "/onboarding/minecraft"
               }
             />
-            <NickField
-              defaultValue={p.previewNick ?? ""}
-              serverError={nickError}
-            />
+            <NickField defaultValue={p.previewNick ?? ""} />
             <Button type="submit" disabled={disabled} className="self-start">
               Продолжить
             </Button>
-          </form>
+          </KeepForm>
         </Card>
       ) : (
         <Card aria-label="Доступ на сервер" className="flex flex-col gap-4">
@@ -269,7 +264,7 @@ export function OnboardingView(p: OnboardingProps) {
                 label="Изменить ник"
                 className={buttonClass("ghost")}
               >
-                <form
+                <KeepForm
                   action={reserveNickAction}
                   className="flex flex-col gap-3"
                 >
@@ -282,15 +277,10 @@ export function OnboardingView(p: OnboardingProps) {
                   >
                     Сохранить ник
                   </Button>
-                </form>
+                </KeepForm>
               </DialogButton>
             )}
           </div>
-          {nickError && (
-            <p role="alert" className="text-danger font-medium">
-              {nickError}
-            </p>
-          )}
           <div className="border-line border-t pt-3">
             {!approved && !pending ? (
               <Tabs
@@ -320,11 +310,6 @@ export function OnboardingView(p: OnboardingProps) {
                         }
                       >
                         {t.label}
-                        {t.state === "current" && (
-                          <span className="text-ink-muted font-normal">
-                            , ждём
-                          </span>
-                        )}
                       </span>
                     </li>
                   ))}

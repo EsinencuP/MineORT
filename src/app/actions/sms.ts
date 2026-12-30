@@ -1,6 +1,7 @@
 "use server";
 
 import { notFound, redirect } from "next/navigation";
+import { messageFor } from "@/lib/access/messages";
 import {
   sendSms,
   smsContact,
@@ -10,6 +11,7 @@ import {
 import { SocialError } from "@/lib/social/errors";
 import { getViewer } from "@/lib/social/viewer";
 import { db } from "@/lib/supabase-admin";
+import { answerAt } from "./run";
 
 const BACK = "/dashboard/messages";
 
@@ -21,19 +23,17 @@ async function actor() {
   return viewer.userId;
 }
 
-export async function sendSmsAction(form: FormData) {
+/** Answers a `KeepForm`: a refusal in words, or the conversation with the new message. */
+export async function sendSmsAction(form: FormData): Promise<string> {
   const userId = await actor();
   const to = String(form.get("to") ?? "").trim();
-  let result: string;
   try {
     await sendSms(userId, to, form.get("body"), form.get("operation"), "site");
-    result = `ok=sent&with=${encodeURIComponent(to)}`;
   } catch (error) {
     if (!(error instanceof SocialError)) throw error;
-    result = `error=${encodeURIComponent(error.code)}`;
-    if (form.has("with")) result += `&with=${encodeURIComponent(to)}`;
+    return messageFor(error.code)!;
   }
-  redirect(`${BACK}?${result}`);
+  answerAt(`${BACK}?with=${encodeURIComponent(to)}`, { ok: "sent" });
 }
 
 export async function setSmsModeAction(form: FormData) {

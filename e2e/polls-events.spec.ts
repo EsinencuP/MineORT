@@ -275,7 +275,7 @@ test("results stay hidden until the end when asked; a vote can be changed atomic
   await expect(bob.getByText("Ваш голос учтён.").first()).toBeVisible();
   await expect(
     pollCard(bob, `Скрытые итоги ${TAG}`).getByText(
-      "Результаты появятся после завершения голосования.",
+      "Результаты появятся после завершения.",
     ),
   ).toBeVisible();
   await expect(
@@ -288,6 +288,7 @@ test("results stay hidden until the end when asked; a vote can be changed atomic
     .click();
   await pollCard(bob, `Скрытые итоги ${TAG}`).getByLabel("Нет").check();
   await pollCard(bob, `Скрытые итоги ${TAG}`)
+    .getByRole("dialog")
     .getByRole("button", { name: "Изменить голос" })
     .click();
   await expect(bob.getByText("Голос изменён.")).toBeVisible();
@@ -307,11 +308,6 @@ test("results stay hidden until the end when asked; a vote can be changed atomic
     .click();
   await closing
     .getByRole("button", { name: "Закрыть досрочно", exact: true })
-    .click();
-  await alice
-    .getByRole("dialog")
-    .getByRole("button", { name: /^Закрыть/ })
-    .last()
     .click();
   await expect(
     alice.getByText("Голосование закрыто, итоги опубликованы."),
@@ -385,12 +381,12 @@ test("a member creates an event; an outsider cannot join; the last seat goes to 
   await bob.getByLabel("Название").fill(`Стройка ${TAG}`);
   await bob.getByLabel("Начало").fill(localInput(3));
   await bob.locator('[name="place"]').fill("Спавн");
-  await bob.getByRole("button", { name: /^Ещё: карта/ }).click();
+  await bob.getByText(/^Ещё: карта/).click();
   await bob.locator('[name="seats"]').fill("2");
   await bob.locator('[name="rules"]').fill("Без лавы\nС кирками");
   await bob.getByRole("button", { name: "Создать событие" }).click();
   await expect(bob.getByText(/Событие создано/)).toBeVisible();
-  await expect(signUp(bob).getByText("Вы записаны.")).toBeVisible();
+  await expect(signUp(bob).getByText("Вы записаны")).toBeVisible();
   await expect(signUp(bob).getByText("1 из 2 мест занято")).toBeVisible();
   await expect(
     bob.getByRole("listitem").filter({ hasText: "С кирками" }),
@@ -399,7 +395,9 @@ test("a member creates an event; an outsider cannot join; the last seat goes to 
 
   const carol = await asUser(browser, "carol");
   await carol.goto("/social/calendar?show=events");
-  await carol.getByRole("link", { name: new RegExp(`Стройка ${TAG}`) }).click();
+  await carol
+    .locator("a[data-event-id]", { hasText: `Стройка ${TAG}` })
+    .click();
   await expect(
     signUp(carol).getByText("Записаться могут участники сервера."),
   ).toBeVisible();
@@ -479,7 +477,11 @@ test("the results of a finished event show the winners", async ({
   const bob = await asUser(browser, "bob");
   await openEvent(bob, "Итоги");
   await bob.getByRole("link", { name: "Подвести итоги" }).click();
-  await bob.getByLabel("Игрок").first().selectOption(ids.alice);
+  await bob
+    .getByRole("main")
+    .getByLabel("Игрок")
+    .first()
+    .selectOption(ids.alice);
   await bob.getByLabel("За что").first().fill("Лучший маяк");
   await bob.getByLabel("Рассказ").fill("Спасибо всем");
   await bob.getByRole("button", { name: "Опубликовать итоги" }).click();
@@ -519,7 +521,8 @@ test("time and the day in the calendar are those of the viewer's own zone", asyn
     await page.goto("/social/calendar?d=2027-03-15");
     await page
       .getByRole("button", { name: new RegExp(`^${day}, 1 событие`) })
-      .click();
+      // the middle of the cell is the event itself, the day opens by its corner
+      .click({ position: { x: 12, y: 12 } });
     await expect(
       page
         .getByRole("dialog", { name: new RegExp(day) })

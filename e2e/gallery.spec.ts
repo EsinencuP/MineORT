@@ -358,7 +358,7 @@ test("an image can be reused in a post; deleting it warns, removes it everywhere
   const bob = await asUser(browser, "bob");
   await bob.goto("/social?new=1");
   await bob.getByLabel("Текст записи").fill(`Пост с картинкой ${RUN}`);
-  await bob.getByRole("button", { name: "Ещё", exact: true }).click();
+  await bob.locator("summary", { hasText: "Ещё" }).click();
   await bob.getByAltText(CAP1).click();
   await bob.getByRole("button", { name: "Опубликовать" }).click();
   await expect(bob.getByText("Опубликовано.")).toBeVisible();

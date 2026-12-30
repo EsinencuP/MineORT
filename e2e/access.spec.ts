@@ -50,6 +50,10 @@ async function asUser(browser: Browser, who: Who): Promise<Page> {
   return page;
 }
 
+/** The box under the form that is open: every form has one of its own. */
+const agree = (page: Page) =>
+  page.getByLabel(/Я ознакомился/).filter({ visible: true });
+
 async function userId(who: Who) {
   const { data } = await db
     .from("telegram_identities")
@@ -104,12 +108,12 @@ test("admin publishes rules, creates an invitation; a player redeems it", async 
   await expect(bob).toHaveURL(/\/onboarding\/minecraft\?code=/);
   await bob.getByPlaceholder("Ваш Minecraft-ник").fill("Bob_E2E");
   await bob.getByRole("button", { name: "Продолжить" }).click();
-  await expect(bob.getByText("Bob_E2E")).toBeVisible();
+  await expect(bob.getByRole("main").getByText("Bob_E2E")).toBeVisible();
 
   // the rules checkbox is required before the invitation is used
   await bob.getByRole("button", { name: "Использовать приглашение" }).click();
   await expect(bob.getByLabel("Код приглашения")).not.toHaveValue("");
-  await bob.getByLabel(/Я ознакомился/).check();
+  await agree(bob).check();
   await bob.getByRole("button", { name: "Использовать приглашение" }).click();
   await expect(
     bob.getByRole("heading", { level: 1, name: "Доступ одобрен" }),
@@ -120,7 +124,7 @@ test("admin publishes rules, creates an invitation; a player redeems it", async 
   await carol.goto(path);
   await carol.getByPlaceholder("Ваш Minecraft-ник").fill("Carol_Inv");
   await carol.getByRole("button", { name: "Продолжить" }).click();
-  await carol.getByLabel(/Я ознакомился/).check();
+  await agree(carol).check();
   await carol.getByRole("button", { name: "Использовать приглашение" }).click();
   await expect(carol.getByText("Приглашение уже использовано.")).toBeVisible();
 
@@ -148,7 +152,7 @@ test("a player applies and a moderator decision gives access", async ({
 
   await nick.fill("Carol_E2E");
   await carol.getByRole("button", { name: "Продолжить" }).click();
-  await expect(carol.getByText("Carol_E2E")).toBeVisible();
+  await expect(carol.getByRole("main").getByText("Carol_E2E")).toBeVisible();
 
   // an application without the rules checkbox is refused, with it it goes through
   await carol.getByRole("tab", { name: "Подать заявку" }).click();
@@ -207,6 +211,9 @@ test("a player applies and a moderator decision gives access", async ({
     .getByLabel("Почему вы хотите присоединиться к MineOrt?")
     .fill("Повторная заявка");
   await carol.getByRole("button", { name: "Отправить заявку" }).click();
+  await expect(
+    carol.getByRole("heading", { level: 1, name: "Заявка на рассмотрении" }),
+  ).toBeVisible();
   await admin.goto("/admin/applications");
   await admin
     .locator("li", { hasText: "Carol_E2E" })

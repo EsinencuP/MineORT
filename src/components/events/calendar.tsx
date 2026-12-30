@@ -89,7 +89,16 @@ export function EventCalendar({
         </thead>
         <tbody>
           {Array.from({ length: days.length / 7 }, (_, row) => (
-            <tr key={row}>
+            <tr
+              key={row}
+              // on a phone the weeks behind only push the list away
+              className={
+                month === today.slice(0, 7) && days[row * 7 + 6] < today
+                  ? "max-sm:hidden"
+                  : undefined
+              }
+              suppressHydrationWarning
+            >
               {days.slice(row * 7, row * 7 + 7).map((day) => {
                 const list = on(day);
                 return (

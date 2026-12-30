@@ -5,7 +5,14 @@ import { SocialError } from "@/lib/social/errors";
 import type { Viewer } from "@/lib/social/viewer";
 import { db } from "@/lib/supabase-admin";
 import { playerStats } from "./activity";
-import { isAchievement, type AchievementCode } from "./achievements";
+import { safely } from "@/lib/safe";
+import {
+  isAchievement,
+  NO_LOOK,
+  type AchievementCode,
+  type Look,
+} from "./achievements";
+import { lookOfPlayer, looksOf } from "./looks";
 import { DEFAULT_PRIVACY, isLevel, type Privacy } from "./privacy";
 
 export const PLAYERS_PER_PAGE = 24;
@@ -26,6 +33,7 @@ export type Member = {
   guild_color: string | null;
   rank_name: string | null;
   rank_level: number | null;
+  look?: Look;
 };
 const MEMBER =
   "nickname, since, guild_slug, guild_name, guild_tag, guild_color, rank_name, rank_level";
@@ -51,7 +59,9 @@ export async function listPlayers(
   viewer: Viewer,
   opts: { q: string; guild: string; page: number },
 ) {
-  let q = members(rankOf(viewer)).select(MEMBER).order("nickname");
+  let q = members(rankOf(viewer))
+    .select(`user_id, ${MEMBER}`)
+    .order("nickname");
   const term = likeTerm(opts.q);
   if (term) q = q.ilike("nickname", `%${term}%`);
   if (opts.guild === "none") q = q.is("guild_slug", null);
@@ -59,9 +69,19 @@ export async function listPlayers(
   const from = opts.page * PLAYERS_PER_PAGE;
   const { data, error } = await q.range(from, from + PLAYERS_PER_PAGE);
   if (error) throw new Error(`players: ${error.message}`);
-  const rows = data as Member[];
+  const rows = data as (Member & { user_id: string })[];
+  const shown = rows.slice(0, PLAYERS_PER_PAGE);
+  const looks = await safely(
+    "looks",
+    () => looksOf(shown.map((p) => p.user_id)),
+    new Map<string, Look>(),
+  );
   return {
-    players: rows.slice(0, PLAYERS_PER_PAGE),
+    // the id of the account stays on the server
+    players: shown.map(({ user_id, ...p }): Member => ({
+      ...p,
+      look: looks.get(user_id),
+    })),
     hasMore: rows.length > PLAYERS_PER_PAGE,
   };
 }
@@ -95,7 +115,7 @@ export type Profile = Member & {
   userId: string;
   mine: boolean;
   bio: string;
-  title: AchievementCode | null;
+  look: Look;
   lastSeenAt: string | null;
   show_discoveries?: boolean;
   /** Empty when the statistics are closed or there are none yet. */
@@ -179,13 +199,13 @@ export async function getProfile(
   if (!found.data) return null;
   const row = found.data as Member & {
     bio: string;
-    title: string | null;
     show_stats: boolean;
     show_events: boolean;
     last_seen_at: string | null;
   };
-  const [stats, awards, events, projects, posts] = await Promise.all([
+  const [stats, look, awards, events, projects, posts] = await Promise.all([
     row.show_stats ? playerStats(userId) : [],
+    safely("look", () => lookOfPlayer(userId), NO_LOOK),
     db()
       .from("game_achievements")
       .select("code, earned_at")
@@ -209,7 +229,7 @@ export async function getProfile(
     ...row,
     userId,
     mine: viewer.userId === userId,
-    title: isAchievement(row.title) ? row.title : null,
+    look,
     lastSeenAt: row.last_seen_at,
     stats,
     achievements: awards.data!.flatMap((a) =>
@@ -230,7 +250,7 @@ export async function getPrivacy(userId: string): Promise<Privacy> {
   const { data, error } = await db()
     .from("privacy_settings")
     .select(
-      "bio, title, about_level, joined_level, guild_level, stats_level, events_level, discoveries_level, map_visibility",
+      "bio, about_level, joined_level, guild_level, stats_level, events_level, discoveries_level, map_visibility",
     )
     .eq("user_id", userId)
     .maybeSingle();
@@ -238,7 +258,6 @@ export async function getPrivacy(userId: string): Promise<Privacy> {
   if (!data) return DEFAULT_PRIVACY;
   return {
     bio: data.bio,
-    title: isAchievement(data.title) ? data.title : null,
     levels: {
       about: data.about_level,
       joined: data.joined_level,
@@ -259,20 +278,9 @@ export async function savePrivacy(userId: string, p: Privacy) {
     !["all", "guild", "me"].includes(p.map)
   )
     throw new SocialError("privacy_invalid");
-  if (p.title) {
-    const { data, error } = await db()
-      .from("game_achievements")
-      .select("code")
-      .eq("user_id", userId)
-      .eq("code", p.title)
-      .maybeSingle();
-    if (error) throw new Error(`title: ${error.message}`);
-    if (!data) throw new SocialError("title_not_earned");
-  }
   const { error } = await db().from("privacy_settings").upsert({
     user_id: userId,
     bio,
-    title: p.title,
     about_level: p.levels.about,
     joined_level: p.levels.joined,
     guild_level: p.levels.guild,

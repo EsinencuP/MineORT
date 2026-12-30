@@ -185,9 +185,17 @@
   .atlas-text-btn:hover {
     border-color: var(--gold);
   }
-  .atlas-tabs > [aria-pressed="true"] {
+  .atlas-tabs > [aria-pressed="true"],
+  .atlas-text-btn[aria-pressed="true"] {
     border-color: var(--gold-light);
     outline: var(--g) solid var(--gold);
+  }
+  .atlas-text-btn[aria-pressed="true"]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--gold) 28%, transparent);
+    pointer-events: none;
   }
   .atlas-text-btn img {
     width: calc(var(--g) * 14);

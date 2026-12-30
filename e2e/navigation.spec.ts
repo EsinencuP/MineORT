@@ -100,7 +100,9 @@ test("the search of the menu finds a page of another block", async ({
   test.skip(info.project.name !== "desktop", "the wide menu is desktop only");
   await page.goto("/login");
   const menu = page.getByRole("navigation", { name: "Главное меню" });
-  await page.getByRole("searchbox", { name: "Поиск разделов" }).fill("прав");
+  await page
+    .getByRole("searchbox", { name: "Поиск раздела или игрока" })
+    .fill("прав");
   await menu.getByRole("link", { name: "Правила" }).click();
   await expect(page).toHaveURL(/\/rules$/);
 });

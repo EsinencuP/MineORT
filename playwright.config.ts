@@ -13,6 +13,8 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: {
+    // a missing button fails here, not at the end of the whole test
+    actionTimeout: 15_000,
     baseURL,
     trace: "retain-on-failure",
     // Local escape hatch: reuse an already installed Chromium instead of downloading one.

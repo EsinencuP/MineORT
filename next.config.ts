@@ -36,13 +36,20 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  // sections that the site no longer has: old links and messages of the bot lead to the map
+  // sections that the site no longer has: old links and messages of the bot lead to what replaced them
   async redirects() {
-    return ["/wiki", "/map/collections"].map((source) => ({
-      source: `${source}/:path*`,
-      destination: "/map",
-      permanent: false,
-    }));
+    return [
+      ...["/wiki", "/map/collections"].map((source) => ({
+        source: `${source}/:path*`,
+        destination: "/map",
+        permanent: false,
+      })),
+      {
+        source: "/guilds",
+        destination: "/players?tab=guilds",
+        permanent: false,
+      },
+    ];
   },
   async headers() {
     return [

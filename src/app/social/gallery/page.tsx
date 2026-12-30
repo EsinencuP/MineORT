@@ -127,7 +127,7 @@ function MyShot({ item: g }: { item: Mine }) {
             <>
               <StatusBadge tone="danger">Скрыто модерацией</StatusBadge>
               {g.hiddenReason && (
-                <p className="text-danger text-sm">{g.hiddenReason}</p>
+                <p className="text-danger text-sm">Причина: {g.hiddenReason}</p>
               )}
             </>
           ) : (

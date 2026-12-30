@@ -5,11 +5,12 @@ import { NeedsInput } from "@/components/projects/needs-input";
 import { ProjectFields } from "@/components/projects/project-fields";
 import { PendingButton } from "@/components/social/pending-button";
 import { Card } from "@/components/ui/card";
+import { KeepForm } from "@/components/ui/keep-form";
 import { Page, PageHead } from "@/components/ui/page";
 import { EmptyState } from "@/components/ui/states";
 import { ButtonLink } from "@/components/ui/button";
 import { requireUser } from "@/lib/auth/guards";
-import { requireFlag } from "@/lib/flags";
+import { isEnabled, requireFlag } from "@/lib/flags";
 import { safely } from "@/lib/safe";
 import { listMyGallery } from "@/lib/social/gallery";
 import { getViewer } from "@/lib/social/viewer";
@@ -38,16 +39,23 @@ export default async function NewProjectPage({
       feedback={{ error: sp.error }}
     >
       <PageHead title="Новый план" />
-      <NewPlanTabs current="project" />
+      {isEnabled("ff_p1b_social") && <NewPlanTabs current="project" />}
       {viewer.canPublish ? (
         <Card>
-          <form action={createProjectAction} className="flex flex-col gap-4">
-            <ProjectFields covers={covers} />
+          <KeepForm
+            action={createProjectAction}
+            className="flex flex-col gap-4"
+          >
+            <ProjectFields
+              title={typeof sp.title === "string" ? sp.title : ""}
+              covers={covers}
+              map={isEnabled("ff_p1c_atlas")}
+            />
             <NeedsInput />
             <PendingButton className="self-start" pendingText="Создаём…">
               Создать проект
             </PendingButton>
-          </form>
+          </KeepForm>
         </Card>
       ) : (
         <EmptyState

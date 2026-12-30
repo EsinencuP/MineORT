@@ -18,6 +18,7 @@ import { getGalleryItem } from "@/lib/social/gallery";
 import { SocialError } from "@/lib/social/errors";
 import { getViewer } from "@/lib/social/viewer";
 import { db } from "@/lib/supabase-admin";
+import { answerAt } from "./run";
 
 const str = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 
@@ -35,15 +36,8 @@ function answer(
   result: { error?: string; ok?: string },
   hash = "comments",
 ): never {
-  const url = new URL(
-    safeReturnTo(str(form, "return_to") || fallback),
-    "http://x",
-  );
-  for (const key of ["error", "ok"] as const) {
-    url.searchParams.delete(key);
-    if (result[key]) url.searchParams.set(key, result[key]);
-  }
-  redirect(`${url.pathname}${url.search}#${hash}`);
+  const [page] = safeReturnTo(str(form, "return_to") || fallback).split("#");
+  answerAt(`${page}#${hash}`, result);
 }
 
 export async function addCommentAction(form: FormData) {

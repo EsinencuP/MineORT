@@ -131,14 +131,13 @@ function validZone(tz: string) {
   }
 }
 
-/** The active guild of the player; null when there is none. */
+/** The guild of the player; null when there is none. Closing a guild ends every membership in it. */
 export async function guildOf(userId: string) {
   const { data, error } = await db()
     .from("guild_members")
-    .select("guild_id, guilds!inner(status)")
+    .select("guild_id")
     .eq("user_id", userId)
     .eq("status", "active")
-    .eq("guilds.status", "active")
     .maybeSingle();
   if (error) throw new Error(`event guild lookup: ${error.message}`);
   return (data?.guild_id as string | undefined) ?? null;
