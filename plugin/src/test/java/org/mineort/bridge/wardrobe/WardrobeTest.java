@@ -1,0 +1,102 @@
+package org.mineort.bridge.wardrobe;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.UUID;
+import java.util.regex.Pattern;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.joml.Vector3f;
+import org.junit.jupiter.api.Test;
+
+class WardrobeTest {
+    private static final UUID PLAYER = UUID.fromString("3f1c2d4e-0000-4000-8000-000000000001");
+
+    private static JsonObject json(String text) {
+        return JsonParser.parseString(text).getAsJsonObject();
+    }
+
+    @Test
+    void everyThingOfTheSiteCanBeDrawn() throws IOException {
+        String site = Files.readString(Path.of("../src/lib/community/achievements.ts"));
+        var codes = new TreeSet<String>();
+        var names = Pattern.compile("^ {2}(feat_[a-z]+): \\{", Pattern.MULTILINE).matcher(site);
+        while (names.find()) codes.add(names.group(1));
+        assertEquals(12, codes.size());
+        assertEquals(codes, new TreeSet<>(Things.ALL.keySet()));
+    }
+
+    @Test
+    void readsTheAnswerOfTheSite() {
+        var looks = Look.read(json("""
+            {"ok": true, "looks": {"%s": {"tag": "Dragonborn", "tag_color": "#c9a2ff", "color": "#ffd24a",
+              "worn": ["feat_dragon", "feat_of_a_newer_site"]}, "not-a-player": {"tag": "x"}}}""".formatted(PLAYER)));
+        Look look = looks.get(PLAYER);
+        assertEquals(1, looks.size());
+        assertEquals(Set.of("feat_dragon"), look.worn());
+        assertEquals("[Dragonborn] Kai_Stone", PlainTextComponentSerializer.plainText().serialize(look.name("Kai_Stone")));
+        assertEquals(NamedTextColor.YELLOW, look.teamColor());
+        assertFalse(look.plain());
+    }
+
+    @Test
+    void anAnswerWithoutLooksChangesNothing() {
+        assertNull(Look.read(json("{\"ok\": true}")));
+        assertTrue(Look.read(json("{\"looks\": {}}")).isEmpty());
+        var look = Look.read(json("{\"looks\": {\"%s\": {\"tag\": null, \"color\": null, \"worn\": []}}}".formatted(PLAYER)));
+        assertEquals(Look.NOTHING, look.get(PLAYER));
+        assertTrue(look.get(PLAYER).plain());
+    }
+
+    @Test
+    void aBoxIsPutAroundItsMiddle() {
+        var band = (Things.Box) Things.ALL.get("feat_debris").shapes().getFirst();
+        Vector3f middle = band.matrix(0).transformPosition(new Vector3f(0.5f));
+        assertEquals(0, middle.x, 1e-5);
+        assertEquals(band.y(), middle.y, 1e-5);
+        Vector3f corner = band.matrix(0).transformPosition(new Vector3f(1));
+        assertEquals(band.w() / 2, corner.x, 1e-5);
+    }
+
+    @Test
+    void wingsMirrorEachOtherBehindTheBack() {
+        var wings = Things.ALL.get("feat_dragon").shapes();
+        int half = wings.size() / 2;
+        for (int i = 0; i < half; i++) {
+            Vector3f left = ((Things.Box) wings.get(i)).matrix(40).transformPosition(new Vector3f(0.5f));
+            Vector3f right = ((Things.Box) wings.get(i + half)).matrix(40).transformPosition(new Vector3f(0.5f));
+            assertEquals(left.x, -right.x, 1e-5);
+            assertEquals(left.y, right.y, 1e-5);
+            assertEquals(left.z, right.z, 1e-5);
+            assertTrue(left.x > 0 && left.z < -0.2f, "the left wing is on the left and goes back: " + left);
+        }
+    }
+
+    @Test
+    void thingsAroundThePlayerKeepTheirDistance() {
+        for (Things.Shape shape : Things.ALL.get("feat_fish").shapes()) {
+            var fish = (Things.Item) shape;
+            for (float turned = 0; turned < 360; turned += 25) {
+                Vector3f at = fish.orbit(turned).transformPosition(new Vector3f());
+                assertEquals(0.95, Math.hypot(at.x, at.z), 1e-4);
+                assertEquals(fish.y(), at.y, 1e-5);
+            }
+        }
+    }
+
+    @Test
+    void aTurnIsMeasuredTheShortWay() {
+        assertFalse(Dressed.turned(179.5f, -179.5f));
+        assertTrue(Dressed.turned(10, 14));
+    }
+}

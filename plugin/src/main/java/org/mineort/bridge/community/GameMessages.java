@@ -3,11 +3,15 @@ package org.mineort.bridge.community;
 import com.google.gson.JsonElement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.title.Title;
+import org.bukkit.Sound;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.mineort.bridge.Backoff;
@@ -72,9 +76,20 @@ public final class GameMessages {
             Player player = plugin.getServer().getPlayer(UUID.fromString(message.text("player")));
             if (player == null || !playing.test(player.getUniqueId())) continue;
             player.sendMessage(text(message.text("from"), message.text("text"), message.text("url")));
+            if (!message.text("feat").isEmpty()) celebrate(player, message.text("feat"), message.text("color"));
             done.add(message.text("lease"));
         }
         return done;
+    }
+
+    /** Weeks of work are worth a moment of everybody's attention. */
+    private void celebrate(Player player, String feat, String hex) {
+        TextColor color = Objects.requireNonNullElse(TextColor.fromHexString(hex), NamedTextColor.GOLD);
+        Component name = Component.text("«" + feat + "»", color);
+        plugin.getServer().broadcast(Component.text("[MineOrt] ", NamedTextColor.GREEN)
+            .append(Component.text(player.getName() + " получает достижение ", NamedTextColor.WHITE)).append(name));
+        player.showTitle(Title.title(Component.text(feat, color), Component.text("Наденьте награду на сайте: /mineort")));
+        player.getWorld().playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1, 1);
     }
 
     static Component text(String from, String text, String url) {

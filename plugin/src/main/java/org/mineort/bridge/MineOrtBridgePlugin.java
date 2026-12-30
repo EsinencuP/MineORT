@@ -16,12 +16,14 @@ import org.mineort.bridge.map.MarkerCommand;
 import org.mineort.bridge.map.PositionReporter;
 import org.mineort.bridge.map.export.MapCommand;
 import org.mineort.bridge.map.export.MapExporter;
+import org.mineort.bridge.wardrobe.Wardrobe;
 
 public final class MineOrtBridgePlugin extends JavaPlugin {
     private BridgeHttp bridge;
     private AccessControl access;
     private ActivityReporter activity;
     private MapExporter map;
+    private Wardrobe wardrobe;
 
     @Override
     public void onEnable() {
@@ -46,9 +48,13 @@ public final class MineOrtBridgePlugin extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
-        new HeartbeatReporter(this, bridge, access.journalEpoch()).start();
+        wardrobe = new Wardrobe(this, login::playing);
+        new HeartbeatReporter(this, bridge, access.journalEpoch(), answer -> {
+            if (config.looksEnabled()) wardrobe.update(answer);
+        }).start();
         access.start();
         login.start();
+        if (config.looksEnabled()) wardrobe.start();
         activity.start();
         new GameMessages(this, bridge, login::playing).start();
         Objects.requireNonNull(getCommand("sms")).setExecutor(new SmsCommand(this, bridge));
@@ -76,6 +82,7 @@ public final class MineOrtBridgePlugin extends JavaPlugin {
     public void onDisable() {
         if (activity != null) activity.close();
         if (map != null) map.close();
+        if (wardrobe != null) wardrobe.close();
         if (bridge != null) bridge.close();
         if (access != null) access.close();
     }

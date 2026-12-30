@@ -10,6 +10,9 @@ key-secret: ""
 # Commands of the site are accepted only with a signature of one of these keys.
 public-keys: {}
 
+# Tags, colours of nicknames and things to wear for the heavy achievements of the site.
+looks-enabled: true
+
 # The drawn world, positions of players and the command /marker.
 map-enabled: true
 # Worlds shown on the map: the key (minecraft:overworld) or the name (world). "" keeps a world off it.

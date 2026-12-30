@@ -16,7 +16,7 @@ import org.bukkit.configuration.ConfigurationSection;
 /** Settings from config.yml. The key can come from the environment instead of the file. */
 record BridgeConfig(
     URI site, UUID serverId, String keyId, String secret,
-    Map<String, PublicKey> publicKeys, boolean mapEnabled, Map<String, String> worlds
+    Map<String, PublicKey> publicKeys, boolean mapEnabled, Map<String, String> worlds, boolean looksEnabled
 ) {
     /** Says which settings are wrong and never repeats their values: some of them are secret. */
     static final class InvalidConfig extends Exception {
@@ -51,7 +51,8 @@ record BridgeConfig(
         if (!wrong.isEmpty()) throw new InvalidConfig(wrong);
         return new BridgeConfig(site, serverId, keyId, secret, Map.copyOf(keys),
             yaml.getBoolean("map-enabled", true),
-            worlds(yaml));
+            worlds(yaml),
+            yaml.getBoolean("looks-enabled", true));
     }
 
     /** Which world of the server is which on the map. An empty value keeps that world off the map. */

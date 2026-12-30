@@ -53,6 +53,7 @@ public final class ActivityReporter implements Listener, AutoCloseable {
     private final Predicate<UUID> playing;
     private final EventJournal journal;
     private final EventSender sender;
+    private final FeatCounters feats;
     private final Map<UUID, Visit> visits = new HashMap<>();
 
     /** @param playing false until the player has entered the password and confirmed the nickname */
@@ -64,10 +65,12 @@ public final class ActivityReporter implements Listener, AutoCloseable {
         this.playing = playing;
         this.journal = EventJournal.open(plugin.getDataPath().resolve("events.journal"), JOURNAL_LIMIT);
         this.sender = new EventSender(bridge, journal, plugin.getLogger());
+        this.feats = new FeatCounters(plugin);
     }
 
     public void start() {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
+        plugin.getServer().getPluginManager().registerEvents(feats, plugin);
         plugin.getServer().getScheduler().runTaskTimer(plugin, this::look, LOOK_TICKS, LOOK_TICKS);
         send();
     }
@@ -128,6 +131,7 @@ public final class ActivityReporter implements Listener, AutoCloseable {
         long mined = 0;
         for (Material block : BLOCKS) mined += player.getStatistic(Statistic.MINE_BLOCK, block);
         values.addProperty("mined_blocks", mined);
+        feats.add(player, values);
 
         JsonObject event = event("player.stats", player.getUniqueId());
         event.add("values", values);
