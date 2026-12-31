@@ -100,6 +100,16 @@ public final class LoginControl implements Listener, LoginGate.Game {
         return entered.contains(player) && !gate.holds(player);
     }
 
+    /** AuthMe asks for passwords here. */
+    public boolean passwords() {
+        return passwords;
+    }
+
+    /** The password has been entered, or nobody asks for it. */
+    public boolean entered(UUID player) {
+        return entered.contains(player);
+    }
+
     private void arrived(Player player) {
         gate.arrived(player.getUniqueId(), player.getName(),
             player.getPersistentDataContainer().has(confirmed, PersistentDataType.BYTE));

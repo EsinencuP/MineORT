@@ -16,13 +16,20 @@ commands:
     usage: /mineort [events | link <код>]
   mineortmap:
     description: Выгрузка мира на карту сайта
-    usage: /mineortmap [status | pause | resume | resend]
+    usage: /mineortmap [status | render <радиус> | cancel | pause | resume | resend]
     permission: mineort.map.admin
   mineortlook:
     description: Примерка наград за подвиги
     usage: /mineortlook <вещь | off>
     permission: mineort.look.try
+  mineortadmin:
+    description: Состояние плагина, настройки и права помощников
+    usage: /mineortadmin [status | sync | player | rights | looks | chat | reload]
+    permission: mineort.admin
 permissions:
+  mineort.admin:
+    description: Разрешает смотреть состояние плагина и менять его настройки
+    default: op
   mineort.look.try:
     description: Разрешает примерить любую награду, не заработав её
     default: op

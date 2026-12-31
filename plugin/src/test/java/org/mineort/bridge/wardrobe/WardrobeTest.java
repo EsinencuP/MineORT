@@ -96,11 +96,44 @@ class WardrobeTest {
         for (Things.Shape shape : Things.ALL.get("feat_fish").shapes()) {
             var fish = (Things.Item) shape;
             for (float turned = 0; turned < 360; turned += 25) {
-                Vector3f at = fish.orbit(turned).transformPosition(new Vector3f());
+                Vector3f at = fish.pose(turned).getTranslation();
                 assertEquals(0.95, Math.hypot(at.x, at.z), 1e-4);
                 assertEquals(fish.y(), at.y, 1e-5);
             }
         }
+    }
+
+    @Test
+    void thingsAreMeasuredFromTheSeatOnTheHead() {
+        var bee = (Things.Box) Things.ALL.get("feat_bee").shapes().getFirst();
+        Vector3f feet = bee.pose(0).getTranslation();
+        Vector3f seat = Things.seated(Things.Place.SHOULDER, bee.pose(0), 80).getTranslation();
+        assertEquals(feet.y - Things.SEAT, seat.y, 1e-5);
+        assertEquals(feet.x, seat.x, 1e-5);
+        assertEquals(feet.z, seat.z, 1e-5);
+    }
+
+    @Test
+    void theCrownNodsAroundTheNeck() {
+        var gem = (Things.Box) Things.ALL.get("feat_debris").shapes().getLast();
+        Vector3f ahead = middle(Things.seated(Things.Place.HEAD, gem.pose(0), 0));
+        Vector3f down = middle(Things.seated(Things.Place.HEAD, gem.pose(0), 90));
+        // the neck is 1.4 above the feet; what was above it is in front of it when the player looks down
+        assertEquals(1.4 - Things.SEAT + gem.y(), ahead.y, 1e-5);
+        assertEquals(gem.z(), ahead.z, 1e-5);
+        assertEquals(1.4 - Things.SEAT - gem.z(), down.y, 1e-5);
+        assertEquals(gem.y(), down.z, 1e-5);
+    }
+
+    private static Vector3f middle(org.bukkit.util.Transformation pose) {
+        Vector3f half = new Vector3f(0.5f).mul(pose.getScale());
+        return pose.getLeftRotation().transform(half).add(pose.getTranslation());
+    }
+
+    @Test
+    void aPlayerWithThingsNeedsATeam() {
+        assertFalse(Look.NOTHING.wearing(Set.of("feat_bee")).plain());
+        assertTrue(Look.NOTHING.plain());
     }
 
     @Test

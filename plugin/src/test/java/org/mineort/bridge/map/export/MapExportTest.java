@@ -203,16 +203,16 @@ final class MapExportTest {
             List<ChunkPos> chunks = new ArrayList<>();
             for (int i = 0; i < 60; i++) {
                 chunks.add(new ChunkPos("overworld", i & 31, i >> 5));
-                sender.offer(chunks.get(i), scan(i), 1);
+                sender.offer(chunks.get(i), scan(i), 1, false);
             }
             Backlog.Region region = new Backlog.Region("overworld", new WorldFiles.Region(folder, 0, 0));
-            assertEquals(5, sender.round(region).join(), "the site is away: wait");
+            assertEquals(5, sender.round(region::holds).join(), "the site is away: wait");
             assertEquals(60, sender.waiting());
 
             status[0] = 200;
-            sender.offer(chunks.get(3), scan(200), 2); // built upon while waiting
-            assertEquals(1, sender.round(region).join());
-            assertEquals(2, sender.round(null).join());
+            sender.offer(chunks.get(3), scan(200), 2, false); // built upon while waiting
+            assertEquals(1, sender.round(region::holds).join());
+            assertEquals(2, sender.round(chunk -> false).join());
             assertEquals(0, sender.waiting());
             assertEquals(ChunkSender.BATCH, batches.get(1).getAsJsonArray("chunks").size());
             assertTrue(batches.get(1).get("more").getAsBoolean());
@@ -220,13 +220,16 @@ final class MapExportTest {
             JsonObject fourth = batches.get(1).getAsJsonArray("chunks").get(3).getAsJsonObject();
             assertEquals(2, fourth.get("version").getAsInt());
 
-            sender.offer(chunks.get(0), scan(0), 3);
+            sender.offer(chunks.get(0), scan(0), 3, false);
             assertEquals(0, sender.waiting(), "the site has this picture already");
+            sender.offer(chunks.get(0), scan(0), 3, true);
+            assertEquals(1, sender.waiting(), "but the owner wants it drawn again");
+            assertEquals(2, sender.round(chunk -> false).join());
             Fake empty = new Fake();
             empty.ground = -65;
-            sender.offer(new ChunkPos("end", 500, 500), SurfaceScanner.scan(empty), 4);
+            sender.offer(new ChunkPos("end", 500, 500), SurfaceScanner.scan(empty), 4, false);
             assertEquals(0, sender.waiting(), "the void is not sent");
-            sender.offer(chunks.get(0), SurfaceScanner.scan(empty), 5);
+            sender.offer(chunks.get(0), SurfaceScanner.scan(empty), 5, false);
             assertEquals(1, sender.waiting(), "but a place that has become empty is");
             assertEquals(SentChunks.UNKNOWN, sent.get(chunks.get(0)), "a restart now would find it again");
         } finally {
@@ -237,7 +240,51 @@ final class MapExportTest {
     @Test
     void tellsTheOwnerHowFarItIs() {
         assertEquals("Карта: отправляется, исследованный мир: регион 3 из 10. С запуска отправлено чанков: 120, в очереди: 7. Тик сервера: 12.3 мс.",
-            MapCommand.describe(new MapExporter.State(false, 120, 7, 2, 10, 12.34)));
-        assertTrue(MapCommand.describe(new MapExporter.State(true, 0, 0, 10, 10, 1)).startsWith("Карта: на паузе, исследованный мир на сайте"));
+            MapCommand.describe(new MapExporter.State(false, 120, 7, 2, 10, 12.34, -1)));
+        assertTrue(MapCommand.describe(new MapExporter.State(true, 0, 0, 10, 10, 1, 40))
+            .startsWith("Карта: на паузе, исследованный мир на сайте, перерисовка: 40%"));
+    }
+
+    @Test
+    void drawsASquareAgainRegionAfterRegion() {
+        var job = new Redraw("overworld", 0, 5, 10);
+        List<ChunkPos> read = new ArrayList<>();
+        int unfinished = 0;
+        for (ChunkPos chunk; (chunk = job.next()) != null; ) {
+            read.add(chunk);
+            if (job.holds(chunk)) unfinished++;
+            job.done(chunk.x() != 3);
+        }
+        assertTrue(job.finished());
+        assertEquals(21 * 21, new java.util.HashSet<>(read).size());
+        assertTrue(read.stream().allMatch(chunk -> Math.abs(chunk.x()) <= 10 && Math.abs(chunk.z() - 5) <= 10));
+        List<String> regions = read.stream().map(chunk -> chunk.regionX() + "," + chunk.regionZ()).distinct().toList();
+        assertEquals(4, regions.size());
+        assertEquals("0,0", regions.get(0).replace("-1", "0"), "the closest first");
+        // only the last chunk of a region lets the site draw it
+        assertEquals(read.size() - regions.size(), unfinished);
+        assertEquals(21, job.missing());
+        assertEquals(100, job.percent());
+    }
+
+    @Test
+    void readsOnlyAFewChunksAtOnce() {
+        var job = new Redraw("nether", 0, 0, 5);
+        int taken = 0;
+        while (job.next() != null) taken++;
+        assertEquals(16, taken);
+        assertFalse(job.finished());
+        job.done(true);
+        assertTrue(job.next() != null);
+    }
+
+    @Test
+    void understandsWhatToDrawAgain() {
+        assertEquals(new MapCommand.Area(10, null, null, null), MapCommand.Area.read(new String[] {"render", "10"}));
+        assertEquals(new MapCommand.Area(4, -100, 200, "nether"),
+            MapCommand.Area.read(new String[] {"render", "4", "-100", "200", "Nether"}));
+        for (String wrong : List.of("render", "render far", "render -1", "render 65", "render 4 100", "render 4 1 2 moon")) {
+            assertEquals(null, MapCommand.Area.read(wrong.split(" ")), wrong);
+        }
     }
 }

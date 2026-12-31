@@ -81,4 +81,18 @@ final class BridgeConfigTest {
         assertFalse(backoff.succeeded());
         assertEquals(5, backoff.failed());
     }
+
+    @Test
+    void onlyTheConnectionNeedsARestart() throws BridgeConfig.InvalidConfig {
+        BridgeConfig before = BridgeConfig.read(filled(), Map.of());
+        assertTrue(before.chatEnabled() && before.looksEnabled());
+        YamlConfiguration yaml = filled();
+        yaml.set(BridgeConfig.CHAT, false);
+        yaml.set("worlds.end", "");
+        BridgeConfig quiet = BridgeConfig.read(yaml, Map.of());
+        assertFalse(quiet.chatEnabled());
+        assertTrue(before.sameConnection(quiet));
+        yaml.set("site-url", "https://other.example");
+        assertFalse(before.sameConnection(BridgeConfig.read(yaml, Map.of())));
+    }
 }

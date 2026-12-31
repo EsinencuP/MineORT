@@ -3,9 +3,7 @@ package org.mineort.bridge.wardrobe;
 import java.util.List;
 import java.util.Map;
 import org.bukkit.Material;
-import org.bukkit.entity.EntityType;
 import org.bukkit.util.Transformation;
-import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -17,7 +15,14 @@ import org.joml.Vector3f;
 final class Things {
     enum Place { BACK, SHOULDER, ARM, HEAD, AROUND, TRAIL }
 
-    sealed interface Shape permits Box, Item, Pet {}
+    sealed interface Shape permits Box, Item {
+        /**
+         * Where the shape is and how it is turned. Not a matrix: the game would take it apart on its own, and
+         * the feathers would spin between two beats.
+         * @param turn degrees: how far the wings are open, or the way made around the player
+         */
+        Transformation pose(float turn);
+    }
 
     /**
      * A cuboid of one block. A side of 1 or -1 makes it a part of the left or the right wing, which is
@@ -25,11 +30,8 @@ final class Things {
      */
     record Box(Material block, float x, float y, float z, float w, float h, float d, int side, float roll, boolean glows)
         implements Shape {
-        /**
-         * Puts the unit cube where it belongs. `open` is the angle of the wings in degrees. Not a matrix:
-         * the game would take it apart on its own, and the feathers would spin between two beats.
-         */
-        Transformation pose(float open) {
+        @Override
+        public Transformation pose(float open) {
             Quaternionf turn = new Quaternionf();
             Vector3f middle = new Vector3f(side == 0 ? x : side * x, y, z);
             if (side != 0) {
@@ -44,20 +46,19 @@ final class Things {
     }
 
     /** An item. Items around the player start at different angles. */
-    record Item(Material item, float x, float y, float z, float size, float angle) implements Shape {
-        Matrix4f matrix() {
-            return new Matrix4f().translate(x, y, z).scale(size);
-        }
-
-        /** On the circle around the player, turned along the way. */
-        Matrix4f orbit(float turned) {
-            float at = (float) Math.toRadians(angle + turned);
-            return new Matrix4f().rotateY(at).translate(ORBIT, y, 0).rotateY((float) Math.toRadians(90)).scale(size);
+    record Item(Material item, float x, float y, float z, float size, boolean orbits, float angle) implements Shape {
+        @Override
+        public Transformation pose(float turned) {
+            Vector3f middle = new Vector3f(x, y, z);
+            Quaternionf turn = new Quaternionf();
+            if (orbits) { // on the circle around the player, turned along the way
+                turn.rotateY((float) Math.toRadians(angle + turned));
+                turn.transform(middle.set(ORBIT, y, 0));
+                turn.rotateY((float) Math.toRadians(90));
+            }
+            return new Transformation(middle, turn, new Vector3f(size), new Quaternionf());
         }
     }
-
-    /** A small animal that sits still. */
-    record Pet(EntityType type, float x, float y, float z, double scale) implements Shape {}
 
     record Thing(Place place, List<Shape> shapes) {}
 
@@ -65,6 +66,12 @@ final class Things {
     private static final float HINGE_Y = 1.25f;
     private static final float HINGE_Z = -0.2f;
     private static final float ORBIT = 0.95f;
+    /**
+     * Where the game seats the rider of a player: on top of the head. It goes down by itself when the player
+     * sneaks, as far as the body does, so the things stay on the body.
+     */
+    static final float SEAT = 1.8f;
+    private static final float NECK = 1.4f;
 
     static final Map<String, Thing> ALL = Map.ofEntries(
         Map.entry("feat_dragon", new Thing(Place.BACK, DragonWings.shapes())),
@@ -75,11 +82,9 @@ final class Things {
             box(Material.WHITE_WOOL, 0, 1.98f, -0.31f, 0.34f, 0.3f, 0.04f),
             box(Material.YELLOW_WOOL, 0, 1.6f, -0.31f, 0.44f, 0.07f, 0.04f)))),
         Map.entry("feat_miner", new Thing(Place.BACK, List.of(
-            new Item(Material.NETHERITE_PICKAXE, 0, 1.15f, -0.24f, 1f, 0)))),
-        Map.entry("feat_bee", new Thing(Place.SHOULDER, List.of(
-            new Pet(EntityType.BEE, 0.36f, 1.42f, 0, 0.45)))),
-        Map.entry("feat_farm", new Thing(Place.SHOULDER, List.of(
-            new Pet(EntityType.CHICKEN, 0.36f, 1.4f, 0, 0.4)))),
+            new Item(Material.NETHERITE_PICKAXE, 0, 1.15f, -0.24f, 1f, false, 0)))),
+        Map.entry("feat_bee", new Thing(Place.SHOULDER, Pets.bee())),
+        Map.entry("feat_farm", new Thing(Place.SHOULDER, Pets.chick())),
         Map.entry("feat_diamond", new Thing(Place.ARM, glove(Material.DIAMOND_BLOCK, Material.PRISMARINE_BRICKS))),
         Map.entry("feat_midas", new Thing(Place.ARM, glove(Material.GOLD_BLOCK, Material.RAW_GOLD_BLOCK))),
         Map.entry("feat_debris", new Thing(Place.HEAD, List.of(
@@ -97,17 +102,33 @@ final class Things {
             box(Material.SEA_LANTERN, 0.45f, 0.74f, 0, 0.06f, 0.16f, 0.06f),
             box(Material.SEA_LANTERN, -0.45f, 0.74f, 0, 0.06f, 0.16f, 0.06f)))),
         Map.entry("feat_wither", new Thing(Place.AROUND, List.of(
-            new Item(Material.WITHER_SKELETON_SKULL, 0, 1.7f, 0, 0.45f, 0),
-            new Item(Material.WITHER_SKELETON_SKULL, 0, 1.3f, 0, 0.45f, 120),
-            new Item(Material.WITHER_SKELETON_SKULL, 0, 0.9f, 0, 0.45f, 240)))),
+            around(Material.WITHER_SKELETON_SKULL, 1.7f, 0.45f, 0),
+            around(Material.WITHER_SKELETON_SKULL, 1.3f, 0.45f, 120),
+            around(Material.WITHER_SKELETON_SKULL, 0.9f, 0.45f, 240)))),
         Map.entry("feat_fish", new Thing(Place.AROUND, List.of(
-            new Item(Material.TROPICAL_FISH, 0, 1.6f, 0, 0.35f, 0),
-            new Item(Material.COD, 0, 0.8f, 0, 0.35f, 90),
-            new Item(Material.SALMON, 0, 1.4f, 0, 0.35f, 180),
-            new Item(Material.TROPICAL_FISH, 0, 1.0f, 0, 0.35f, 270)))),
+            around(Material.TROPICAL_FISH, 1.6f, 0.35f, 0),
+            around(Material.COD, 0.8f, 0.35f, 90),
+            around(Material.SALMON, 1.4f, 0.35f, 180),
+            around(Material.TROPICAL_FISH, 1.0f, 0.35f, 270)))),
         Map.entry("feat_sky", new Thing(Place.TRAIL, List.of())));
 
     private Things() {}
+
+    /** A pose measured from the feet (on the head: from the neck, which nods by `pitch`) for a rider of the player. */
+    static Transformation seated(Place place, Transformation pose, float pitch) {
+        Vector3f middle = pose.getTranslation();
+        Quaternionf turn = pose.getLeftRotation();
+        if (place == Place.HEAD) {
+            Quaternionf nod = new Quaternionf().rotateX((float) Math.toRadians(pitch));
+            nod.transform(middle).add(0, NECK, 0);
+            turn = nod.mul(turn);
+        }
+        return new Transformation(middle.sub(0, SEAT, 0), turn, pose.getScale(), pose.getRightRotation());
+    }
+
+    private static Item around(Material item, float y, float size, float angle) {
+        return new Item(item, 0, y, 0, size, true, angle);
+    }
 
     static Box box(Material block, float x, float y, float z, float w, float h, float d) {
         return new Box(block, x, y, z, w, h, d, 0, 0, false);

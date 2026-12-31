@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.logging.Level;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -65,9 +66,14 @@ public final class AccessControl implements AutoCloseable {
 
     private record Snapshot(List<GameAccess.Listed> entries) {}
 
+    /** Compares the whitelist with the site now. True when the site has taken it. */
+    public CompletableFuture<Boolean> compareNow() {
+        return compare(false);
+    }
+
     /** @param regular true for the run that schedules its successor, false for an extra one */
-    private void compare(boolean regular) {
-        game.whitelist()
+    private CompletableFuture<Boolean> compare(boolean regular) {
+        return game.whitelist()
             .thenCompose(entries -> bridge.post(RECONCILE, new Snapshot(entries), true))
             .handle((reply, failure) -> {
                 int pause = COMPARE_SECONDS;
@@ -82,7 +88,7 @@ public final class AccessControl implements AutoCloseable {
                     }
                 }
                 if (regular) later(pause, () -> compare(true));
-                return null;
+                return failure == null && reply.status() == 200;
             });
     }
 

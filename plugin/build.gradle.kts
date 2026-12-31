@@ -3,7 +3,7 @@ plugins {
 }
 
 group = "org.mineort"
-version = "0.4.2"
+version = "0.5.0"
 
 java {
     toolchain.languageVersion.set(JavaLanguageVersion.of(25))

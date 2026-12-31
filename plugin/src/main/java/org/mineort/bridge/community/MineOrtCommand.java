@@ -45,6 +45,7 @@ public final class MineOrtCommand implements TabExecutor {
         if (args.length == 0) {
             player.sendMessage(link("Личный кабинет: ", bridge.cabinetUrl(), bridge.cabinetUrl()));
             player.sendMessage(Component.text("/mineort events: мои события\n/mineort link <код>: подключить Telegram-бота"));
+            if (player.hasPermission("mineort.admin")) player.sendMessage(Component.text("/mineortadmin: управление сервером"));
         } else if ("events".equalsIgnoreCase(args[0])) {
             site.ask(player, EVENTS, new Who(id), this::showEvents);
         } else if ("link".equalsIgnoreCase(args[0]) && args.length == 2) {

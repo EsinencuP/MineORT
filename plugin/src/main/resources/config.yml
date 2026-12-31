@@ -13,6 +13,9 @@ public-keys: {}
 # Tags, colours of nicknames and things to wear for the heavy achievements of the site.
 looks-enabled: true
 
+# One chat for the game, the site and Telegram. Commands and private messages stay in the game.
+chat-enabled: true
+
 # The drawn world, positions of players and the command /marker.
 map-enabled: true
 # Worlds shown on the map: the key (minecraft:overworld) or the name (world). "" keeps a world off it.

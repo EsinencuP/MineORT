@@ -7,7 +7,9 @@ import org.bukkit.command.CommandExecutor;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.mineort.bridge.access.AccessControl;
 import org.mineort.bridge.access.LoginControl;
+import org.mineort.bridge.access.Rights;
 import org.mineort.bridge.activity.ActivityReporter;
+import org.mineort.bridge.community.GameChat;
 import org.mineort.bridge.community.GameMessages;
 import org.mineort.bridge.community.MineOrtCommand;
 import org.mineort.bridge.community.SmsCommand;
@@ -25,13 +27,15 @@ public final class MineOrtBridgePlugin extends JavaPlugin {
     private ActivityReporter activity;
     private MapExporter map;
     private Wardrobe wardrobe;
+    private GameChat chat;
+    private MapDimensions dimensions;
+    /** The settings in use; the connection in them is the one made at the start. */
+    private BridgeConfig config;
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        BridgeConfig config;
         LoginControl login;
-        MapDimensions dimensions;
         try {
             config = BridgeConfig.read(getConfig(), System.getenv());
             bridge = new BridgeHttp(config.site(), config.keyId(), config.secret(), getPluginMeta().getVersion());
@@ -50,23 +54,23 @@ public final class MineOrtBridgePlugin extends JavaPlugin {
             return;
         }
         wardrobe = new Wardrobe(this, login::playing);
-        new HeartbeatReporter(this, bridge, access.journalEpoch(), answer -> {
-            if (config.looksEnabled()) wardrobe.update(answer);
-        }).start();
+        chat = new GameChat(this, bridge, login::playing);
+        apply(config);
+        wardrobe.start();
+        chat.start();
+        var heartbeat = new HeartbeatReporter(this, bridge, access.journalEpoch(), wardrobe::update);
+        heartbeat.start();
         access.start();
         login.start();
         activity.start();
         new GameMessages(this, bridge, login::playing).start();
         Objects.requireNonNull(getCommand("sms")).setExecutor(new SmsCommand(this, bridge));
         Objects.requireNonNull(getCommand("mineort")).setExecutor(new MineOrtCommand(this, bridge));
-
-        var look = Objects.requireNonNull(getCommand("mineortlook"));
-        if (config.looksEnabled()) {
-            wardrobe.start();
-            look.setExecutor(new LookCommand(wardrobe));
-        } else {
-            look.setExecutor(off("Награды отключены в настройках сервера."));
-        }
+        Objects.requireNonNull(getCommand("mineortlook")).setExecutor(new LookCommand(wardrobe));
+        var rights = new Rights(this, getDataPath().resolve("rights.yml"));
+        rights.start();
+        Objects.requireNonNull(getCommand("mineortadmin")).setExecutor(new AdminCommand(this, heartbeat, access, login,
+            wardrobe, chat, map, rights, new LiveSettings(heartbeat)));
 
         var marker = Objects.requireNonNull(getCommand("marker"));
         var export = Objects.requireNonNull(getCommand("mineortmap"));
@@ -78,6 +82,50 @@ public final class MineOrtBridgePlugin extends JavaPlugin {
         } else {
             marker.setExecutor(off("Карта отключена в настройках сервера."));
             export.setExecutor(off("Карта отключена в настройках сервера."));
+        }
+    }
+
+    /** What can change without a restart. */
+    private void apply(BridgeConfig fresh) {
+        if (wardrobe.enabled() != fresh.looksEnabled()) wardrobe.enable(fresh.looksEnabled());
+        if (chat.enabled() != fresh.chatEnabled()) chat.enable(fresh.chatEnabled());
+        dimensions.use(fresh.worlds());
+    }
+
+    private final class LiveSettings implements AdminCommand.Settings {
+        private final HeartbeatReporter heartbeat;
+
+        LiveSettings(HeartbeatReporter heartbeat) {
+            this.heartbeat = heartbeat;
+        }
+
+        @Override
+        public String reload() {
+            reloadConfig();
+            return use();
+        }
+
+        private String use() {
+            BridgeConfig fresh;
+            try {
+                fresh = BridgeConfig.read(getConfig(), System.getenv());
+            } catch (BridgeConfig.InvalidConfig invalid) {
+                return "Настройки не приняты, работают прежние. Проверьте в config.yml: " + String.join(", ", invalid.names) + ".";
+            }
+            apply(fresh);
+            heartbeat.publish(); // the answer says who wears what
+            return config.sameConnection(fresh) ? "Настройки перечитаны."
+                : "Настройки перечитаны. Адрес сайта, ключ и включение карты подействуют после перезапуска сервера.";
+        }
+
+        @Override
+        public String set(String name, boolean value) {
+            reloadConfig(); // the file may have been edited by hand meanwhile
+            if (getConfig().getString("site-url", "").isEmpty()) return "Не удалось прочитать config.yml, ничего не изменено.";
+            getConfig().set(name.equals("chat") ? BridgeConfig.CHAT : BridgeConfig.LOOKS, value);
+            saveConfig();
+            String answer = use();
+            return answer.startsWith("Настройки не приняты") ? answer : null;
         }
     }
 

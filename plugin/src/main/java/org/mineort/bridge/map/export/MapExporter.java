@@ -15,6 +15,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.logging.Level;
 import org.bukkit.Chunk;
 import org.bukkit.ChunkSnapshot;
@@ -53,6 +54,7 @@ public final class MapExporter implements Listener, AutoCloseable {
     private static final double BUSY_TICK_MS = 40;
     private static final int MAX_WAITING = 300;
     private static final int MAX_WANTED = 20_000;
+    private static final int REDRAW_NEWS_TICKS = 15 * 20;
 
     private final JavaPlugin plugin;
     private final BridgeHttp bridge;
@@ -71,6 +73,12 @@ public final class MapExporter implements Listener, AutoCloseable {
     /** Chunks where a player has built since the last look around. */
     private final Set<ChunkPos> touched = new HashSet<>();
 
+    /** What an administrator has asked to draw again, and who wants to hear about it. */
+    private volatile Redraw redraw;
+    private Consumer<String> redrawNews;
+    private int redrawTicks;
+    private volatile boolean redrawScanned;
+
     public MapExporter(JavaPlugin plugin, BridgeHttp bridge, UUID serverId, MapDimensions dimensions) throws IOException {
         this.plugin = plugin;
         this.bridge = bridge;
@@ -88,6 +96,7 @@ public final class MapExporter implements Listener, AutoCloseable {
         var scheduler = plugin.getServer().getScheduler();
         scheduler.runTaskTimer(plugin, this::copyWanted, START_TICKS, 1);
         scheduler.runTaskTimer(plugin, this::lookAround, START_TICKS, LOOK_AROUND_TICKS);
+        scheduler.runTaskTimer(plugin, this::readRedraw, START_TICKS, 1);
         scheduler.runTaskTimer(plugin, () -> work(sent::save), SAVE_TICKS, SAVE_TICKS);
         later(START_TICKS, this::send);
         later(START_TICKS, this::startBacklog);
@@ -129,8 +138,9 @@ public final class MapExporter implements Listener, AutoCloseable {
             return;
         }
         work(() -> {
-            Backlog running = backlog;
-            sender.round(running == null ? null : running.current())
+            Backlog.Region region = backlog == null ? null : backlog.current();
+            Redraw asked = redraw;
+            sender.round(chunk -> (region != null && region.holds(chunk)) || (asked != null && asked.holds(chunk)))
                 .thenAccept(seconds -> later(seconds * 20L, this::send));
         });
     }
@@ -172,7 +182,7 @@ public final class MapExporter implements Listener, AutoCloseable {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onUnload(ChunkUnloadEvent event) {
         ChunkPos chunk = position(event.getChunk());
-        if (chunk != null && touched.remove(chunk)) copy(event.getChunk(), chunk);
+        if (chunk != null && touched.remove(chunk)) copy(event.getChunk(), chunk, false);
     }
 
     private void lookAround() {
@@ -202,24 +212,24 @@ public final class MapExporter implements Listener, AutoCloseable {
             next.remove();
             World world = world(chunk.dim());
             if (world == null || !world.isChunkLoaded(chunk.x(), chunk.z())) continue;
-            copy(world.getChunkAt(chunk.x(), chunk.z()), chunk);
+            copy(world.getChunkAt(chunk.x(), chunk.z()), chunk, false);
             copies++;
         }
     }
 
-    private World world(String dim) {
+    World world(String dim) {
         for (World world : plugin.getServer().getWorlds()) if (dim.equals(dimensions.forWorld(world))) return world;
         return null;
     }
 
-    private void copy(Chunk chunk, ChunkPos at) {
+    private void copy(Chunk chunk, ChunkPos at, boolean again) {
         World world = chunk.getWorld();
         ChunkSnapshot snapshot = chunk.getChunkSnapshot(true, false, false);
         boolean roofed = world.hasCeiling();
         int top = roofed ? world.getMinHeight() + world.getLogicalHeight() : world.getMaxHeight();
         var blocks = new Copy(snapshot, world.getMinHeight(), top, roofed);
         long version = bridge.now().toEpochMilli();
-        work(() -> sender.offer(at, SurfaceScanner.scan(blocks), version));
+        work(() -> sender.offer(at, SurfaceScanner.scan(blocks), version, again));
     }
 
     private record Copy(ChunkSnapshot chunk, int minY, int maxY, boolean roofed) implements SurfaceScanner.Blocks {
@@ -263,7 +273,7 @@ public final class MapExporter implements Listener, AutoCloseable {
     }
 
     private void loadOldChunk(ChunkPos at) {
-        if (busy()) {
+        if (busy() || redraw != null) {
             later(20, () -> loadOldChunk(at));
             return;
         }
@@ -275,9 +285,68 @@ public final class MapExporter implements Listener, AutoCloseable {
         // false: a chunk the world has not finished is left alone, nothing is ever generated here
         world.getChunkAtAsync(at.x(), at.z(), false, chunk -> {
             if (chunk == null) work(() -> sent.set(at, SentChunks.UNFINISHED));
-            else copy(chunk, at);
+            else copy(chunk, at, false);
             work(this::nextOldChunk);
         });
+    }
+
+    // ---------------------------------------------------------------- a part of the map drawn again
+
+    /**
+     * Reads the chunks around a place and sends them even when the site should already have them.
+     * @param news gets a line now and then, and the last one at the end
+     * @return null when it has started, otherwise why it has not
+     */
+    String redraw(World world, int x, int z, int radius, Consumer<String> news) {
+        String dim = dimensions.forWorld(world);
+        if (dim == null) return "Этого мира нет на карте.";
+        if (paused) return "Карта на паузе. Сначала /mineortmap resume";
+        if (redraw != null) return "Карта уже перерисовывается. Остановить: /mineortmap cancel";
+        redrawNews = news;
+        redrawTicks = 0;
+        redrawScanned = false;
+        redraw = new Redraw(dim, x, z, radius);
+        return null;
+    }
+
+    /** False when nothing was being drawn. What has been read already still goes to the site. */
+    boolean cancelRedraw() {
+        boolean running = redraw != null;
+        redraw = null;
+        return running;
+    }
+
+    private void readRedraw() {
+        Redraw job = redraw;
+        if (job == null) return;
+        if (job.finished()) {
+            if (redrawTicks >= 0) {
+                redrawTicks = -1;
+                work(() -> redrawScanned = true); // after the pictures that are still being made
+            } else if (redrawScanned && sender.waiting() == 0) {
+                redraw = null;
+                redrawNews.accept("Карта перерисована. Чанков: " + job.read()
+                    + (job.missing() == 0 ? "." : ", ещё не исследовано: " + job.missing() + "."));
+            }
+            return;
+        }
+        if (++redrawTicks % REDRAW_NEWS_TICKS == 0) redrawNews.accept(describe(job));
+        if (busy()) return;
+        World world = world(job.dim());
+        for (int i = 0; i < COPIES_PER_TICK; i++) {
+            ChunkPos at = world == null ? null : job.next();
+            if (at == null) return;
+            // false: nothing is ever generated here
+            world.getChunkAtAsync(at.x(), at.z(), false, chunk -> {
+                job.done(chunk != null);
+                if (chunk != null && redraw == job) copy(chunk, at, true);
+            });
+        }
+    }
+
+    private String describe(Redraw job) {
+        return "Карта перерисовывается: " + job.percent() + "%"
+            + (paused ? ", на паузе" : "") + ". Ждут отправки на сайт: " + sender.waiting() + ".";
     }
 
     // ---------------------------------------------------------------- control
@@ -306,13 +375,20 @@ public final class MapExporter implements Listener, AutoCloseable {
         // a walk in progress reads the cleared list from its current region on; the hourly walk does the rest
     }
 
-    record State(boolean paused, long sent, int waiting, int regionsDone, int regions, double tickMs) {}
+    /** @param redraw percent of the part that is being drawn again, or -1 */
+    record State(boolean paused, long sent, int waiting, int regionsDone, int regions, double tickMs, int redraw) {}
+
+    /** One line for the administrator. */
+    public String describe() {
+        return MapCommand.describe(state());
+    }
 
     State state() {
         Backlog running = backlog;
+        Redraw job = redraw;
         return new State(paused, sender.sent(), sender.waiting(),
             running == null ? 0 : running.regionsDone(), running == null ? 0 : running.regions(),
-            plugin.getServer().getAverageTickTime());
+            plugin.getServer().getAverageTickTime(), job == null ? -1 : job.percent());
     }
 
     @Override

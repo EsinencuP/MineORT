@@ -27,6 +27,10 @@ public final class LookCommand implements TabExecutor {
             sender.sendMessage("Команда доступна игрокам.");
             return true;
         }
+        if (!wardrobe.enabled()) {
+            player.sendMessage("Награды выключены. Включить: /mineortadmin looks on");
+            return true;
+        }
         if (args.length == 1 && args[0].equalsIgnoreCase("off")) {
             wardrobe.tryOn(player, null);
             player.sendMessage("Примерка закончена.");

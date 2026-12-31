@@ -8,36 +8,33 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
-import org.bukkit.attribute.Attribute;
-import org.bukkit.entity.Ageable;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemDisplay;
-import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Pose;
-import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.mineort.bridge.wardrobe.Things.Place;
 
-/** The things on one player: they appear, follow every step and go away. */
+/**
+ * The things on one player. They ride the player, so every game draws them in the same place of the body
+ * at any speed; the server only turns them with the body.
+ */
 final class Dressed {
-    /** Marks our entities: nobody may hurt, feed or lead them away. */
-    static final String MARK = "mineort_look";
-    /** Other players' clients move a player over three ticks, so the things move at the same pace. */
-    private static final int FOLLOW_TICKS = 3;
+    /** Marks our entities for commands like /kill @e[tag=mineort_look]. */
+    private static final String MARK = "mineort_look";
     private static final int FLAP_TICKS = 24;
     private static final float OPEN = 14;
     private static final float CLOSED = 34;
     private static final int ORBIT_TICKS = 10;
     private static final float ORBIT_STEP = 25;
-    private static final double NECK = 1.4;
-    private static final double SNEAK = 0.22;
+    private static final int NOD_TICKS = 2;
+    /** Somebody removed the things or does not let them ride: no new hundred of entities in every tick. */
+    private static final int AGAIN_TICKS = 40;
     private static final double STANDS_STILL = 0.0004; // squared distance in a tick
 
-    private record Part(Entity entity, Place place, Things.Shape shape) {}
+    private record Part(Display entity, Place place, Things.Shape shape) {}
 
     private final JavaPlugin plugin;
     private final Player player;
@@ -47,7 +44,9 @@ final class Dressed {
     private Location last;
     private boolean elytra;
     private boolean still = true;
+    private float nod;
     private int age;
+    private int waitUntil;
 
     /** @param trying the player looks at the things from the side, so nothing is hidden from their own eyes */
     Dressed(JavaPlugin plugin, Player player, Set<String> worn, boolean trying) {
@@ -60,18 +59,23 @@ final class Dressed {
     /** Every tick. */
     void follow() {
         Location at = player.getLocation();
-        boolean moved = last == null || last.getWorld() != at.getWorld() || last.distanceSquared(at) > STANDS_STILL;
+        boolean sameWorld = last == null || last.getWorld() == at.getWorld();
+        boolean moved = last == null || !sameWorld || last.distanceSquared(at) > STANDS_STILL;
         boolean upright = player.getPose() == Pose.STANDING || player.getPose() == Pose.SNEAKING;
         boolean wearsElytra = player.getInventory().getChestplate() instanceof ItemStack chest
             && chest.getType() == Material.ELYTRA;
         if (player.isDead() || unseen() || !upright) {
             remove();
         } else {
-            boolean lost = parts.stream().anyMatch(part -> !part.entity.isValid());
-            if (lost || elytra != wearsElytra || (last != null && last.getWorld() != at.getWorld())) remove();
+            if (!sameWorld || elytra != wearsElytra) {
+                remove();
+            } else if (parts.stream().anyMatch(part -> !player.equals(part.entity.getVehicle()))) {
+                remove();
+                waitUntil = age + AGAIN_TICKS;
+            }
             elytra = wearsElytra;
-            if (parts.isEmpty()) spawn(at);
-            move(at);
+            if (parts.isEmpty() && age >= waitUntil) spawn(at);
+            turn(at);
             animate(moved);
         }
         trail(at, moved);
@@ -90,81 +94,56 @@ final class Dressed {
 
     private void spawn(Location at) {
         still = true;
+        nod = at.getPitch();
         for (String code : worn) {
             Things.Thing thing = Things.ALL.get(code);
             // two pairs of wings do not fit on one back
             if (thing.place() == Place.BACK && elytra) continue;
+            Location seat = at.clone().add(0, player.getHeight(), 0);
+            seat.setRotation(yaw(thing.place(), at), 0);
             for (Things.Shape shape : thing.shapes()) {
-                Location where = place(thing.place(), shape, at);
-                Entity entity = switch (shape) {
-                    case Things.Box box -> at.getWorld().spawn(where, BlockDisplay.class, display -> {
-                        display.setBlock(box.block().createBlockData());
-                        display.setTransformation(box.pose(OPEN));
-                        if (box.glows()) display.setBrightness(new Display.Brightness(15, 15));
-                        settle(display);
+                Display display = switch (shape) {
+                    case Things.Box box -> at.getWorld().spawn(seat, BlockDisplay.class, block -> {
+                        block.setBlock(box.block().createBlockData());
+                        if (box.glows()) block.setBrightness(new Display.Brightness(15, 15));
+                        settle(block, thing.place(), shape);
                     });
-                    case Things.Item item -> at.getWorld().spawn(where, ItemDisplay.class, display -> {
-                        display.setItemStack(new ItemStack(item.item()));
-                        display.setTransformationMatrix(thing.place() == Place.AROUND ? item.orbit(0) : item.matrix());
-                        settle(display);
+                    case Things.Item item -> at.getWorld().spawn(seat, ItemDisplay.class, stack -> {
+                        stack.setItemStack(new ItemStack(item.item()));
+                        settle(stack, thing.place(), shape);
                     });
-                    case Things.Pet pet -> at.getWorld().spawnEntity(where, pet.type(),
-                        CreatureSpawnEvent.SpawnReason.CUSTOM, animal -> settle(animal, pet));
                 };
                 // the head is where the player's own eyes are
-                if (thing.place() == Place.HEAD && !trying) player.hideEntity(plugin, entity);
-                parts.add(new Part(entity, thing.place(), shape));
+                if (thing.place() == Place.HEAD && !trying) player.hideEntity(plugin, display);
+                player.addPassenger(display);
+                parts.add(new Part(display, thing.place(), shape));
             }
         }
     }
 
-    private static void settle(Display display) {
+    private void settle(Display display, Place place, Things.Shape shape) {
         display.addScoreboardTag(MARK);
         display.setPersistent(false);
-        display.setTeleportDuration(FOLLOW_TICKS);
+        display.setTeleportDuration(1);
         display.setViewRange(0.7f);
+        display.setTransformation(Things.seated(place, shape.pose(place == Place.AROUND ? 0 : OPEN), nod));
     }
 
-    private static void settle(Entity entity, Things.Pet pet) {
-        entity.addScoreboardTag(MARK);
-        entity.setPersistent(false);
-        entity.setSilent(true);
-        entity.setInvulnerable(true);
-        entity.setGravity(false);
-        if (entity instanceof LivingEntity animal) {
-            animal.setAI(false);
-            animal.setCollidable(false);
-            var scale = animal.getAttribute(Attribute.SCALE);
-            if (scale != null) scale.setBaseValue(pet.scale());
-        }
-        if (entity instanceof Ageable animal) animal.setAdult();
+    private float yaw(Place place, Location at) {
+        return switch (place) {
+            case HEAD -> at.getYaw(); // turns with the eyes
+            case AROUND -> 0;
+            default -> player.getBodyYaw();
+        };
     }
 
-    /** Where the entity itself stands; the shape is moved from there by its own matrix. */
-    private Location place(Place place, Things.Shape shape, Location at) {
-        Location where = at.clone();
-        if (player.getPose() == Pose.SNEAKING) where.subtract(0, SNEAK, 0);
-        switch (place) {
-            case HEAD -> where.add(0, NECK, 0); // turns with the eyes
-            case AROUND -> where.setRotation(0, 0);
-            default -> where.setRotation(player.getBodyYaw(), 0);
-        }
-        if (shape instanceof Things.Pet pet) {
-            double yaw = Math.toRadians(where.getYaw());
-            where.add(pet.x() * Math.cos(yaw) - pet.z() * Math.sin(yaw), pet.y(),
-                pet.x() * Math.sin(yaw) + pet.z() * Math.cos(yaw));
-        }
-        return where;
-    }
-
-    private void move(Location at) {
+    /** The game tells the others about a turn only when there is one. */
+    private void turn(Location at) {
+        boolean nods = turned(nod, at.getPitch());
+        if (nods) nod = at.getPitch();
         for (Part part : parts) {
-            Location where = place(part.place, part.shape, at);
-            Location now = part.entity.getLocation();
-            if (now.distanceSquared(where) > STANDS_STILL / 4 || turned(now.getYaw(), where.getYaw())
-                || turned(now.getPitch(), where.getPitch())) {
-                part.entity.teleport(where);
-            }
+            if (part.place != Place.AROUND) part.entity.setRotation(yaw(part.place, at), 0);
+            if (nods && part.place == Place.HEAD) change(part, OPEN, NOD_TICKS);
         }
     }
 
@@ -179,23 +158,21 @@ final class Dressed {
         still = !moved;
         for (Part part : parts) {
             if (flap && part.shape instanceof Things.Box box && box.side() != 0) {
-                Display display = slow((Display) part.entity, FLAP_TICKS);
-                display.setTransformation(box.pose(age / FLAP_TICKS % 2 == 0 ? CLOSED : OPEN));
-            } else if (orbit && part.place == Place.AROUND && part.shape instanceof Things.Item item) {
-                Display display = slow((Display) part.entity, ORBIT_TICKS);
-                display.setTransformationMatrix(item.orbit((age / ORBIT_TICKS + 1) * ORBIT_STEP));
+                change(part, age / FLAP_TICKS % 2 == 0 ? CLOSED : OPEN, FLAP_TICKS);
+            } else if (orbit && part.place == Place.AROUND) {
+                change(part, (age / ORBIT_TICKS + 1) * ORBIT_STEP, ORBIT_TICKS);
             } else if (stops && part.place == Place.ARM) {
-                // an arm that swings would leave the glove behind, so on the go there are only sparks
-                ((Display) part.entity).setViewRange(moved ? 0 : 0.7f);
+                // only the game of the viewer knows how an arm swings, so on the go there are only sparks
+                part.entity.setViewRange(moved ? 0 : 0.7f);
             }
         }
     }
 
-    /** The next change of the shape takes this many ticks. */
-    private static Display slow(Display display, int ticks) {
-        display.setInterpolationDelay(0);
-        display.setInterpolationDuration(ticks);
-        return display;
+    /** The new pose is reached after this many ticks. */
+    private void change(Part part, float turn, int ticks) {
+        part.entity.setInterpolationDelay(0);
+        part.entity.setInterpolationDuration(ticks);
+        part.entity.setTransformation(Things.seated(part.place, part.shape.pose(turn), nod));
     }
 
     private void trail(Location at, boolean moved) {

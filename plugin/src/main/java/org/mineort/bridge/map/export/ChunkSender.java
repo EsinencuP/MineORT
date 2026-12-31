@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
+import java.util.function.Predicate;
 import java.util.logging.Logger;
 import org.mineort.bridge.Backoff;
 import org.mineort.bridge.BridgeHttp;
@@ -52,12 +53,15 @@ final class ChunkSender {
         return sentCount;
     }
 
-    /** Takes a scanned chunk. Nothing is sent when the site already has the same picture of it. */
-    void offer(ChunkPos chunk, byte[] raw, long version) throws IOException {
+    /**
+     * Takes a scanned chunk. Nothing is sent when the site already has the same picture of it.
+     * @param again send it even then: somebody sees that the map is wrong
+     */
+    void offer(ChunkPos chunk, byte[] raw, long version, boolean again) throws IOException {
         int mark = SentChunks.mark(raw);
         int known = sent.get(chunk);
         Scan queued = waiting.get(chunk);
-        if (queued == null ? known == mark : queued.mark() == mark) return;
+        if (!again && (queued == null ? known == mark : queued.mark() == mark)) return;
         boolean never = known == SentChunks.UNKNOWN || known == SentChunks.UNFINISHED;
         if (queued == null && never && SurfaceScanner.empty(raw)) {
             sent.set(chunk, mark); // the void of the End is not worth a row in the database
@@ -71,9 +75,9 @@ final class ChunkSender {
 
     /**
      * Sends one batch and returns the pause before the next one in seconds. Never fails.
-     * @param unfinished the region whose other chunks are still being read, or null
+     * @param unfinished chunks of regions that are still being read
      */
-    CompletableFuture<Integer> round(Backlog.Region unfinished) {
+    CompletableFuture<Integer> round(Predicate<ChunkPos> unfinished) {
         if (waiting.isEmpty()) return CompletableFuture.completedFuture(IDLE_SECONDS);
         Map<ChunkPos, Scan> batch = new LinkedHashMap<>();
         for (var entry : waiting.entrySet()) {
@@ -83,7 +87,7 @@ final class ChunkSender {
         List<Chunk> chunks = new ArrayList<>();
         batch.forEach((at, scan) -> chunks.add(new Chunk(at.dim(), at.x(), at.z(), SurfaceScanner.CODEC,
             scan.version(), Base64.getEncoder().encodeToString(scan.data()))));
-        boolean more = unfinished != null && batch.keySet().stream().allMatch(unfinished::holds);
+        boolean more = batch.keySet().stream().allMatch(unfinished);
         return bridge.post(ENDPOINT, new Batch(chunks, more), false, TIMEOUT)
             .handleAsync((reply, failure) -> {
                 if (failure != null || (reply.status() != 200 && reply.status() != 400)) return backoff.failed();

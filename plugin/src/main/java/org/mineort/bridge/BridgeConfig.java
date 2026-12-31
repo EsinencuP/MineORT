@@ -16,12 +16,19 @@ import org.bukkit.configuration.ConfigurationSection;
 /** Settings from config.yml. The key can come from the environment instead of the file. */
 record BridgeConfig(
     URI site, UUID serverId, String keyId, String secret,
-    Map<String, PublicKey> publicKeys, boolean mapEnabled, Map<String, String> worlds, boolean looksEnabled
+    Map<String, PublicKey> publicKeys, boolean mapEnabled, Map<String, String> worlds, boolean looksEnabled,
+    boolean chatEnabled
 ) {
+    static final String LOOKS = "looks-enabled";
+    static final String CHAT = "chat-enabled";
+
     /** Says which settings are wrong and never repeats their values: some of them are secret. */
     static final class InvalidConfig extends Exception {
+        final List<String> names;
+
         InvalidConfig(List<String> names) {
             super("Check these settings in config.yml: " + String.join(", ", names));
+            this.names = List.copyOf(names);
         }
     }
 
@@ -52,7 +59,14 @@ record BridgeConfig(
         return new BridgeConfig(site, serverId, keyId, secret, Map.copyOf(keys),
             yaml.getBoolean("map-enabled", true),
             worlds(yaml),
-            yaml.getBoolean("looks-enabled", true));
+            yaml.getBoolean(LOOKS, true),
+            yaml.getBoolean(CHAT, true));
+    }
+
+    /** The connection is made once, at the start: a change of it needs a restart of the server. */
+    boolean sameConnection(BridgeConfig other) {
+        return site.equals(other.site) && serverId.equals(other.serverId) && keyId.equals(other.keyId)
+            && secret.equals(other.secret) && publicKeys.equals(other.publicKeys) && mapEnabled == other.mapEnabled;
     }
 
     /** Which world of the server is which on the map. An empty value keeps that world off the map. */

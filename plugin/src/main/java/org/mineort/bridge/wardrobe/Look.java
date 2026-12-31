@@ -50,8 +50,12 @@ public record Look(String tag, TextColor tagColor, TextColor color, Set<String> 
         return new Look(tag, tagColor, color, things);
     }
 
+    /**
+     * Nothing to show, so no team is needed. Things alone need one too: the game hides the name above a
+     * player who carries riders, unless the player is in a team.
+     */
     boolean plain() {
-        return tag.isEmpty() && color == null;
+        return tag.isEmpty() && color == null && worn.isEmpty();
     }
 
     /** The tag with a space after it, or nothing. */

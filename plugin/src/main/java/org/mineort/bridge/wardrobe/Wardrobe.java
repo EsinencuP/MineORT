@@ -6,15 +6,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
-import org.bukkit.event.Cancellable;
 import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.entity.EntityDamageEvent;
-import org.bukkit.event.entity.EntityTargetEvent;
-import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scoreboard.Scoreboard;
@@ -31,6 +25,7 @@ public final class Wardrobe implements Listener, AutoCloseable {
     private final Map<UUID, Dressed> dressed = new HashMap<>();
     /** Things put on by the command instead of the ones from the site, until the player leaves. */
     private final Map<UUID, Set<String>> trying = new HashMap<>();
+    private boolean enabled;
 
     /** @param playing false until the player has entered the password and confirmed the nickname */
     public Wardrobe(JavaPlugin plugin, Predicate<UUID> playing) {
@@ -46,8 +41,27 @@ public final class Wardrobe implements Listener, AutoCloseable {
         plugin.getServer().getScheduler().runTaskTimer(plugin, () -> dressed.values().forEach(Dressed::follow), 1, 1);
     }
 
+    /** Off: everything is taken off at once and stays so. */
+    public void enable(boolean value) {
+        enabled = value;
+        if (value) return;
+        known = Map.of();
+        trying.clear();
+        check();
+    }
+
+    public boolean enabled() {
+        return enabled;
+    }
+
+    /** The codes of the things a player has on now. */
+    public Set<String> worn(UUID player) {
+        return shown.getOrDefault(player, Look.NOTHING).worn();
+    }
+
     /** The answer of the site to the signal of the server. */
     public void update(JsonObject answer) {
+        if (!enabled) return;
         Map<UUID, Look> looks = Look.read(answer);
         if (looks == null) return;
         known = looks;
@@ -124,25 +138,6 @@ public final class Wardrobe implements Listener, AutoCloseable {
     @EventHandler
     public void onQuit(PlayerQuitEvent quit) {
         forget(quit.getPlayer());
-    }
-
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onDamage(EntityDamageEvent event) {
-        keep(event.getEntity(), event);
-    }
-
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onInteract(PlayerInteractEntityEvent event) {
-        keep(event.getRightClicked(), event);
-    }
-
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onTarget(EntityTargetEvent event) {
-        if (event.getTarget() != null) keep(event.getTarget(), event);
-    }
-
-    private static void keep(Entity entity, Cancellable event) {
-        if (entity.getScoreboardTags().contains(Dressed.MARK)) event.setCancelled(true);
     }
 
     @Override

@@ -4,9 +4,21 @@ import java.util.Map;
 import org.bukkit.World;
 
 /** Which worlds are on the map. Others (a lobby, a test world) are never reported. */
-public record MapDimensions(Map<String, String> byWorld) {
+public final class MapDimensions {
+    private volatile Map<String, String> byWorld;
+
+    public MapDimensions(Map<String, String> byWorld) {
+        this.byWorld = byWorld;
+    }
+
+    /** The administrator has changed config.yml. */
+    public void use(Map<String, String> worlds) {
+        byWorld = worlds;
+    }
+
     public String forWorld(World world) {
-        String dimension = byWorld.get(world.getKey().asString());
-        return dimension != null ? dimension : byWorld.get(world.getName());
+        Map<String, String> worlds = byWorld;
+        String dimension = worlds.get(world.getKey().asString());
+        return dimension != null ? dimension : worlds.get(world.getName());
     }
 }

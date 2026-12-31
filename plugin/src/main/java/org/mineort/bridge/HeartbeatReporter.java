@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -21,6 +22,7 @@ final class HeartbeatReporter implements Listener {
     private final Instant journalEpoch;
     private final Consumer<JsonObject> answered;
     private volatile boolean lost;
+    private volatile Signal latest;
     private boolean joined;
 
     /** @param answered gets every good answer of the site, on the main thread */
@@ -36,6 +38,13 @@ final class HeartbeatReporter implements Listener {
         String journal_epoch, boolean whitelist_enabled,
         Integer world_time, List<UUID> online_player_ids
     ) {}
+
+    /** The last signal: when it was sent, how long the site took, and what was wrong or null. */
+    record Signal(Instant at, long millis, String problem) {}
+
+    Signal latest() {
+        return latest;
+    }
 
     void start() {
         plugin.getServer().getScheduler().runTaskTimer(plugin, this::publish, 1, HEARTBEAT_TICKS);
@@ -53,7 +62,11 @@ final class HeartbeatReporter implements Listener {
         }, AFTER_JOIN_TICKS);
     }
 
-    private void publish() {
+    /** Sends a signal. Completes on the main thread when the site has answered or has not. */
+    CompletableFuture<Signal> publish() {
+        var done = new CompletableFuture<Signal>();
+        Instant at = Instant.now();
+        long started = System.nanoTime();
         var server = plugin.getServer();
         var players = server.getOnlinePlayers();
         var worldTime = server.getWorlds().stream()
@@ -74,6 +87,9 @@ final class HeartbeatReporter implements Listener {
         bridge.post(ENDPOINT, heartbeat, true).whenComplete((reply, failure) -> {
             if (!plugin.isEnabled()) return;
             boolean ok = failure == null && reply.status() == 200;
+            var signal = new Signal(at, (System.nanoTime() - started) / 1_000_000, ok ? null
+                : failure != null ? "нет связи" : problem(reply));
+            latest = signal;
             // one line when the connection breaks and one when it returns, not one per attempt
             if (!ok && !lost) {
                 plugin.getLogger().warning("The site does not get the signals of this server ("
@@ -82,7 +98,20 @@ final class HeartbeatReporter implements Listener {
                 plugin.getLogger().info("The site gets the signals of this server again.");
             }
             lost = !ok;
-            if (ok) plugin.getServer().getScheduler().runTask(plugin, () -> answered.accept(reply.body()));
+            plugin.getServer().getScheduler().runTask(plugin, () -> {
+                if (ok) answered.accept(reply.body());
+                done.complete(signal);
+            });
         });
+        return done;
+    }
+
+    private static String problem(BridgeHttp.Reply reply) {
+        return switch (reply.text("error")) {
+            case "ERR_AUTH" -> "сайт не принимает ключ, проверьте key-id и key-secret в config.yml";
+            case "ERR_KEY_REVOKED" -> "ключ отозван, выпустите новый на сайте: «Управление → Сервер»";
+            case "ERR_RATE_LIMIT" -> "слишком много запросов";
+            default -> "HTTP " + reply.status();
+        };
     }
 }
