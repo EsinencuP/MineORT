@@ -9,7 +9,8 @@ const bot = vi.hoisted(() => ({
   telegramCall: vi.fn(),
 }));
 const commands = vi.hoisted(() => ({
-  botCommand: vi.fn(async () => ({ text: "answer" })),
+  HEARD: "heard",
+  botCommand: vi.fn(async (): Promise<unknown> => ({ text: "answer" })),
   botButton: vi.fn(async () => ({ toast: "ok", reply: { text: "new" } })),
 }));
 const store = vi.hoisted(() => ({
@@ -56,12 +57,22 @@ describe("telegram webhook", () => {
 
   it("answers commands in a private chat only", async () => {
     await send(message("/events"));
-    expect(commands.botCommand).toHaveBeenCalledWith(7, "/events");
+    expect(commands.botCommand).toHaveBeenCalledWith(7, "/events", 1);
     expect(bot.botReply).toHaveBeenCalledWith(7, { text: "answer" });
     vi.clearAllMocks();
     await send(message("/events", { chat: { id: -5, type: "group" } }));
     await send(message("/events", { from: { id: 8 } }));
     expect(commands.botCommand).not.toHaveBeenCalled();
+  });
+
+  it("marks words that went to the common chat instead of answering them", async () => {
+    commands.botCommand.mockResolvedValueOnce("heard");
+    await send(message("иду!"));
+    expect(bot.telegramCall).toHaveBeenCalledWith(
+      "setMessageReaction",
+      expect.objectContaining({ chat_id: 7, message_id: 1 }),
+    );
+    expect(bot.botReply).not.toHaveBeenCalled();
   });
 
   it("answers a button and replaces the message it was under", async () => {

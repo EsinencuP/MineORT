@@ -146,8 +146,41 @@ export async function linkedBotChat(userId: string) {
   return data?.chat_id as number | undefined;
 }
 
+/** So long after the last words plain text still goes to the common chat. */
+const CHAT_MODE_MS = 30 * 60_000;
+
+/** Begins or ends writing to the common chat with plain text. False when the bot is not connected. */
+export async function setBotChat(userId: string, on: boolean) {
+  const { data, error } = await db()
+    .from("telegram_bot_links")
+    .update({
+      chat_until: on ? new Date(Date.now() + CHAT_MODE_MS).toISOString() : null,
+    })
+    .eq("user_id", userId)
+    .eq("status", "connected")
+    .select("user_id");
+  if (error) throw new Error(`bot chat: ${error.message}`);
+  return data.length > 0;
+}
+
+export async function inBotChat(userId: string) {
+  const { data, error } = await db()
+    .from("telegram_bot_links")
+    .select("user_id")
+    .eq("user_id", userId)
+    .eq("status", "connected")
+    .gt("chat_until", new Date().toISOString())
+    .maybeSingle();
+  if (error) throw new Error(`bot chat lookup: ${error.message}`);
+  return data !== null;
+}
+
 export async function telegramCall(
-  method: "sendMessage" | "editMessageText" | "answerCallbackQuery",
+  method:
+    | "sendMessage"
+    | "editMessageText"
+    | "answerCallbackQuery"
+    | "setMessageReaction",
   body: Record<string, unknown>,
 ) {
   const token = process.env.TELEGRAM_BOT_TOKEN;

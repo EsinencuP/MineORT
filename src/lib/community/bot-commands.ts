@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { AccessError } from "@/lib/access/store";
 import { messageFor } from "@/lib/access/messages";
 import { findUserByTelegramId, getUserAccess } from "@/lib/auth/store";
@@ -16,8 +17,16 @@ import { changeEventSignup, getEvent, listUpcoming } from "@/lib/social/events";
 import { playerViewer, type Viewer } from "@/lib/social/viewer";
 import { ACHIEVEMENTS } from "./achievements";
 import { playerStats } from "./activity";
-import { beginGameBotLink, botStatus, connectBot, unlinkBot } from "./bot";
 import {
+  beginGameBotLink,
+  botStatus,
+  connectBot,
+  inBotChat,
+  setBotChat,
+  unlinkBot,
+} from "./bot";
+import {
+  chatText,
   eventsText,
   eventText,
   groupOn,
@@ -43,6 +52,7 @@ import {
   saveNotificationPreferences,
 } from "./notifications";
 import { withChannel } from "./preferences";
+import { canReadChat, chatEnabled, readChat, say } from "./chat";
 import { lookOfPlayer } from "./looks";
 import { playerProgress } from "./progress";
 
@@ -159,8 +169,52 @@ async function loginCode(p: Player, digits: string): Promise<Reply> {
   }
 }
 
+/** The words of a player went to the common chat: a mark on the message is enough. */
+export const HEARD = "heard";
+type Answer = Reply | typeof HEARD;
+
+/** Telegram sends an update again when it gets no answer, and the message must stay one. */
+function operationOf(chat: number, message: number) {
+  const h = createHash("sha256").update(`${chat}:${message}`).digest("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+
+async function speak(p: Player, operation: string, text: string) {
+  try {
+    await say(p.userId, "telegram", text, operation);
+    await setBotChat(p.userId, true);
+    return HEARD;
+  } catch (e) {
+    if (!(e instanceof SocialError)) throw e;
+    return { text: messageFor(e.code) ?? "Сообщение не отправлено." };
+  }
+}
+
+const CHAT_CLOSED: Reply = {
+  text: "Чат открыт участникам сервера. Сначала нужен доступ.",
+};
+const lastWords = async (open: Open) => chatText(await readChat({}, 8), open);
+
+/** /chat shows the last words and lets the player answer with plain text; /chat with words says them. */
+async function chatCommand(
+  p: Player,
+  words: string,
+  operation: string,
+  open: Open,
+): Promise<Answer> {
+  if (!canReadChat(p.viewer)) return CHAT_CLOSED;
+  if (words) return speak(p, operation, words);
+  return (await setBotChat(p.userId, true))
+    ? lastWords(open)
+    : offerText(p.name);
+}
+
 /** The answer to a message in a private chat. */
-export async function botCommand(chat: number, text: string): Promise<Reply> {
+export async function botCommand(
+  chat: number,
+  text: string,
+  message: number,
+): Promise<Answer> {
   const open = botOpener();
   const command = /^\/([a-z]+)(?:@\w+)?(?:\s|$)/.exec(text)?.[1];
   const player = await playerOf(chat);
@@ -175,6 +229,18 @@ export async function botCommand(chat: number, text: string): Promise<Reply> {
   const digits = /^\s*(\d{3})[\s-]?(\d{3})\s*$/.exec(text);
   if (digits) return loginCode(player, digits[1] + digits[2]);
   switch (command) {
+    case "chat":
+      if (chatEnabled())
+        return chatCommand(
+          player,
+          text.replace(/^\/\S+\s*/, ""),
+          operationOf(chat, message),
+          open,
+        );
+      break;
+    case "stop":
+      await setBotChat(player.userId, false);
+      return { text: "Готово. Вернуться в чат: /chat" };
     case "start":
       return (await botStatus(player.userId)) === "connected"
         ? welcomeText(player.name, open)
@@ -208,6 +274,12 @@ export async function botCommand(chat: number, text: string): Promise<Reply> {
     case "notifications":
       return settings(player, open);
   }
+  if (!text.startsWith("/") && chatEnabled())
+    return (await inBotChat(player.userId))
+      ? speak(player, operationOf(chat, message), text)
+      : {
+          text: "Чтобы написать в общий чат, наберите /chat. Все команды: /help",
+        };
   return { text: "Не понял. Список команд: /help" };
 }
 
@@ -285,6 +357,11 @@ export async function botButton(
     if (id) return eventButton(player, action, id, open);
   }
   if (area === "set") return settingsButton(player, action, open);
+  if (area === "chat" && chatEnabled()) {
+    if (!canReadChat(player.viewer)) return { reply: CHAT_CLOSED };
+    await setBotChat(player.userId, true);
+    return { reply: await lastWords(open) };
+  }
   if (area === "bot") {
     if (action === "link") {
       await connectBot(player.userId, chat);

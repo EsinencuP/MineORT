@@ -45,6 +45,7 @@ const PAGES: Record<string, string> = {
   inbox: "/tg/inbox",
   profile: "/tg/me",
   map: "/map",
+  chat: "/social/chat",
 };
 
 /** The page behind a link like t.me/<bot>?startapp=event_<id>; null for anything else. */

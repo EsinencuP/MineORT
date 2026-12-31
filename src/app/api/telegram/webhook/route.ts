@@ -12,7 +12,7 @@ import {
   confirmBotLink,
   telegramCall,
 } from "@/lib/community/bot";
-import { botButton, botCommand } from "@/lib/community/bot-commands";
+import { botButton, botCommand, HEARD } from "@/lib/community/bot-commands";
 import { esc } from "@/lib/community/bot-text";
 import { notificationsEnabled } from "@/lib/community/notifications";
 import {
@@ -123,7 +123,14 @@ async function onMessage(message: Message) {
       );
       return;
     }
-  await botReply(chat, await botCommand(chat, message.text));
+  const answer = await botCommand(chat, message.text, message.message_id);
+  if (answer === HEARD)
+    await telegramCall("setMessageReaction", {
+      chat_id: chat,
+      message_id: message.message_id,
+      reaction: [{ type: "emoji", emoji: "👌" }],
+    });
+  else await botReply(chat, answer);
 }
 
 export async function POST(request: Request) {

@@ -43,6 +43,13 @@ export const MENU: MenuBlock[] = [
         dock: "Лента",
       },
       {
+        label: "Чат",
+        href: "/social/chat",
+        flag: "ff_community_sms",
+        words: "сообщения игра телеграм общий",
+        icon: "chat",
+      },
+      {
         label: "Галерея",
         href: "/social/gallery",
         words: "скриншоты снимки постройки",
@@ -120,7 +127,7 @@ export const ACCOUNT: MenuItem[] = [
     label: "Сообщения",
     href: "/dashboard/messages",
     flag: "ff_community_sms",
-    words: "личные чат переписка",
+    words: "личные переписка",
     icon: "mail",
   },
   {

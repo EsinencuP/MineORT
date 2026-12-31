@@ -139,6 +139,8 @@ export const SCREENS = [
       { id: "chronicle", title: "Хроника мира", note: "По дням, с итогами" },
       { id: "post", title: "Публикация", note: "Своя, с комментариями" },
       { id: "messages", title: "Личные сообщения", note: "Все собеседники" },
+      { id: "chat", title: "Чат", note: "Общий с игрой и Telegram" },
+      { id: "chat-lost", title: "Чат", note: "Пропала связь" },
       { id: "progress", title: "Достижения", note: "Подвиги и что надето" },
       { id: "records", title: "Рекорды", note: "Лучшие по счётчикам игры" },
       { id: "bookmarks", title: "Закладки", note: "Всех видов" },

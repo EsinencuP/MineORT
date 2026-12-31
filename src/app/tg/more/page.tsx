@@ -6,6 +6,7 @@ export const metadata = { title: "Ещё" };
 
 const PLACES: AppLink[] = [
   { href: "/social", label: "Лента", icon: "feed" },
+  { href: "/social/chat", label: "Чат", icon: "chat" },
   { href: "/social/gallery", label: "Галерея", icon: "image" },
   { href: "/social/polls", label: "Голосования", icon: "poll" },
   { href: "/map", label: "Карта", icon: "map" },

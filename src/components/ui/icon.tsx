@@ -9,6 +9,7 @@ const PATHS = {
   // sections
   home: "M3 12l9-8 9 8M6 10v10h12V10M10 20v-6h4v6",
   feed: "M4 4h16v16H4zM8 9h8M8 12.5h8M8 16h4",
+  chat: "M3 4h13v9H9l-3 3v-3H3zM19 9h2v9h-2v3l-3-3h-6",
   image: "M4 5h16v14H4zM4 16l5-5 7 7M13 15l3-3 4 4M8 8.5h1",
   cube: "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9",
   calendar: "M4 6h16v14H4zM4 11h16M8 3v5M16 3v5",

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { messageFor } from "@/lib/access/messages";
 import { isEnabled } from "@/lib/flags";
 import { jsonIfChanged } from "@/lib/http/etag";
+import { foreignWrite } from "@/lib/http/same-site";
 import { MarkerError } from "@/lib/map/markers";
 import { SocialError } from "@/lib/social/errors";
 
@@ -18,15 +19,7 @@ const STATUS: Record<string, number> = {
 export function guard(req: NextRequest, write: boolean) {
   if (!isEnabled("ff_p1c_atlas"))
     return new NextResponse(null, { status: 404 });
-  if (write) {
-    // a cross-site form cannot send JSON without a preflight, and a browser says where it came from
-    if (
-      req.headers.get("sec-fetch-site") === "cross-site" ||
-      !(req.headers.get("content-type") ?? "").startsWith("application/json")
-    )
-      return NextResponse.json({ error: "forbidden" }, { status: 403 });
-  }
-  return null;
+  return write ? foreignWrite(req) : null;
 }
 
 export const fail = (code: string) =>

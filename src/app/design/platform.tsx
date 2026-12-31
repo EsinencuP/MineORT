@@ -35,7 +35,9 @@ import { TelegramCard } from "@/components/notifications/telegram-card";
 import { DEFAULT_PREFERENCES } from "@/lib/community/preferences";
 import { BookmarksView } from "@/components/community/bookmarks-view";
 import { ChronicleView } from "@/components/community/chronicle-view";
+import { ChatRoom } from "@/components/community/chat-room";
 import { MessagesView } from "@/components/community/messages-view";
+import type { ChatMessage } from "@/lib/community/chat-rules";
 import { ProgressView } from "@/components/community/progress-view";
 import { AboutPostsView } from "@/components/social/about-posts";
 import { Composer } from "@/components/social/composer";
@@ -559,6 +561,42 @@ const notice = (
   },
   ...over,
 });
+const said = (
+  id: number,
+  name: string,
+  source: ChatMessage["source"],
+  minutes: number,
+  text: string,
+  look: ChatMessage["look"] = null,
+): ChatMessage => ({
+  id,
+  name,
+  look,
+  source,
+  text,
+  at: new Date(Date.now() - minutes * 60_000).toISOString(),
+});
+export const chat = () => [
+  said(1, "Kai_Stone", "game", 1500, "Кто взял кирки из общего сундука?"),
+  said(2, "Noor_K", "site", 1492, "Я, вечером верну две новые."),
+  said(3, "Kai_Stone", "game", 25, "Собираемся у портала, нужен ещё один.", {
+    title: "feat_dragon",
+    color: "feat_dragon",
+  }),
+  said(4, "Kai_Stone", "game", 24, "Возьмите еду и огнестойкость.", {
+    title: "feat_dragon",
+    color: "feat_dragon",
+  }),
+  said(5, "Steve_01", "telegram", 12, "Буду через десять минут, еду домой."),
+  said(
+    6,
+    "LongNickname_16x",
+    "site",
+    3,
+    "Координаты портала есть на карте, метка «Крепость». Дорога от базы освещена, но мост ещё не достроен.",
+  ),
+];
+
 export const notices = () => [
   notice(1, "event_seat", "events", "Поход в вишнёвую рощу"),
   notice(2, "event_rescheduled", "events", "Стройка железной дороги"),
@@ -825,6 +863,27 @@ export const platformScreens: Record<string, () => React.ReactNode> = {
         />
       </section>
     </div>
+  ),
+  chat: () => (
+    <>
+      <PageHead title="Чат">
+        Один для игры, сайта и Telegram. Сейчас в игре: 7.
+      </PageHead>
+      <ChatRoom
+        initial={chat()}
+        me="Steve_01"
+        canWrite
+        canModerate
+        live={false}
+      />
+    </>
+  ),
+  // asks the site for real; without an answer it says that the connection is lost
+  "chat-lost": () => (
+    <>
+      <PageHead title="Чат" />
+      <ChatRoom initial={chat()} me="Steve_01" canWrite canModerate={false} />
+    </>
   ),
   messages: () => (
     <MessagesView

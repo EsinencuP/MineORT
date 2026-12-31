@@ -3,6 +3,7 @@ import type { ServerStatus } from "@/lib/site/server-status";
 import { plural } from "@/lib/site/plural";
 import { eventState } from "@/lib/social/event-rules";
 import type { EventView } from "@/lib/social/events";
+import type { ChatMessage } from "./chat-rules";
 import {
   channelEnabled,
   NOTIFICATION_TYPES,
@@ -60,6 +61,23 @@ export const helpText = (open: Open): Reply => ({
     "Если игра показала шесть цифр для входа, просто отправьте их сюда.",
   ].join("\n"),
   keys: [[open("Открыть MineOrt", "/tg")]],
+});
+
+const CHAT_MARK = { game: "", site: " (сайт)", telegram: " (Telegram)" };
+/** The last words of the common chat and how to answer them. */
+export const chatText = (messages: ChatMessage[], open: Open): Reply => ({
+  text: [
+    "<b>Общий чат</b>",
+    "",
+    ...(messages.length
+      ? messages.map(
+          (m) => `<b>${esc(m.name)}</b>${CHAT_MARK[m.source]}: ${esc(m.text)}`,
+        )
+      : ["Пока тихо."]),
+    "",
+    "Пишите прямо сюда: ваши сообщения увидят в игре и на сайте. Закончить: /stop",
+  ].join("\n"),
+  keys: [[press("Обновить", "chat:show"), open("Открыть чат", "/social/chat")]],
 });
 
 export const strangerText = (open: Open): Reply => ({

@@ -8,7 +8,7 @@ import {
 } from "@/components/miniapp/views";
 import { InboxView } from "@/components/notifications/inbox-view";
 import { ctaFor } from "@/lib/onboarding/stage";
-import { events, notices } from "./platform";
+import { chat, events, notices } from "./platform";
 
 // The Mini App on demonstration data; the real pages are in src/app/tg.
 const online = {
@@ -26,6 +26,7 @@ const home = {
   address: "play.example.org",
   code: false,
   offerBot: false,
+  chat: chat().slice(-3),
   notices: [],
   news: [
     {
@@ -63,6 +64,7 @@ export const miniAppScreens: Record<string, () => React.ReactNode> = {
         step={ctaFor("needs_nick")}
         offerBot
         event={null}
+        chat={null}
       />,
     ),
   "home-code": () =>

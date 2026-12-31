@@ -4,6 +4,7 @@
  */
 export const BOT_COMMANDS = [
   { command: "server", description: "Сервер: работает ли и кто играет" },
+  { command: "chat", description: "Общий чат с игрой и сайтом" },
   { command: "events", description: "Ближайшие события и запись" },
   { command: "profile", description: "Ваш профиль" },
   { command: "stats", description: "Ваша статистика в игре" },

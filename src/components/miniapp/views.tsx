@@ -25,6 +25,7 @@ import {
   type AchievementCode,
   type Look,
 } from "@/lib/community/achievements";
+import type { ChatMessage } from "@/lib/community/chat-rules";
 import type { Cta } from "@/lib/onboarding/stage";
 import type { PublicServerInfo } from "@/lib/site/server-status";
 import { eventState } from "@/lib/social/event-rules";
@@ -157,10 +158,37 @@ export type HomeProps = {
   code: boolean;
   /** The bot may not write to this person yet. */
   offerBot: boolean;
+  /** The last words of the common chat; null for those who may not read it. */
+  chat: ChatMessage[] | null;
   event: EventView | null;
   notices: InboxItem[];
   news: { id: string; text: string }[];
 };
+
+/** The common chat in three lines; a tap opens it. */
+function LastWords({ messages }: { messages: ChatMessage[] }) {
+  return (
+    <Link
+      href="/social/chat"
+      className="border-line bg-surface rounded-card block border p-4"
+    >
+      {messages.length ? (
+        <span className="grid gap-1.5">
+          {messages.map((m) => (
+            <span key={m.id} className="block truncate">
+              <b className="font-semibold">{m.name}:</b> {m.text}
+            </span>
+          ))}
+        </span>
+      ) : (
+        "Пока тихо. Напишите тем, кто в игре."
+      )}
+      <span className="text-brand-700 mt-2 block text-sm font-semibold">
+        Написать в чат
+      </span>
+    </Link>
+  );
+}
 
 export function HomeView(p: HomeProps) {
   return (
@@ -197,6 +225,11 @@ export function HomeView(p: HomeProps) {
             </p>
             <AllowMessages />
           </Card>
+        </Part>
+      )}
+      {p.chat && (
+        <Part title="Чат с игрой">
+          <LastWords messages={p.chat} />
         </Part>
       )}
       <Part

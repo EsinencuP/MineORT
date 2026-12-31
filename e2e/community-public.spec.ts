@@ -35,6 +35,22 @@ test("the calendar fits and guest-only boundaries hold", async ({
     (await request.get("/dashboard/progress", { maxRedirects: 0 })).status(),
   ).toBe(307);
   expect(
+    (await request.get("/social/chat", { maxRedirects: 0 })).status(),
+  ).toBe(307);
+  expect((await request.get("/api/chat")).status()).toBe(401);
+  expect((await request.get("/api/chat/token")).status()).toBe(401);
+  expect(
+    (await request.post("/api/chat", { data: { text: "hi" } })).status(),
+  ).toBe(401);
+  expect(
+    (await request.post("/api/chat", { form: { text: "hi" } })).status(),
+  ).toBe(403);
+  expect(
+    (
+      await request.post("/api/bridge/v1/community/chat", { data: {} })
+    ).status(),
+  ).toBe(401);
+  expect(
     (await request.post("/api/telegram/webhook", { data: {} })).status(),
   ).toBe(404);
 });
