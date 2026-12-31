@@ -10,7 +10,7 @@
 
 ## 2. Файлы
 
-1. Во вкладке «Files» откройте папку `plugins` и **перетащите** в неё мышкой `mineort-bridge-0.4.1.jar`. Файл должен лежать прямо в `plugins`, а не в `plugins/MineOrtBridge`.
+1. Во вкладке «Files» откройте папку `plugins` и **перетащите** в неё мышкой `mineort-bridge-0.4.2.jar`. Файл должен лежать прямо в `plugins`, а не в `plugins/MineOrtBridge`.
 2. Туда же положите папку `MineOrtBridge` с файлом `config.yml`.
 3. Перенесите настройки из папки `server`. В `server.properties` меняйте строки по одной: порт и секреты там свои у каждого сервера.
 

@@ -20,7 +20,6 @@ import org.bukkit.entity.Pose;
 import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.joml.Matrix4f;
 import org.mineort.bridge.wardrobe.Things.Place;
 
 /** The things on one player: they appear, follow every step and go away. */
@@ -29,9 +28,9 @@ final class Dressed {
     static final String MARK = "mineort_look";
     /** Other players' clients move a player over three ticks, so the things move at the same pace. */
     private static final int FOLLOW_TICKS = 3;
-    private static final int FLAP_TICKS = 16;
-    private static final float OPEN = 28;
-    private static final float CLOSED = 52;
+    private static final int FLAP_TICKS = 24;
+    private static final float OPEN = 14;
+    private static final float CLOSED = 34;
     private static final int ORBIT_TICKS = 10;
     private static final float ORBIT_STEP = 25;
     private static final double NECK = 1.4;
@@ -100,7 +99,8 @@ final class Dressed {
                 Entity entity = switch (shape) {
                     case Things.Box box -> at.getWorld().spawn(where, BlockDisplay.class, display -> {
                         display.setBlock(box.block().createBlockData());
-                        display.setTransformationMatrix(box.matrix(OPEN));
+                        display.setTransformation(box.pose(OPEN));
+                        if (box.glows()) display.setBrightness(new Display.Brightness(15, 15));
                         settle(display);
                     });
                     case Things.Item item -> at.getWorld().spawn(where, ItemDisplay.class, display -> {
@@ -179,9 +179,11 @@ final class Dressed {
         still = !moved;
         for (Part part : parts) {
             if (flap && part.shape instanceof Things.Box box && box.side() != 0) {
-                slide((Display) part.entity, box.matrix(age / FLAP_TICKS % 2 == 0 ? CLOSED : OPEN), FLAP_TICKS);
+                Display display = slow((Display) part.entity, FLAP_TICKS);
+                display.setTransformation(box.pose(age / FLAP_TICKS % 2 == 0 ? CLOSED : OPEN));
             } else if (orbit && part.place == Place.AROUND && part.shape instanceof Things.Item item) {
-                slide((Display) part.entity, item.orbit((age / ORBIT_TICKS + 1) * ORBIT_STEP), ORBIT_TICKS);
+                Display display = slow((Display) part.entity, ORBIT_TICKS);
+                display.setTransformationMatrix(item.orbit((age / ORBIT_TICKS + 1) * ORBIT_STEP));
             } else if (stops && part.place == Place.ARM) {
                 // an arm that swings would leave the glove behind, so on the go there are only sparks
                 ((Display) part.entity).setViewRange(moved ? 0 : 0.7f);
@@ -189,10 +191,11 @@ final class Dressed {
         }
     }
 
-    private static void slide(Display display, Matrix4f to, int ticks) {
+    /** The next change of the shape takes this many ticks. */
+    private static Display slow(Display display, int ticks) {
         display.setInterpolationDelay(0);
         display.setInterpolationDuration(ticks);
-        display.setTransformationMatrix(to);
+        return display;
     }
 
     private void trail(Location at, boolean moved) {

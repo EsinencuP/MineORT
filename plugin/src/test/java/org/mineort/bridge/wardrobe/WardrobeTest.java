@@ -58,23 +58,32 @@ class WardrobeTest {
         assertTrue(look.get(PLAYER).plain());
     }
 
+    /** Where the game draws a point of the unit cube. */
+    private static Vector3f at(Things.Box box, float open, float point) {
+        var pose = box.pose(open);
+        Vector3f scaled = new Vector3f(point).mul(pose.getScale());
+        return pose.getLeftRotation().transform(scaled).add(pose.getTranslation());
+    }
+
     @Test
     void aBoxIsPutAroundItsMiddle() {
         var band = (Things.Box) Things.ALL.get("feat_debris").shapes().getFirst();
-        Vector3f middle = band.matrix(0).transformPosition(new Vector3f(0.5f));
+        Vector3f middle = at(band, 0, 0.5f);
         assertEquals(0, middle.x, 1e-5);
         assertEquals(band.y(), middle.y, 1e-5);
-        Vector3f corner = band.matrix(0).transformPosition(new Vector3f(1));
+        Vector3f corner = at(band, 0, 1);
         assertEquals(band.w() / 2, corner.x, 1e-5);
     }
 
     @Test
     void wingsMirrorEachOtherBehindTheBack() {
-        var wings = Things.ALL.get("feat_dragon").shapes();
+        var wings = Things.ALL.get("feat_dragon").shapes().stream()
+            .map(Things.Box.class::cast).filter(box -> box.side() != 0).toList();
         int half = wings.size() / 2;
+        assertTrue(half > 20 && half < 50, "many feathers, but every one is an entity: " + half);
         for (int i = 0; i < half; i++) {
-            Vector3f left = ((Things.Box) wings.get(i)).matrix(40).transformPosition(new Vector3f(0.5f));
-            Vector3f right = ((Things.Box) wings.get(i + half)).matrix(40).transformPosition(new Vector3f(0.5f));
+            Vector3f left = at(wings.get(i), 40, 0.5f);
+            Vector3f right = at(wings.get(i + half), 40, 0.5f);
             assertEquals(left.x, -right.x, 1e-5);
             assertEquals(left.y, right.y, 1e-5);
             assertEquals(left.z, right.z, 1e-5);

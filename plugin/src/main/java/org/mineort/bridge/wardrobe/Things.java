@@ -1,11 +1,13 @@
 package org.mineort.bridge.wardrobe;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.bukkit.Material;
 import org.bukkit.entity.EntityType;
+import org.bukkit.util.Transformation;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /**
  * Things to wear, built from ordinary blocks and items, so the players need no resource pack.
@@ -17,15 +19,27 @@ final class Things {
 
     sealed interface Shape permits Box, Item, Pet {}
 
-    /** A cuboid of one block. A side of 1 or -1 makes it a part of the left or the right wing. */
-    record Box(Material block, float x, float y, float z, float w, float h, float d, int side) implements Shape {
-        /** Puts the unit cube where it belongs. `open` is the angle of the wings in degrees. */
-        Matrix4f matrix(float open) {
-            Matrix4f m = new Matrix4f();
+    /**
+     * A cuboid of one block. A side of 1 or -1 makes it a part of the left or the right wing, which is
+     * turned around its own middle by `roll` degrees: 0 points away from the player, -90 down.
+     */
+    record Box(Material block, float x, float y, float z, float w, float h, float d, int side, float roll, boolean glows)
+        implements Shape {
+        /**
+         * Puts the unit cube where it belongs. `open` is the angle of the wings in degrees. Not a matrix:
+         * the game would take it apart on its own, and the feathers would spin between two beats.
+         */
+        Transformation pose(float open) {
+            Quaternionf turn = new Quaternionf();
+            Vector3f middle = new Vector3f(side == 0 ? x : side * x, y, z);
             if (side != 0) {
-                m.translate(side * HINGE_X, HINGE_Y, HINGE_Z).rotateY((float) Math.toRadians(side * open));
+                turn.rotateY((float) Math.toRadians(side * open));
+                turn.transform(middle).add(side * HINGE_X, HINGE_Y, HINGE_Z);
+                turn.rotateZ((float) Math.toRadians(side * roll));
             }
-            return m.translate(side == 0 ? x : side * x, y, z).scale(w, h, d).translate(-0.5f, -0.5f, -0.5f);
+            Vector3f size = new Vector3f(w, h, d);
+            Vector3f corner = turn.transform(new Vector3f(size).mul(-0.5f)).add(middle);
+            return new Transformation(corner, turn, size, new Quaternionf());
         }
     }
 
@@ -53,7 +67,7 @@ final class Things {
     private static final float ORBIT = 0.95f;
 
     static final Map<String, Thing> ALL = Map.ofEntries(
-        Map.entry("feat_dragon", new Thing(Place.BACK, wings())),
+        Map.entry("feat_dragon", new Thing(Place.BACK, DragonWings.shapes())),
         Map.entry("feat_raid", new Thing(Place.BACK, List.of(
             box(Material.SPRUCE_PLANKS, 0, 1.45f, -0.24f, 0.06f, 1.9f, 0.06f),
             box(Material.SPRUCE_PLANKS, 0, 2.38f, -0.26f, 0.84f, 0.05f, 0.05f),
@@ -95,21 +109,8 @@ final class Things {
 
     private Things() {}
 
-    private static Box box(Material block, float x, float y, float z, float w, float h, float d) {
-        return new Box(block, x, y, z, w, h, d, 0);
-    }
-
-    /** A dark bone on top and three panels, each next one shorter; the right wing repeats the left one. */
-    private static List<Shape> wings() {
-        List<Shape> parts = new ArrayList<>();
-        for (int side : new int[] {1, -1}) {
-            parts.add(new Box(Material.BLACK_CONCRETE, 0.5f, 0.5f, 0, 1.0f, 0.08f, 0.07f, side));
-            parts.add(new Box(Material.PURPLE_WOOL, 0.18f, 0.02f, 0, 0.34f, 0.9f, 0.03f, side));
-            parts.add(new Box(Material.PURPLE_CONCRETE, 0.51f, 0.12f, 0, 0.32f, 0.7f, 0.03f, side));
-            parts.add(new Box(Material.PURPLE_WOOL, 0.82f, 0.24f, 0, 0.3f, 0.46f, 0.03f, side));
-            parts.add(new Box(Material.BLACK_CONCRETE, 1.0f, 0.34f, 0, 0.05f, 0.4f, 0.05f, side));
-        }
-        return List.copyOf(parts);
+    static Box box(Material block, float x, float y, float z, float w, float h, float d) {
+        return new Box(block, x, y, z, w, h, d, 0, 0, false);
     }
 
     /** A little wider than the right arm that hangs down. */
