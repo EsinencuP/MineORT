@@ -2,11 +2,7 @@ import "server-only";
 import { db } from "@/lib/supabase-admin";
 import type { Dim } from "./dims";
 import type { Position } from "./positions";
-import {
-  simplifyTrail,
-  type TrailHistory,
-  type TrailPoint,
-} from "./trail-geometry";
+import type { TrailHistory } from "./trail-geometry";
 
 export async function recordTrailPositions(
   serverId: string,
@@ -20,11 +16,7 @@ export async function recordTrailPositions(
   if (error) throw new Error(`map_record_trails: ${error.message}`);
 }
 
-type StoredTrack = {
-  mine: boolean;
-  points: TrailPoint[];
-};
-
+/** The last minutes of every path this player may see. The rules are in the database function. */
 export async function loadTrails(
   viewer: { userId: string; staff: boolean },
   dim: Dim,
@@ -35,17 +27,7 @@ export async function loadTrails(
     p_dim: dim,
   });
   if (error) throw new Error(`map_read_trails: ${error.message}`);
-
-  const { nickname, tracks, latest } = data as {
-    nickname: string | null;
-    tracks: StoredTrack[];
-    latest: number | null;
-  };
-  const trails = tracks.map(({ mine, points }) => ({
-    mine,
-    points: simplifyTrail(points),
-  }));
-  return { nickname, trails, ownLatestAt: latest };
+  return data as TrailHistory;
 }
 
 export async function purgeExpiredTrails() {

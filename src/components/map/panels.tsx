@@ -13,6 +13,8 @@ import { DRAW_TOOLS, PALETTE, WIDTHS, type DrawTool } from "./drawing";
 
 export type MapPrefs = {
   players: boolean;
+  /** the paths behind the players */
+  trails: boolean;
   drawings: boolean;
   markers: boolean;
   /** Kinds of markers that are switched off. */
@@ -354,7 +356,10 @@ export function SettingsDialog(props: {
   const twoCols = width >= 380;
   const colW = twoCols ? (width - 30) / 2 : width - 20;
   const tileW = (colW - 4) / 2;
-  const toggle = (key: "players" | "markers" | "drawings", label: string) => (
+  const toggle = (
+    key: "players" | "trails" | "markers" | "drawings",
+    label: string,
+  ) => (
     <button
       type="button"
       className="atlas-text-btn"
@@ -464,6 +469,7 @@ export function SettingsDialog(props: {
             <div className="atlas-section">Карта</div>
             <div className="flex flex-col" style={{ gap: u(3) }}>
               {toggle("players", "Игроки на карте")}
+              {toggle("trails", "Пути игроков")}
               {toggle("markers", "Метки на карте")}
               {toggle("drawings", "Рисунки на карте")}
             </div>

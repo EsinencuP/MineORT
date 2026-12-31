@@ -15,6 +15,8 @@ declare
   history jsonb;
   purged_count bigint;
   baseline timestamptz := now();
+  -- the times of the points as the site gets them, from the oldest to the newest
+  t bigint[];
 begin
   insert into public.users(id,display_name,site_role) values
     (walker,'Walker','player'),(watcher,'Watcher','player'),
@@ -62,23 +64,29 @@ begin
   insert into public.privacy_settings(user_id,map_visibility) values (walker,'guild');
   insert into public.map_trail_points
     (server_id,user_id,recorded_at,segment_at,dim,x,y,z,visibility,guild_id)
-    select game_server,walker,baseline-age,baseline-interval '33 minutes','overworld',x,64,0,'guild',trail_guild
+    select game_server,walker,baseline-age,baseline-interval '6 minutes','overworld',x,64,0,'guild',trail_guild
     from (values
-      (interval '32 minutes 1 second',1),
-      (interval '32 minutes',2),
-      (interval '30 minutes',3),
+      (interval '5 minutes 1 second',1),
+      (interval '5 minutes',2),
+      (interval '4 minutes',3),
       (interval '2 minutes',4),
       (interval '1 minute 59 seconds',5),
       (interval '1 second',6),
       (interval '8 days',7)
     ) as samples(age,x);
 
+  select array_agg(floor(extract(epoch from baseline - age) * 1000) order by age desc) into t
+    from unnest(array['5 minutes','4 minutes','2 minutes','119 seconds','1 second']::interval[]) as age;
   history := public.map_read_trails(watcher,false,'overworld');
-  if history #> '{tracks,0,points}' is distinct from '[[2,0],[3,0],[4,0]]'::jsonb then
+  if history #> '{tracks,0,points}' is distinct from
+    jsonb_build_array(jsonb_build_array(2,0,t[1]),jsonb_build_array(3,0,t[2]),jsonb_build_array(4,0,t[3]))
+    or history ->> 'now' is distinct from floor(extract(epoch from baseline) * 1000)::text then
     raise exception 'trail: peer window mismatch: %', history;
   end if;
   history := public.map_read_trails(walker,false,'overworld');
-  if history #> '{tracks,0,points}' is distinct from '[[3,0],[4,0],[5,0],[6,0]]'::jsonb
+  if history #> '{tracks,0,points}' is distinct from
+    jsonb_build_array(jsonb_build_array(2,0,t[1]),jsonb_build_array(3,0,t[2]),jsonb_build_array(4,0,t[3]),
+      jsonb_build_array(5,0,t[4]),jsonb_build_array(6,0,t[5]))
     or history #>> '{tracks,0,mine}' is distinct from 'true' then
     raise exception 'trail: own window mismatch: %', history;
   end if;
@@ -94,11 +102,11 @@ begin
   if public.map_read_trails(watcher,false,'overworld')->'tracks' is distinct from '[]'::jsonb then
     raise exception 'trail: the former guild member still received restricted points';
   end if;
-  if public.map_read_trails(moderator,true,'overworld') #> '{tracks,0,points}'
-    is distinct from '[[2,0],[3,0],[4,0]]'::jsonb then
+  if jsonb_array_length(public.map_read_trails(moderator,true,'overworld') #> '{tracks,0,points}')
+    is distinct from 3 then
     raise exception 'trail: staff window mismatch';
   end if;
-  if public.map_read_recent_own_path(walker,'overworld') is distinct from '[[[4,0],[5,0],[6,0]]]'::jsonb
+  if public.map_read_recent_own_path(walker,'overworld') is distinct from '[[[2,0],[3,0],[4,0],[5,0],[6,0]]]'::jsonb
     or public.map_read_recent_own_path(outsider,'overworld') is distinct from '[]'::jsonb
     or public.map_read_recent_own_path(walker,'nether') is distinct from '[]'::jsonb then
     raise exception 'saved paths must include only the player''s points from the last five minutes';

@@ -9,6 +9,7 @@ export type Action =
   | "ruler"
   | "draw"
   | "drawings"
+  | "trails"
   | "layers"
   | "center"
   | "in"
@@ -31,9 +32,11 @@ export function toolbarItems(state: {
   listOpen: boolean;
   canCreate: boolean;
   drawings: boolean;
+  /** null for a guest, who sees no players */
+  trails: boolean | null;
   markers: boolean;
 }): Item[] {
-  const { tool, overlay, drawings, markers } = state;
+  const { tool, overlay, drawings, trails, markers } = state;
   return [
     {
       action: "list",
@@ -69,6 +72,18 @@ export function toolbarItems(state: {
       label: drawings ? "Скрыть рисунки [H]" : "Показать рисунки [H]",
       pressed: !drawings,
     },
+    ...(trails === null
+      ? []
+      : [
+          {
+            action: "trails" as const,
+            icon: trails ? "trail" : "trail_off",
+            label: trails
+              ? "Скрыть пути игроков [T]"
+              : "Показать пути игроков [T]",
+            pressed: !trails,
+          },
+        ]),
     {
       action: "layers",
       icon: "pin",

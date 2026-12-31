@@ -158,7 +158,7 @@ export function MapView({ backHref = "/" }: { backHref?: string }) {
   );
 
   const feed = useRef<PlayerFeed | null>(null);
-  const trails = useRef<TrailLayer | null>(null);
+  const trails = useRef(new TrailLayer());
   const easing = useRef(false);
   const [feedState, setFeedState] = useState<FeedState>("connecting");
   const [staff, setStaff] = useState(false);
@@ -176,6 +176,7 @@ export function MapView({ backHref = "/" }: { backHref?: string }) {
   const [widthIdx, setWidthIdx] = useState(1);
   const [prefs, setPrefs] = useState<MapPrefs>({
     players: true,
+    trails: true,
     drawings: true,
     markers: true,
     off: [],
@@ -245,8 +246,11 @@ export function MapView({ backHref = "/" }: { backHref?: string }) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ground.current.draw(ctx, v, dpr, t, tiles.current);
 
-    if (shows.players && trails.current?.dim === here)
-      trails.current.draw(ctx, c, viewport, { own: t.accent, peer: t.ink });
+    if (shows.players && shows.trails)
+      trails.current.draw(ctx, c, viewport, here, {
+        own: t.accent,
+        peer: t.ink,
+      });
 
     const using = toolRef.current;
     sketch.current.draw(ctx, here, v, shows.drawings || using === "draw");
@@ -351,9 +355,10 @@ export function MapView({ backHref = "/" }: { backHref?: string }) {
 
   /** Keeps painting while a dot is still gliding to its new position. */
   const glide = useCallback(() => {
-    if (feed.current) setStaff(feed.current.staff);
-    const layer = trails.current;
-    if (layer?.nickname) layer.observe(feed.current?.dots.get(layer.nickname));
+    if (feed.current) {
+      setStaff(feed.current.staff);
+      trails.current.observe(feed.current.dots.values());
+    }
     if (easing.current) return;
     easing.current = true;
     const step = () => {
@@ -544,6 +549,7 @@ export function MapView({ backHref = "/" }: { backHref?: string }) {
         ) {
           const next = {
             markers: true,
+            trails: true,
             ...p,
             off: Array.isArray(p.off) ? p.off.filter(isLayer) : [],
           };
@@ -603,9 +609,9 @@ export function MapView({ backHref = "/" }: { backHref?: string }) {
   }, [me.signedIn, glide]);
 
   useEffect(() => {
-    if (!me.signedIn || !prefs.players) return;
+    if (!me.signedIn || !prefs.players || !prefs.trails) return;
     const controller = new AbortController();
-    const layer = new TrailLayer(dim);
+    const layer = trails.current;
     async function refreshTrails() {
       try {
         const response = await fetch(`/api/map/trails?dim=${dim}`, {
@@ -614,14 +620,9 @@ export function MapView({ backHref = "/" }: { backHref?: string }) {
         });
         if (!response.ok) throw new Error(String(response.status));
         const history = (await response.json()) as TrailHistory;
-        if (controller.signal.aborted) return;
-        layer.replace(history);
-        if (layer.nickname)
-          layer.observe(feed.current?.dots.get(layer.nickname));
-        trails.current = layer;
+        if (!controller.signal.aborted) layer.replace(dim, history);
       } catch {
-        if (controller.signal.aborted) return;
-        if (trails.current === layer) trails.current = null;
+        /* what is drawn goes on fading; the next try is in a moment */
       }
       requestPaint();
     }
@@ -630,10 +631,8 @@ export function MapView({ backHref = "/" }: { backHref?: string }) {
     return () => {
       controller.abort();
       stop();
-      if (trails.current === layer) trails.current = null;
-      requestPaint();
     };
-  }, [dim, me.signedIn, prefs.players, requestPaint]);
+  }, [dim, me.signedIn, prefs.players, prefs.trails, requestPaint]);
 
   // wheel zoom needs a non-passive listener to keep the page from scrolling
   useEffect(() => {
@@ -914,6 +913,7 @@ export function MapView({ backHref = "/" }: { backHref?: string }) {
     else if (e.code === "KeyR" && !area.open) run("ruler");
     else if (e.code === "KeyG" && !area.open) run("draw");
     else if (e.code === "KeyH") run("drawings");
+    else if (e.code === "KeyT" && me.signedIn) run("trails");
     else if (e.code === "KeyZ" && (e.ctrlKey || e.metaKey)) undoDrawing();
     else if (e.key === "Backspace" && tool === "ruler") measure([]);
   };
@@ -970,6 +970,8 @@ export function MapView({ backHref = "/" }: { backHref?: string }) {
     transform: "translateX(-50%)",
   };
 
+  // a path belongs to its player: with the players hidden there are no paths either
+  const trailsShown = prefs.trails && prefs.players;
   const run = (action: Action) => {
     if (action === "list") {
       setSide(side === "list" ? "none" : "list");
@@ -987,6 +989,12 @@ export function MapView({ backHref = "/" }: { backHref?: string }) {
       setTool(tool === action ? "none" : action);
     else if (action === "drawings")
       savePrefs({ ...prefs, drawings: !prefs.drawings });
+    else if (action === "trails")
+      savePrefs(
+        trailsShown
+          ? { ...prefs, trails: false }
+          : { ...prefs, trails: true, players: true },
+      );
     else if (action === "center") center();
     else if (action === "in") zoomBy(1.5);
     else if (action === "out") zoomBy(1 / 1.5);
@@ -998,6 +1006,7 @@ export function MapView({ backHref = "/" }: { backHref?: string }) {
     listOpen: side === "list",
     canCreate: me.canCreate,
     drawings: prefs.drawings,
+    trails: me.signedIn ? trailsShown : null,
     markers: prefs.markers,
   });
   /** the top of a menu, next to its button */

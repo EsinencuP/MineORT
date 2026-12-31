@@ -295,23 +295,21 @@ test.describe("map with the atlas flag on", () => {
         },
       }),
     );
+    // only the paths are dashed here; every frame begins with setTransform
     await page.addInitScript(() => {
-      const segments = new WeakMap<Path2D, number>();
-      const moveTo = Path2D.prototype.moveTo;
-      Path2D.prototype.moveTo = function (x, y) {
-        segments.set(this, (segments.get(this) ?? 0) + 1);
-        moveTo.call(this, x, y);
+      const proto = CanvasRenderingContext2D.prototype;
+      const { setTransform, stroke } = proto;
+      let count = 0;
+      proto.setTransform = function (...args: unknown[]) {
+        count = 0;
+        queueMicrotask(() => {
+          this.canvas.dataset.trailSegments = String(count);
+        });
+        Reflect.apply(setTransform, this, args);
       };
-      const stroke = CanvasRenderingContext2D.prototype.stroke;
-      CanvasRenderingContext2D.prototype.stroke = function (path?: Path2D) {
-        if (path) {
-          const count = segments.get(path);
-          if (count !== undefined)
-            this.canvas.dataset.trailSegments = String(count);
-          stroke.call(this, path);
-        } else {
-          Reflect.apply(stroke, this, []);
-        }
+      proto.stroke = function (...args: unknown[]) {
+        if (this.getLineDash().length) count += 1;
+        Reflect.apply(stroke, this, args);
       };
     });
     let segments: TrailPoint[][] = [
@@ -329,8 +327,11 @@ test.describe("map with the atlas flag on", () => {
       route.fulfill({
         json: {
           nickname: "Walker",
-          ownLatestAt: null,
-          trails: segments.map((points) => ({ mine: false, points })),
+          now: Date.now(),
+          tracks: segments.map((points) => ({
+            mine: false,
+            points: points.map(([x, z]) => [x, z, Date.now()]),
+          })),
         },
       }),
     );
@@ -353,6 +354,15 @@ test.describe("map with the atlas flag on", () => {
 
     segments = [segments[0]];
     await page.clock.fastForward(15_050);
+    await expect(canvas).toHaveAttribute("data-trail-segments", "1");
+
+    await toolbar.getByRole("button", { name: "Скрыть пути игроков" }).click();
+    await expect(canvas).toHaveAttribute("data-trail-segments", "0");
+    // the choice stays in the browser
+    await page.reload();
+    await toolbar
+      .getByRole("button", { name: "Показать пути игроков" })
+      .click();
     await expect(canvas).toHaveAttribute("data-trail-segments", "1");
   });
 
