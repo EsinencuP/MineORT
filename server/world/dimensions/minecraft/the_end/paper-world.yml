@@ -1,0 +1,5 @@
+_version: 33
+
+anticheat:
+  anti-xray:
+    enabled: false

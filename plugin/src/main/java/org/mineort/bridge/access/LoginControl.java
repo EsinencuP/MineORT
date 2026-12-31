@@ -65,7 +65,7 @@ public final class LoginControl implements Listener, LoginGate.Game {
     public void start() {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         passwords = followAuthMe();
-        if (!passwords && !plugin.getServer().getOnlineMode()) {
+        if (!passwords && !plugin.getServer().getServerConfig().isProxyOnlineMode()) {
             plugin.getLogger().severe("AuthMe is not working and the server does not check Mojang accounts: "
                 + "after the first login anybody can join under a foreign nickname. Install AuthMe.");
         }

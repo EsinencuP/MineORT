@@ -95,6 +95,14 @@ class WardrobeTest {
     }
 
     @Test
+    void theCommandKnowsEveryThingByItsShortName() {
+        assertEquals(Things.ALL.keySet(), LookCommand.things(LookCommand.NAMES.toArray(String[]::new)));
+        assertEquals(Set.of("feat_dragon", "feat_bee"), LookCommand.things(new String[] {"Dragon", "bee"}));
+        assertTrue(LookCommand.things(new String[] {"dragon", "boots"}).isEmpty());
+        assertTrue(LookCommand.things(new String[0]).isEmpty());
+    }
+
+    @Test
     void aTurnIsMeasuredTheShortWay() {
         assertFalse(Dressed.turned(179.5f, -179.5f));
         assertTrue(Dressed.turned(10, 14));

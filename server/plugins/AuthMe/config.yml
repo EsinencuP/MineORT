@@ -1,0 +1,27 @@
+# Only what differs from the defaults of AuthMe 6.1.0; AuthMe adds the rest at the start.
+# Why each value is so: server/README.md
+settings:
+  # Minehost passes everybody through its own address, so to the server all players have one IP.
+  # Nothing here may depend on the IP: a session would let a stranger in, a ban would lock out all.
+  sessions:
+    enabled: false
+  messagesLanguage: ru
+  serverName: MineOrt
+  useWelcomeMessage: false
+  restrictions:
+    maxRegPerIp: 0
+    displayOtherAccounts: false
+    loginTimeout: 90
+    registerTimeout: 90
+    ProtectInventoryBeforeLogIn: false
+  security:
+    minPasswordLength: 8
+    passwordHash: BCRYPT
+  registration:
+    force: true
+Protection:
+  geoIpDatabase:
+    enabled: false
+Security:
+  tempban:
+    enableTempban: false

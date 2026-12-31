@@ -46,6 +46,10 @@ public record Look(String tag, TextColor tagColor, TextColor color, Set<String> 
         return TextColor.fromHexString(text(json, key));
     }
 
+    Look wearing(Set<String> things) {
+        return new Look(tag, tagColor, color, things);
+    }
+
     boolean plain() {
         return tag.isEmpty() && color == null;
     }

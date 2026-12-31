@@ -3,6 +3,7 @@ package org.mineort.bridge.wardrobe;
 import com.google.gson.JsonObject;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import org.bukkit.entity.Entity;
@@ -28,6 +29,8 @@ public final class Wardrobe implements Listener, AutoCloseable {
     private Map<UUID, Look> known = Map.of();
     private final Map<UUID, Look> shown = new HashMap<>();
     private final Map<UUID, Dressed> dressed = new HashMap<>();
+    /** Things put on by the command instead of the ones from the site, until the player leaves. */
+    private final Map<UUID, Set<String>> trying = new HashMap<>();
 
     /** @param playing false until the player has entered the password and confirmed the nickname */
     public Wardrobe(JavaPlugin plugin, Predicate<UUID> playing) {
@@ -51,17 +54,31 @@ public final class Wardrobe implements Listener, AutoCloseable {
         check();
     }
 
+    /** @param things null to go back to what the site says */
+    void tryOn(Player player, Set<String> things) {
+        UUID id = player.getUniqueId();
+        if (things == null) trying.remove(id);
+        else trying.put(id, things);
+        undress(id);
+        shown.computeIfPresent(id, (same, look) -> look.wearing(Set.of()));
+        check();
+    }
+
     private void check() {
         for (Player player : plugin.getServer().getOnlinePlayers()) {
             UUID id = player.getUniqueId();
             Look look = playing.test(id) ? known.getOrDefault(id, Look.NOTHING) : Look.NOTHING;
+            Set<String> tried = trying.get(id);
+            if (tried != null) look = look.wearing(tried);
             Look before = shown.getOrDefault(id, Look.NOTHING);
             if (look.equals(before)) continue;
             shown.put(id, look);
             name(player, look);
             if (!look.worn().equals(before.worn())) {
                 undress(id);
-                if (!look.worn().isEmpty()) dressed.put(id, new Dressed(plugin, player, look.worn()));
+                if (!look.worn().isEmpty()) {
+                    dressed.put(id, new Dressed(plugin, player, look.worn(), tried != null));
+                }
             }
         }
     }
@@ -97,6 +114,7 @@ public final class Wardrobe implements Listener, AutoCloseable {
 
     private void forget(Player player) {
         undress(player.getUniqueId());
+        trying.remove(player.getUniqueId());
         if (shown.remove(player.getUniqueId()) != null) {
             Team own = scoreboard().getTeam(team(player));
             if (own != null) own.unregister();

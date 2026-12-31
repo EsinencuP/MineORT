@@ -18,7 +18,14 @@ commands:
     description: Выгрузка мира на карту сайта
     usage: /mineortmap [status | pause | resume | resend]
     permission: mineort.map.admin
+  mineortlook:
+    description: Примерка наград за подвиги
+    usage: /mineortlook <вещь | off>
+    permission: mineort.look.try
 permissions:
+  mineort.look.try:
+    description: Разрешает примерить любую награду, не заработав её
+    default: op
   mineort.map.admin:
     description: Разрешает управлять выгрузкой карты
     default: op

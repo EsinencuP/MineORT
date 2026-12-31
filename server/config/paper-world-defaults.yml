@@ -1,0 +1,101 @@
+# Only what differs from the defaults of Paper 26.4; Paper adds the rest at the start.
+# Why each value is so: server/README.md
+_version: 33
+
+anticheat:
+  anti-xray:
+    enabled: true
+    engine-mode: 1
+    hidden-blocks:
+      - chest
+      - coal_ore
+      - deepslate_coal_ore
+      - copper_ore
+      - deepslate_copper_ore
+      - raw_copper_block
+      - diamond_ore
+      - deepslate_diamond_ore
+      - emerald_ore
+      - deepslate_emerald_ore
+      - gold_ore
+      - deepslate_gold_ore
+      - iron_ore
+      - deepslate_iron_ore
+      - raw_iron_block
+      - lapis_ore
+      - deepslate_lapis_ore
+      - redstone_ore
+      - deepslate_redstone_ore
+    lava-obscures: false
+    max-block-height: 64
+    replacement-blocks: []
+    update-radius: 2
+    use-permission: false
+
+chunks:
+  entity-per-chunk-save-limit:
+    area_effect_cloud: 10
+    arrow: 20
+    dragon_fireball: 5
+    egg: 20
+    ender_pearl: 20
+    experience_bottle: 5
+    experience_orb: 50
+    fireball: 10
+    lingering_potion: 10
+    llama_spit: 5
+    shulker_bullet: 8
+    small_fireball: 10
+    snowball: 20
+    spectral_arrow: 5
+    splash_potion: 10
+    wither_skull: 10
+  prevent-moving-into-unloaded-chunks: true
+
+collisions:
+  fix-climbing-bypassing-cramming-rule: true
+
+entities:
+  behavior:
+    only-merge-items-horizontally: true
+  spawning:
+    alt-item-despawn-rate:
+      enabled: true
+      items:
+        cobblestone: 600
+        cobbled_deepslate: 600
+        netherrack: 600
+    # these three groups belong to simulation-distance=6 in server.properties: change them together
+    despawn-ranges:
+      monster:
+        hard:
+          horizontal: 80
+          vertical: default
+        soft: default
+    mob-spawn-range: 5
+    spawn-limits:
+      ambient: 1
+      axolotls: 3
+      creature: 10
+      monster: 28
+      underground_water_creature: 3
+      water_ambient: 8
+      water_creature: 3
+    per-player-mob-spawns: true
+  tracking-range:
+    animal: 80
+    display: 80
+    misc: 80
+    monster: 80
+    other: 64
+    player: 128
+
+environment:
+  optimize-explosions: true
+  treasure-maps:
+    find-already-discovered:
+      villager-trade: true
+
+misc:
+  redstone-implementation: ALTERNATE_CURRENT
+  update-pathfinding-on-block-update: false

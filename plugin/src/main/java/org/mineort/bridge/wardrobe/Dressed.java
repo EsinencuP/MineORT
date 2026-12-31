@@ -43,16 +43,19 @@ final class Dressed {
     private final JavaPlugin plugin;
     private final Player player;
     private final Set<String> worn;
+    private final boolean trying;
     private final List<Part> parts = new ArrayList<>();
     private Location last;
     private boolean elytra;
     private boolean still = true;
     private int age;
 
-    Dressed(JavaPlugin plugin, Player player, Set<String> worn) {
+    /** @param trying the player looks at the things from the side, so nothing is hidden from their own eyes */
+    Dressed(JavaPlugin plugin, Player player, Set<String> worn, boolean trying) {
         this.plugin = plugin;
         this.player = player;
         this.worn = worn;
+        this.trying = trying;
     }
 
     /** Every tick. */
@@ -109,7 +112,7 @@ final class Dressed {
                         CreatureSpawnEvent.SpawnReason.CUSTOM, animal -> settle(animal, pet));
                 };
                 // the head is where the player's own eyes are
-                if (thing.place() == Place.HEAD) player.hideEntity(plugin, entity);
+                if (thing.place() == Place.HEAD && !trying) player.hideEntity(plugin, entity);
                 parts.add(new Part(entity, thing.place(), shape));
             }
         }

@@ -16,6 +16,7 @@ import org.mineort.bridge.map.MarkerCommand;
 import org.mineort.bridge.map.PositionReporter;
 import org.mineort.bridge.map.export.MapCommand;
 import org.mineort.bridge.map.export.MapExporter;
+import org.mineort.bridge.wardrobe.LookCommand;
 import org.mineort.bridge.wardrobe.Wardrobe;
 
 public final class MineOrtBridgePlugin extends JavaPlugin {
@@ -54,11 +55,18 @@ public final class MineOrtBridgePlugin extends JavaPlugin {
         }).start();
         access.start();
         login.start();
-        if (config.looksEnabled()) wardrobe.start();
         activity.start();
         new GameMessages(this, bridge, login::playing).start();
         Objects.requireNonNull(getCommand("sms")).setExecutor(new SmsCommand(this, bridge));
         Objects.requireNonNull(getCommand("mineort")).setExecutor(new MineOrtCommand(this, bridge));
+
+        var look = Objects.requireNonNull(getCommand("mineortlook"));
+        if (config.looksEnabled()) {
+            wardrobe.start();
+            look.setExecutor(new LookCommand(wardrobe));
+        } else {
+            look.setExecutor(off("Награды отключены в настройках сервера."));
+        }
 
         var marker = Objects.requireNonNull(getCommand("marker"));
         var export = Objects.requireNonNull(getCommand("mineortmap"));
@@ -68,13 +76,16 @@ public final class MineOrtBridgePlugin extends JavaPlugin {
             marker.setExecutor(new MarkerCommand(this, bridge, dimensions));
             new PositionReporter(this, bridge, dimensions, login::playing).start();
         } else {
-            CommandExecutor off = (sender, command, label, args) -> {
-                sender.sendMessage("Карта отключена в настройках сервера.");
-                return true;
-            };
-            marker.setExecutor(off);
-            export.setExecutor(off);
+            marker.setExecutor(off("Карта отключена в настройках сервера."));
+            export.setExecutor(off("Карта отключена в настройках сервера."));
         }
+    }
+
+    private static CommandExecutor off(String why) {
+        return (sender, command, label, args) -> {
+            sender.sendMessage(why);
+            return true;
+        };
     }
 
     /** Scheduled work is cancelled by the server. A command in progress is sent again after the start. */
