@@ -3,6 +3,7 @@ package org.mineort.bridge.map.export;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -55,6 +56,8 @@ public final class MapExporter implements Listener, AutoCloseable {
     private static final int MAX_WAITING = 300;
     private static final int MAX_WANTED = 20_000;
     private static final int REDRAW_NEWS_TICKS = 15 * 20;
+    static final String CLEAR = "/api/bridge/v1/map/clear";
+    private static final Duration CLEAR_TIMEOUT = Duration.ofSeconds(30);
 
     private final JavaPlugin plugin;
     private final BridgeHttp bridge;
@@ -247,6 +250,11 @@ public final class MapExporter implements Listener, AutoCloseable {
     // ---------------------------------------------------------------- the world explored earlier
 
     private void startBacklog() {
+        walk(false);
+    }
+
+    /** @param afresh begin again even when a walk is in progress */
+    private void walk(boolean afresh) {
         record Source(String dim, Path folder) {}
         List<Source> worlds = new ArrayList<>();
         for (World world : plugin.getServer().getWorlds()) {
@@ -254,6 +262,8 @@ public final class MapExporter implements Listener, AutoCloseable {
             if (dim != null) worlds.add(new Source(dim, world.getWorldPath()));
         }
         work(() -> {
+            boolean walking = backlog != null && backlog.current() != null;
+            if (walking && !afresh) return;
             List<Backlog.Region> regions = new ArrayList<>();
             for (Source world : worlds) {
                 for (WorldFiles.Region file : WorldFiles.regions(world.folder())) {
@@ -261,7 +271,8 @@ public final class MapExporter implements Listener, AutoCloseable {
                 }
             }
             backlog = new Backlog(regions, sent);
-            nextOldChunk();
+            // a walk in progress goes on along the new list by itself
+            if (!walking) nextOldChunk();
         });
     }
 
@@ -365,14 +376,45 @@ public final class MapExporter implements Listener, AutoCloseable {
     void resend() {
         work(() -> {
             sent.clear();
-            later(1, this::startBacklogUnlessWalking);
+            later(1, () -> walk(true));
         });
     }
 
-    private void startBacklogUnlessWalking() {
-        Backlog running = backlog;
-        if (running == null || running.current() == null) startBacklog();
-        // a walk in progress reads the cleared list from its current region on; the hourly walk does the rest
+    private record Clear(boolean drawing, String player_uuid) {}
+
+    /**
+     * Empties the map of the site: every marker and name, and with {@code drawing} the drawn world too,
+     * which is then sent again.
+     * @param player who has asked, null for the console
+     */
+    void clear(boolean drawing, UUID player, Consumer<String> news) {
+        var question = new Clear(drawing, player == null ? null : player.toString());
+        bridge.post(CLEAR, question, true, CLEAR_TIMEOUT).whenComplete((reply, failure) -> {
+            boolean done = failure == null && reply.status() == 200;
+            if (done && drawing) {
+                redraw = null;
+                work(() -> {
+                    sender.forget();
+                    sent.clear();
+                    later(1, () -> {
+                        lookAround();
+                        walk(true);
+                    });
+                });
+            }
+            String text = done ? cleared(drawing, reply.integer("markers", 0), paused)
+                : failure == null && reply.status() == 404 ? "Сайт ещё не умеет очищать карту. Сначала обновите сайт."
+                : "Сайт не ответил. Попробуйте ещё раз.";
+            later(1, () -> news.accept(text));
+        });
+    }
+
+    static String cleared(boolean drawing, long markers, boolean paused) {
+        String icons = "Меток и названий убрано: " + markers + ".";
+        if (!drawing) return icons;
+        return "Карта очищена. " + icons + (paused
+            ? " Карта на паузе, рисовать заново она начнёт после /mineortmap resume"
+            : " Мир рисуется заново, ход работы: /mineortmap status");
     }
 
     /** @param redraw percent of the part that is being drawn again, or -1 */

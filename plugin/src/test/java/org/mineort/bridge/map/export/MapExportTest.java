@@ -246,6 +246,52 @@ final class MapExportTest {
     }
 
     @Test
+    void sendsAgainWhatWasOnItsWayWhenTheMapWasCleared() throws Exception {
+        var arrived = new java.util.concurrent.CountDownLatch(1);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        HttpServer site = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        site.createContext("/", exchange -> {
+            exchange.getRequestBody().readAllBytes();
+            arrived.countDown();
+            try {
+                release.await();
+            } catch (InterruptedException stopped) {
+                Thread.currentThread().interrupt();
+            }
+            byte[] body = "{\"results\":[]}".getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        site.start();
+        URI address = URI.create("http://127.0.0.1:" + site.getAddress().getPort());
+        try (BridgeHttp bridge = new BridgeHttp(address, "key", "secret", "test")) {
+            SentChunks sent = new SentChunks(folder.resolve("cleared"));
+            var sender = new ChunkSender(bridge, sent, Runnable::run, Logger.getAnonymousLogger());
+            ChunkPos chunk = new ChunkPos("overworld", 1, 2);
+            sender.offer(chunk, scan(0), 1, false);
+            var round = sender.round(at -> false);
+            arrived.await();
+            sender.forget();
+            sent.clear();
+            release.countDown();
+            round.join();
+            assertEquals(SentChunks.UNKNOWN, sent.get(chunk));
+            assertEquals(0, sender.waiting());
+        } finally {
+            release.countDown();
+            site.stop(0);
+        }
+    }
+
+    @Test
+    void saysWhatWasCleared() {
+        assertEquals("Меток и названий убрано: 13.", MapExporter.cleared(false, 13, false));
+        assertTrue(MapExporter.cleared(true, 0, false).contains("рисуется заново"));
+        assertTrue(MapExporter.cleared(true, 0, true).contains("/mineortmap resume"));
+    }
+
+    @Test
     void drawsASquareAgainRegionAfterRegion() {
         var job = new Redraw("overworld", 0, 5, 10);
         List<ChunkPos> read = new ArrayList<>();

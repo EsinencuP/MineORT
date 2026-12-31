@@ -16,7 +16,7 @@ commands:
     usage: /mineort [events | link <код>]
   mineortmap:
     description: Выгрузка мира на карту сайта
-    usage: /mineortmap [status | render <радиус> | cancel | pause | resume | resend]
+    usage: /mineortmap [status | render <радиус> | cancel | clear | pause | resume | resend]
     permission: mineort.map.admin
   mineortlook:
     description: Примерка наград за подвиги

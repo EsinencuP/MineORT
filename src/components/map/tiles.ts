@@ -113,9 +113,13 @@ export class TileStore {
     const byKey = new Map(this.regions.map((r) => [`${r.rx}:${r.rz}`, r]));
     for (const { rx, rz } of near) {
       const region = byKey.get(`${rx}:${rz}`);
-      if (!region) continue;
-      const { version } = region;
       const key = `${this.dim}:${rx}:${rz}`;
+      if (!region) {
+        // an administrator has cleared the map
+        if (this.loaded.delete(key)) onPicture();
+        continue;
+      }
+      const { version } = region;
       const wanted = `${key}:${version}`;
       if (this.loaded.get(key)?.version === version || this.pending.has(wanted))
         continue;

@@ -99,6 +99,12 @@ final class ChunkSender {
             }, worker);
     }
 
+    /** Drops what is waiting. A batch that is on its way is not remembered as sent either. */
+    void forget() {
+        waiting.clear();
+        waitingCount = 0;
+    }
+
     private void confirm(Map<ChunkPos, Scan> batch) {
         batch.forEach((chunk, scan) -> {
             // a newer picture of the chunk may have arrived in the meantime

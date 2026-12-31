@@ -48,7 +48,8 @@ final class AdminCommand implements TabExecutor {
         /mineortadmin looks <on | off>: награды на игроках
         /mineortadmin chat <on | off>: общий чат с сайтом и Telegram
         /mineortadmin reload: перечитать config.yml
-        /mineortmap render <радиус>: перерисовать карту вокруг себя""";
+        /mineortmap render <радиус>: перерисовать карту вокруг себя
+        /mineortmap clear: убрать с карты метки или всё""";
 
     private final JavaPlugin plugin;
     private final HeartbeatReporter heartbeat;
