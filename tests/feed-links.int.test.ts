@@ -114,7 +114,10 @@ describe.skipIf(!enabled)("the feed leads to the rest of the site", () => {
   it("finds exactly the posts with a tag", async () => {
     const { posts } = await listFeed(friend.viewer, "all", 0, tag);
     expect(posts.map((p) => p.id)).toEqual([postId]);
-    expect(await popularTags(friend.viewer, 100)).toContain(tag);
+    expect(await popularTags(friend.viewer, 100)).toContainEqual({
+      tag,
+      posts: 1,
+    });
   });
 
   it("tells a marked player once and leaves the author alone", async () => {
