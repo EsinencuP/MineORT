@@ -7,6 +7,7 @@ import {
 } from "@/components/plans/plan-row";
 import { ButtonLink } from "@/components/ui/button";
 import { RowList } from "@/components/ui/row";
+import { isEnabled } from "@/lib/flags";
 import { pageIsOn } from "@/lib/menu";
 import { formatWorldTime } from "@/lib/site/server-snapshot";
 import type { PublicServerInfo, ServerStatus } from "@/lib/site/server-status";
@@ -60,11 +61,13 @@ const DOINGS = [
   },
 ];
 
-const STEPS = [
+const steps = () => [
   ["Войдите через Telegram", "Пароль придумывать не нужно."],
   [
     "Укажите ник и получите доступ",
-    "Подойдёт приглашение от участника или короткая заявка.",
+    isEnabled("ff_invitations")
+      ? "Подойдёт приглашение от участника или короткая заявка."
+      : "Примите правила, и доступ откроется сразу.",
   ],
   [
     "Зайдите на сервер",
@@ -246,7 +249,7 @@ export function Landing(p: LandingProps) {
             Как начать
           </h2>
           <ol className="grid gap-4 md:grid-cols-3">
-            {STEPS.map(([title, text], n) => (
+            {steps().map(([title, text], n) => (
               <li
                 key={title}
                 className="border-line bg-surface rounded-card flex gap-4 border p-5"

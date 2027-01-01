@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getAccessOverview } from "@/lib/access/store";
 import { requireUser } from "@/lib/auth/guards";
 import { getWhitelistState } from "@/lib/bridge/whitelist";
+import { isEnabled } from "@/lib/flags";
 import { getSettings } from "@/lib/guides/store";
 import { safely } from "@/lib/safe";
 import { getPublicServerStatus } from "@/lib/site/server-status";
@@ -42,11 +43,13 @@ export default async function OnboardingPage({
   const decidedAt = app?.decided_at ? Date.parse(app.decided_at) : null;
   const rejected = app?.status === "rejected";
   const retryOn = rejected ? retryDate(decidedAt) : null;
+  const open = !isEnabled("ff_invitations");
   const code =
-    typeof sp.code === "string" && CODE.test(sp.code) ? sp.code : null;
+    !open && typeof sp.code === "string" && CODE.test(sp.code) ? sp.code : null;
 
   return (
     <OnboardingView
+      open={open}
       nick={o.identity?.nickname ?? null}
       nickLocked={
         o.membership?.status === "approved" ||

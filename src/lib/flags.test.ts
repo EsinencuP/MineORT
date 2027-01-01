@@ -28,6 +28,11 @@ describe("flags", () => {
     ).toBe(true);
   });
 
+  it("invitations are off until asked for, and need no wave", () => {
+    expect(isEnabled("ff_invitations", {})).toBe(false);
+    expect(isEnabled("ff_invitations", { FF_INVITATIONS: "true" })).toBe(true);
+  });
+
   it("route handler guard answers 404 when off, passes when on", () => {
     expect(flagGuard("ff_p1c", {})?.status).toBe(404);
     expect(flagGuard("ff_p1c", { FF_P1C: "true" })).toBeNull();

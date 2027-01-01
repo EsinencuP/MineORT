@@ -6,6 +6,7 @@ import {
   acceptRules,
   currentRules,
   hasAcceptedCurrentRules,
+  joinOpen,
   redeemInvitation,
   reserveNickname,
   submitApplication,
@@ -15,6 +16,7 @@ import { messageFor } from "@/lib/access/messages";
 import { getCurrentUser } from "@/lib/auth/current-user";
 import { confirmGameLogin, unlinkGame } from "@/lib/bridge/login";
 import { safeReturnTo } from "@/lib/auth/session-policy";
+import { isEnabled } from "@/lib/flags";
 import { answerAt } from "./run";
 
 const str = (v: FormDataEntryValue | null) =>
@@ -26,9 +28,9 @@ const str = (v: FormDataEntryValue | null) =>
  */
 async function ensureRulesAccepted(userId: string, formData: FormData) {
   if (await hasAcceptedCurrentRules(userId)) return;
-  if (formData.get("rules") !== "on") throw new AccessError("rules_required");
   const current = await currentRules();
-  if (!current) throw new AccessError("rules_required");
+  if (!current) throw new AccessError("rules_missing");
+  if (formData.get("rules") !== "on") throw new AccessError("rules_required");
   await acceptRules(userId, current.id);
 }
 
@@ -81,8 +83,21 @@ export async function reserveNickAction(formData: FormData) {
   );
 }
 
+/** Open access: the nickname (when it is not chosen yet), the rules, and the player is in. */
+export async function joinAction(formData: FormData) {
+  return runForm(formData, "/onboarding/minecraft", "joined", async (uid) => {
+    if (isEnabled("ff_invitations")) throw new AccessError("forbidden");
+    await ensureRulesAccepted(uid, formData);
+    const nick = str(formData.get("nick"));
+    if (nick) await reserveNickname(uid, nick);
+    await joinOpen(uid);
+  });
+}
+
 export async function redeemInvitationAction(formData: FormData) {
   return runForm(formData, "/onboarding/minecraft", "invite", async (uid) => {
+    if (!isEnabled("ff_invitations"))
+      throw new AccessError("invitation_invalid");
     await ensureRulesAccepted(uid, formData);
     await redeemInvitation(uid, str(formData.get("token")));
   });

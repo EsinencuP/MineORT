@@ -10,6 +10,7 @@ import {
 } from "@/lib/access/store";
 import { requireStaff } from "@/lib/auth/guards";
 import { messageFor } from "@/lib/access/messages";
+import { requireFlag } from "@/lib/flags";
 
 const str = (v: FormDataEntryValue | null) =>
   typeof v === "string" ? v.trim() : "";
@@ -53,6 +54,7 @@ export type CreateInvitationState = { token?: string; error?: string } | null;
 /** Returns the one-time token to the form (never put in a URL or stored). */
 export async function createInvitationAction(): Promise<CreateInvitationState> {
   const user = await requireStaff(["admin"]);
+  await requireFlag("ff_invitations");
   try {
     const { token } = await createInvitation(user.userId, 1);
     return { token };

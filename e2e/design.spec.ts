@@ -8,6 +8,8 @@ const STATES: Record<string, string[]> = {
     "filled",
     "invite",
     "application",
+    "open",
+    "open-nick",
     "taken",
     "pending",
     "syncing",

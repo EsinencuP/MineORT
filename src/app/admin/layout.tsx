@@ -12,7 +12,9 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     ...(isAdmin
       ? [
           { href: "/admin/players", label: "Игроки" },
-          { href: "/admin/invitations", label: "Приглашения" },
+          ...(isEnabled("ff_invitations")
+            ? [{ href: "/admin/invitations", label: "Приглашения" }]
+            : []),
           ...(isEnabled("ff_p1b_guilds")
             ? [{ href: "/admin/guilds", label: "Гильдии" }]
             : []),

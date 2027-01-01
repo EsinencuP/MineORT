@@ -23,7 +23,8 @@ const MODULE_WAVE = {
 
 export type WaveFlag = (typeof WAVE_FLAGS)[number];
 export type ModuleFlag = keyof typeof MODULE_WAVE;
-export type FlagName = WaveFlag | ModuleFlag;
+/** Stands alone: with it off everybody who accepts the rules is let in at once. */
+export type FlagName = WaveFlag | ModuleFlag | "ff_invitations";
 
 type Env = Record<string, string | undefined>;
 

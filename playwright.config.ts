@@ -55,6 +55,8 @@ export default defineConfig({
           FF_COMMUNITY_COLLECTIONS: process.env.FF_COMMUNITY_COLLECTIONS ?? "",
           FF_COMMUNITY_BUILDS: process.env.FF_COMMUNITY_BUILDS ?? "",
           FF_COMMUNITY_WIKI: process.env.FF_COMMUNITY_WIKI ?? "",
+          // the staging specs walk through invitations and applications
+          FF_INVITATIONS: process.env.FF_INVITATIONS ?? "true",
           FF_TELEGRAM_MINIAPP: process.env.FF_TELEGRAM_MINIAPP ?? "",
         },
         timeout: 180_000,

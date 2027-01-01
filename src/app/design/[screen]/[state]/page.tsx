@@ -41,6 +41,8 @@ const onboarding: Record<string, OnboardingProps> = {
     invitePrefill: "k3M9x2LqP7aB4vTn",
   },
   application: { ...baseOnboarding, nick: "Steve_01" },
+  open: { ...baseOnboarding, open: true },
+  "open-nick": { ...baseOnboarding, open: true, nick: "Steve_01" },
   taken: { ...baseOnboarding, previewNick: "Notch", error: "nick_taken" },
   pending: {
     ...baseOnboarding,

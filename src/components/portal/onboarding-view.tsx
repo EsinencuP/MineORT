@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {
+  joinAction,
   redeemInvitationAction,
   reserveNickAction,
   submitApplicationAction,
@@ -17,6 +18,8 @@ import { NickField } from "./nick-field";
 import { StepIndicator, StepMark, type StepState } from "./step-indicator";
 
 export type OnboardingProps = {
+  /** Open access: no invitations and no applications, the rules are enough. */
+  open?: boolean;
   nick: string | null;
   nickLocked: boolean;
   rulesAccepted: boolean;
@@ -43,6 +46,7 @@ export type OnboardingProps = {
 const OK_TEXT: Record<string, string> = {
   nick: "Ник сохранён.",
   invite: "Приглашение принято.",
+  joined: "Доступ открыт.",
   applied: "Заявка отправлена.",
   withdrawn: "Заявка отозвана.",
   rules: "Правила приняты.",
@@ -82,9 +86,9 @@ export function OnboardingView(p: OnboardingProps) {
   const err = p.error;
   const globalError = err ? messageFor(err) : null;
   const hasNick = !!p.nick;
-  const pending = p.application?.status === "pending";
+  const pending = !p.open && p.application?.status === "pending";
   const rejected =
-    p.application?.status === "rejected" && !p.membershipApproved;
+    !p.open && p.application?.status === "rejected" && !p.membershipApproved;
   const approved = p.membershipApproved;
   const ready = approved && p.whitelistApplied;
   const disabled = !!p.preview;
@@ -98,7 +102,9 @@ export function OnboardingView(p: OnboardingProps) {
   const [heading, sub] = !hasNick
     ? [
         "Теперь подключим Minecraft",
-        "Укажите ник, с которым будете играть. Доступ на сервер откроется для него.",
+        p.open
+          ? "Укажите ник, с которым будете играть, и примите правила. Доступ откроется сразу."
+          : "Укажите ник, с которым будете играть. Доступ на сервер откроется для него.",
       ]
     : ready
       ? [
@@ -107,7 +113,7 @@ export function OnboardingView(p: OnboardingProps) {
         ]
       : approved
         ? [
-            "Доступ одобрен",
+            p.open ? "Доступ открыт" : "Доступ одобрен",
             p.serverState === "unknown"
               ? "Игровой сервер ещё не подключён к сайту. Как только он заработает, вас добавят сами. Сайтом можно пользоваться уже сейчас."
               : "Сервер применяет ваш доступ, обычно это пара минут. Сайтом можно пользоваться уже сейчас.",
@@ -132,17 +138,27 @@ export function OnboardingView(p: OnboardingProps) {
               ]
             : [
                 "Осталось получить доступ",
-                "По приглашению это сразу, по заявке после ответа администрации.",
+                p.open
+                  ? "Он откроется сразу, ждать никого не нужно."
+                  : "По приглашению это сразу, по заявке после ответа администрации.",
               ];
 
   // what is left before the player can join
   const timeline: { label: string; state: StepState }[] = [
     {
-      label: p.viaInvitation ? "Приглашение принято" : "Заявка отправлена",
+      label: p.viaInvitation
+        ? "Приглашение принято"
+        : p.open && !p.application
+          ? "Правила приняты"
+          : "Заявка отправлена",
       state: "done",
     },
     {
-      label: approved ? "Доступ одобрен" : "Ждём решения администрации",
+      label: !approved
+        ? "Ждём решения администрации"
+        : p.open
+          ? "Доступ открыт"
+          : "Доступ одобрен",
       state: approved ? "done" : "current",
     },
     {
@@ -176,6 +192,20 @@ export function OnboardingView(p: OnboardingProps) {
       {!p.rulesAccepted && <RulesCheckbox />}
       <Button type="submit" disabled={disabled}>
         Использовать приглашение
+      </Button>
+    </KeepForm>
+  );
+  const join = (
+    <KeepForm action={joinAction} className="flex flex-col items-start gap-3">
+      {HERE}
+      {!hasNick && (
+        <div className="w-full">
+          <NickField defaultValue={p.previewNick ?? ""} />
+        </div>
+      )}
+      {!p.rulesAccepted && <RulesCheckbox />}
+      <Button type="submit" disabled={disabled}>
+        Получить доступ
       </Button>
     </KeepForm>
   );
@@ -233,7 +263,9 @@ export function OnboardingView(p: OnboardingProps) {
         </p>
       )}
 
-      {!hasNick ? (
+      {!hasNick && p.open ? (
+        <Card>{join}</Card>
+      ) : !hasNick ? (
         <Card>
           <KeepForm action={reserveNickAction} className="flex flex-col gap-4">
             <input
@@ -282,7 +314,9 @@ export function OnboardingView(p: OnboardingProps) {
             )}
           </div>
           <div className="border-line border-t pt-3">
-            {!approved && !pending ? (
+            {!approved && p.open ? (
+              join
+            ) : !approved && !pending ? (
               <Tabs
                 label="Как получить доступ"
                 tabs={[

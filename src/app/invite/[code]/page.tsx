@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/current-user";
+import { requireFlag } from "@/lib/flags";
 import { ButtonLink } from "@/components/ui/button";
 import { TelegramLoginButton } from "@/components/portal/telegram-login";
 
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
 export default async function InvitePage({
   params,
 }: PageProps<"/invite/[code]">) {
+  await requireFlag("ff_invitations");
   const { code } = await params;
   const user = await getCurrentUser();
   // Signed in: continue in the wizard with the code already filled in.

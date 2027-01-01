@@ -7,6 +7,7 @@ export const ACCESS_ERRORS = [
   "forbidden",
   "account_not_active",
   "rules_required",
+  "rules_missing",
   "rules_version_outdated",
   "version_not_newer",
   "nick_invalid_format",
@@ -131,6 +132,11 @@ export const redeemInvitation = (userId: string, token: string) =>
     p_user: userId,
     p_token_hash: sha256Hex(token),
   });
+
+// ---- open access ----
+/** Lets in a player who has a nickname and accepted the rules. Safe to repeat. */
+export const joinOpen = (userId: string) =>
+  rpc<string>("join_open", { p_user: userId });
 
 // ---- applications ----
 export const submitApplication = (userId: string, text: string | null) =>

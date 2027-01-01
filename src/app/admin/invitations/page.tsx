@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { revokeInvitationAction } from "@/app/actions/admin";
 import { listInvitations } from "@/lib/access/store";
 import { requireStaff } from "@/lib/auth/guards";
+import { requireFlag } from "@/lib/flags";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Notice } from "@/components/ui/notice";
@@ -31,6 +32,7 @@ export default async function InvitationsPage({
   searchParams,
 }: PageProps<"/admin/invitations">) {
   await requireStaff(["admin"]);
+  await requireFlag("ff_invitations");
   const sp = await searchParams;
   const rows = await listInvitations();
   const origin = process.env.APP_URL ?? "";

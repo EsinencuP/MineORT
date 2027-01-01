@@ -3,6 +3,7 @@ import { GameCodeForm } from "@/components/portal/game-code-form";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { StatusBadge, type BadgeTone } from "@/components/ui/status-badge";
+import { isEnabled } from "@/lib/flags";
 import { ctaFor, type OnboardingStage } from "@/lib/onboarding/stage";
 
 export type Line = { tone: BadgeTone; text: string };
@@ -79,7 +80,13 @@ export function NextStep({
   rejectedReason,
   supportContact,
 }: NextStepProps) {
-  const step = STEP[stage];
+  const step =
+    stage === "needs_access" && !isEnabled("ff_invitations")
+      ? {
+          ...STEP.needs_access!,
+          text: "Примите правила, и он откроется сразу.",
+        }
+      : STEP[stage];
   if (!step) return null;
   const cta = ctaFor(stage);
   return (

@@ -168,7 +168,10 @@ async function PlayerPage({
       notice={notice}
       has={{ social, map, canPublish: viewer.canPublish }}
       statuses={[
-        { title: "Заявка", line: applicationLine(application?.status) },
+        // with open access there is nothing to apply for
+        ...(application || isEnabled("ff_invitations")
+          ? [{ title: "Заявка", line: applicationLine(application?.status) }]
+          : []),
         { title: "Допуск", line: membershipLine(access.membership?.status) },
         { title: "Доступ на сервере", line: whitelistLine(whitelist) },
         {
