@@ -42,6 +42,7 @@ const onboarding: Record<string, OnboardingProps> = {
   },
   application: { ...baseOnboarding, nick: "Steve_01" },
   open: { ...baseOnboarding, open: true },
+  "open-no-rules": { ...baseOnboarding, open: true, rulesAccepted: true },
   "open-nick": { ...baseOnboarding, open: true, nick: "Steve_01" },
   taken: { ...baseOnboarding, previewNick: "Notch", error: "nick_taken" },
   pending: {

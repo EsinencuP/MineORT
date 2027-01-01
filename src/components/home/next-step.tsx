@@ -84,7 +84,7 @@ export function NextStep({
     stage === "needs_access" && !isEnabled("ff_invitations")
       ? {
           ...STEP.needs_access!,
-          text: "Примите правила, и он откроется сразу.",
+          text: "Он откроется сразу, ждать никого не нужно.",
         }
       : STEP[stage];
   if (!step) return null;

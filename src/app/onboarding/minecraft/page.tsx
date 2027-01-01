@@ -55,7 +55,8 @@ export default async function OnboardingPage({
         o.membership?.status === "approved" ||
         o.identity?.binding_status === "confirmed"
       }
-      rulesAccepted={o.rulesAccepted}
+      // no rules yet: nothing to accept, the box is not shown
+      rulesAccepted={o.rulesAccepted || (open && !o.rules)}
       invitePrefill={code}
       application={
         app

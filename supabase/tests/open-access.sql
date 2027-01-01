@@ -2,11 +2,19 @@
 begin;
 do $$
 declare
-  ann uuid := gen_random_uuid(); bob uuid := gen_random_uuid(); rules uuid; first uuid; code text;
+  ann uuid := gen_random_uuid(); bob uuid := gen_random_uuid(); rules uuid; first uuid; code text; cat uuid := gen_random_uuid();
 begin
   insert into public.users(id, display_name, site_role) values (ann, 'Ann', 'player');
   insert into public.users(id, display_name, account_status) values (bob, 'Bob', 'banned');
   insert into public.bridge_servers(name) values ('Open');
+  -- nothing published yet: a nickname is enough
+  delete from public.rules_acceptances;
+  delete from public.rules_versions;
+  insert into public.users(id, display_name) values (cat, 'Cat');
+  perform public.reserve_nickname(cat, 'Cat_open_test');
+  perform public.join_open(cat);
+  if public.admitted_nickname(cat) is distinct from 'Cat_open_test' then raise exception 'test: held up without rules'; end if;
+
   insert into public.rules_versions(version_major, version_minor, body, published_by)
   values (2000000000, 0, 'Be kind.', ann) returning id into rules;
 

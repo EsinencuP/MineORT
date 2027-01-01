@@ -83,11 +83,14 @@ export async function reserveNickAction(formData: FormData) {
   );
 }
 
-/** Open access: the nickname (when it is not chosen yet), the rules, and the player is in. */
+/**
+ * Open access: the nickname (when it is not chosen yet), the rules, and the player is in.
+ * While no rules are published there is nothing to accept.
+ */
 export async function joinAction(formData: FormData) {
   return runForm(formData, "/onboarding/minecraft", "joined", async (uid) => {
     if (isEnabled("ff_invitations")) throw new AccessError("forbidden");
-    await ensureRulesAccepted(uid, formData);
+    if (await currentRules()) await ensureRulesAccepted(uid, formData);
     const nick = str(formData.get("nick"));
     if (nick) await reserveNickname(uid, nick);
     await joinOpen(uid);

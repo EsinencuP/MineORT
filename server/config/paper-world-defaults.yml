@@ -65,7 +65,7 @@ entities:
         cobblestone: 600
         cobbled_deepslate: 600
         netherrack: 600
-    # these three groups belong to simulation-distance=6 in server.properties: change them together
+    # these three groups fit simulation-distance=6; kept low on purpose, see server/README.md
     despawn-ranges:
       monster:
         hard:
