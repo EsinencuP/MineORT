@@ -1,4 +1,4 @@
-import type { NameLook } from "./achievements";
+import type { Look } from "./achievements";
 
 // The common chat of the game, the site and Telegram: what the browser and the server both know.
 
@@ -12,7 +12,7 @@ export type ChatSource = "game" | "site" | "telegram";
 export type ChatMessage = {
   id: number;
   name: string;
-  look: NameLook | null;
+  look: Look | null;
   source: ChatSource;
   text: string;
   at: string;

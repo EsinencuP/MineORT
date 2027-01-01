@@ -23,7 +23,7 @@ const TG = { bob: "9990000002", carol: "9990000003" } as const;
 type Who = keyof typeof TG;
 const NICK = { bob: "Feat_Bob", carol: "Feat_Carol" };
 const ids = {} as Record<Who, string>;
-const MARK = `Крылья ${Date.now()}`;
+const MARK = `Запись ${Date.now()}`;
 
 async function asUser(browser: Browser, who: Who): Promise<Page> {
   const body = Buffer.from(
@@ -99,7 +99,7 @@ test("a player puts on the reward, and everybody sees the tag", async ({
   const bob = await asUser(browser, "bob");
   await bob.goto("/dashboard/progress");
   const dragon = bob.locator("li", { hasText: "Dragonborn" }).first();
-  for (const part of ["Драконьи крылья", "Тег", "Цвет ника"]) {
+  for (const part of ["Тег", "Цвет ника"]) {
     await dragon.getByRole("button", { name: part }).click();
     await expect(dragon.getByRole("button", { name: part })).toHaveAttribute(
       "aria-pressed",
@@ -108,14 +108,13 @@ test("a player puts on the reward, and everybody sees the tag", async ({
   }
   const { data: look } = await db
     .from("privacy_settings")
-    .select("title, nick_color, worn")
+    .select("title, nick_color")
     .eq("user_id", ids.bob)
     .single();
-  expect(look).toEqual({
-    title: "feat_dragon",
-    nick_color: "feat_dragon",
-    worn: ["feat_dragon"],
-  });
+  expect(look).toEqual({ title: "feat_dragon", nick_color: "feat_dragon" });
+  await expect(
+    bob.getByText(`[Dragonborn] ${NICK.bob}: Всем привет!`),
+  ).toBeVisible();
 
   await bob.goto("/social?new=1");
   await bob.getByLabel("Текст записи").fill(MARK);
@@ -150,7 +149,7 @@ test("a comment is on the page as soon as it is sent, the second one too", async
     .eq("body", MARK)
     .single();
   await carol.goto(`/social/post/${data!.id}`);
-  for (const text of ["Отличные крылья", "Дай полетать"]) {
+  for (const text of ["Поздравляю с драконом", "Возьми меня в Край"]) {
     await carol.getByLabel("Ваш комментарий").fill(text);
     await carol.getByRole("button", { name: "Отправить" }).click();
     await expect(carol.getByText(text)).toBeVisible();

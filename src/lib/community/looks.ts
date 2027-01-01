@@ -2,38 +2,34 @@ import "server-only";
 import { SocialError } from "@/lib/social/errors";
 import { db } from "@/lib/supabase-admin";
 import {
-  ACHIEVEMENTS,
   dress,
   FEAT_CODES,
   FEATS,
+  gameLook,
   isAchievement,
   isFeat,
   NO_LOOK,
-  type AchievementCode,
   type FeatCode,
+  type GameLook,
   type Look,
   type LookPart,
 } from "./achievements";
 
-type Row = {
-  title: string | null;
-  nick_color: string | null;
-  worn: string[] | null;
-};
+// The column "worn" keeps what players wore before the things to wear were given up; nobody reads it.
+type Row = { title: string | null; nick_color: string | null };
 
 const lookOf = (row: Row): Look => ({
   title: isAchievement(row.title) ? row.title : null,
   color: isFeat(row.nick_color) ? row.nick_color : null,
-  worn: (row.worn ?? []).filter(isFeat),
 });
 
-/** What these players put on. A player who wears nothing is not in the answer. */
+/** The looks of these players by their ids. */
 export async function looksOf(userIds: string[]) {
   const looks = new Map<string, Look>();
   if (!userIds.length) return looks;
   const { data, error } = await db()
     .from("privacy_settings")
-    .select("user_id, title, nick_color, worn")
+    .select("user_id, title, nick_color")
     .in("user_id", userIds);
   if (error) throw new Error(`looks: ${error.message}`);
   for (const row of data) looks.set(row.user_id, lookOf(row));
@@ -43,7 +39,7 @@ export async function looksOf(userIds: string[]) {
 export const lookOfPlayer = async (userId: string) =>
   (await looksOf([userId])).get(userId) ?? NO_LOOK;
 
-/** Puts one thing on or takes it off. Only what is earned can be put on. */
+/** Puts a tag or a colour on or takes it off. Only what is earned can be put on. */
 export async function wear(
   userId: string,
   code: unknown,
@@ -66,7 +62,6 @@ export async function wear(
     user_id: userId,
     title: look.title,
     nick_color: look.color,
-    worn: look.worn,
     updated_at: new Date().toISOString(),
   });
   if (error) throw new Error(`wear: ${error.message}`);
@@ -101,14 +96,7 @@ export async function awardFeats(playerUuids: string[]) {
   if (error) throw new Error(`check_feats: ${error.message}`);
 }
 
-export type GameLook = {
-  tag: string | null;
-  tag_color: string | null;
-  color: string | null;
-  worn: string[];
-};
-
-/** The looks for the game server, by the game id of the player. Colours are for its dark chat. */
+/** The looks for the game server, by the game id of the player. */
 export async function gameLooks(playerUuids: string[]) {
   const looks: Record<string, GameLook> = {};
   if (!playerUuids.length) return looks;
@@ -117,14 +105,8 @@ export async function gameLooks(playerUuids: string[]) {
   });
   if (error) throw new Error(`player_looks: ${error.message}`);
   for (const row of data as (Row & { out_player: string })[]) {
-    const look = lookOf(row);
-    const title: AchievementCode | null = look.title;
-    looks[row.out_player] = {
-      tag: title && ACHIEVEMENTS[title].wear,
-      tag_color: isFeat(title) ? FEATS[title].ink[1] : null,
-      color: look.color && FEATS[look.color].ink[1],
-      worn: look.worn,
-    };
+    const look = gameLook(lookOf(row));
+    if (look) looks[row.out_player] = look;
   }
   return looks;
 }

@@ -51,10 +51,7 @@ export async function publishRulesAction(formData: FormData) {
 export type CreateInvitationState = { token?: string; error?: string } | null;
 
 /** Returns the one-time token to the form (never put in a URL or stored). */
-export async function createInvitationAction(
-  _prev: CreateInvitationState,
-  _formData: FormData,
-): Promise<CreateInvitationState> {
+export async function createInvitationAction(): Promise<CreateInvitationState> {
   const user = await requireStaff(["admin"]);
   try {
     const { token } = await createInvitation(user.userId, 1);

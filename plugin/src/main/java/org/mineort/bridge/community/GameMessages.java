@@ -75,7 +75,7 @@ public final class GameMessages {
             BridgeHttp.Reply message = new BridgeHttp.Reply(200, element.getAsJsonObject());
             Player player = plugin.getServer().getPlayer(UUID.fromString(message.text("player")));
             if (player == null || !playing.test(player.getUniqueId())) continue;
-            player.sendMessage(text(message.text("from"), message.text("text"), message.text("url")));
+            player.sendMessage(text(message));
             if (!message.text("feat").isEmpty()) celebrate(player, message.text("feat"), message.text("color"));
             done.add(message.text("lease"));
         }
@@ -88,19 +88,25 @@ public final class GameMessages {
         Component name = Component.text("«" + feat + "»", color);
         plugin.getServer().broadcast(Component.text("[MineOrt] ", NamedTextColor.GREEN)
             .append(Component.text(player.getName() + " получает достижение ", NamedTextColor.WHITE)).append(name));
-        player.showTitle(Title.title(Component.text(feat, color), Component.text("Наденьте награду на сайте: /mineort")));
+        player.showTitle(Title.title(Component.text(feat, color), Component.text("Тег и цвет ника ждут на сайте: /mineort")));
         player.getWorld().playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1, 1);
     }
 
-    static Component text(String from, String text, String url) {
+    /** @param message {from, look, text} from a player or {text, url} from the site */
+    static Component text(BridgeHttp.Reply message) {
+        Component text = Component.text(message.text("text"), NamedTextColor.WHITE);
+        String from = message.text("from");
         if (!from.isEmpty()) {
-            return Component.text("[SMS] " + from + ": ", NamedTextColor.LIGHT_PURPLE)
-                .append(Component.text(text, NamedTextColor.WHITE))
+            return Component.empty()
+                .append(Component.text("[SMS] ", NamedTextColor.LIGHT_PURPLE))
+                .append(GameChat.author(message))
+                .append(Component.text(": ", NamedTextColor.WHITE))
+                .append(text)
                 .clickEvent(ClickEvent.suggestCommand("/sms " + from + " "))
                 .hoverEvent(Component.text("Нажмите, чтобы ответить"));
         }
-        Component message = Component.text("[MineOrt] ", NamedTextColor.GREEN)
-            .append(Component.text(text, NamedTextColor.WHITE));
-        return url.startsWith("http") ? message.clickEvent(ClickEvent.openUrl(url)) : message;
+        Component line = Component.text("[MineOrt] ", NamedTextColor.GREEN).append(text);
+        String url = message.text("url");
+        return url.startsWith("http") ? line.clickEvent(ClickEvent.openUrl(url)) : line;
     }
 }

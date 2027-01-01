@@ -21,14 +21,14 @@ class RightsTest {
         UUID helper = UUID.randomUUID();
         var rights = new Rights(null, file);
         assertTrue(rights.set(helper, "Kai_Stone", Right.MAP, true));
-        assertTrue(rights.set(helper, "Kai_Stone", Right.LOOK, true));
+        assertTrue(rights.set(helper, "Kai_Stone", Right.ADMIN, true));
         assertFalse(rights.set(helper, "Kai_Stone", Right.MAP, true), "already so");
 
         var later = new Rights(null, file);
-        assertEquals(Set.of(Right.MAP, Right.LOOK), later.of(helper));
-        assertEquals(Map.of("Kai_Stone", "карта, примерка наград"), later.all());
+        assertEquals(Set.of(Right.MAP, Right.ADMIN), later.of(helper));
+        assertEquals(Map.of("Kai_Stone", "карта, управление"), later.all());
         assertTrue(later.set(helper, "Kai_Stone", Right.MAP, false));
-        assertTrue(later.set(helper, "Kai_Stone", Right.LOOK, false));
+        assertTrue(later.set(helper, "Kai_Stone", Right.ADMIN, false));
         assertTrue(new Rights(null, file).all().isEmpty());
     }
 

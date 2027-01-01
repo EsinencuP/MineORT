@@ -34,7 +34,7 @@ export function RecordsView({
           <Card key={metric} className="flex flex-col gap-3" as="li">
             <h2 className="text-lg">{label}</h2>
             <div className="flex items-center gap-4">
-              <Figure nick={first.nick} worn={first.look.worn} width={72} />
+              <Figure nick={first.nick} width={36} />
               <div className="min-w-0">
                 <p className="text-2xl font-semibold tabular-nums">
                   {first.text}

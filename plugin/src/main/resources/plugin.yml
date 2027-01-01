@@ -18,10 +18,6 @@ commands:
     description: Выгрузка мира на карту сайта
     usage: /mineortmap [status | render <радиус> | cancel | clear | pause | resume | resend]
     permission: mineort.map.admin
-  mineortlook:
-    description: Примерка наград за подвиги
-    usage: /mineortlook <вещь | off>
-    permission: mineort.look.try
   mineortadmin:
     description: Состояние плагина, настройки и права помощников
     usage: /mineortadmin [status | sync | player | rights | looks | chat | reload]
@@ -29,9 +25,6 @@ commands:
 permissions:
   mineort.admin:
     description: Разрешает смотреть состояние плагина и менять его настройки
-    default: op
-  mineort.look.try:
-    description: Разрешает примерить любую награду, не заработав её
     default: op
   mineort.map.admin:
     description: Разрешает управлять выгрузкой карты

@@ -1,11 +1,11 @@
-package org.mineort.bridge.wardrobe;
+package org.mineort.bridge.looks;
 
 import com.google.gson.JsonObject;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
+import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -14,21 +14,18 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
 
-/** Shows in the game what the players have earned and put on at the site. */
-public final class Wardrobe implements Listener, AutoCloseable {
+/** Tags and colours of the nicknames: in the chat, in the list of players and above the head. */
+public final class Looks implements Listener, AutoCloseable {
     private static final String TEAM = "mineort_";
     private final JavaPlugin plugin;
     private final Predicate<UUID> playing;
     /** The last word of the site, kept for players who come back. */
     private Map<UUID, Look> known = Map.of();
     private final Map<UUID, Look> shown = new HashMap<>();
-    private final Map<UUID, Dressed> dressed = new HashMap<>();
-    /** Things put on by the command instead of the ones from the site, until the player leaves. */
-    private final Map<UUID, Set<String>> trying = new HashMap<>();
     private boolean enabled;
 
     /** @param playing false until the player has entered the password and confirmed the nickname */
-    public Wardrobe(JavaPlugin plugin, Predicate<UUID> playing) {
+    public Looks(JavaPlugin plugin, Predicate<UUID> playing) {
         this.plugin = plugin;
         this.playing = playing;
     }
@@ -38,15 +35,13 @@ public final class Wardrobe implements Listener, AutoCloseable {
         for (Team team : scoreboard().getTeams()) if (team.getName().startsWith(TEAM)) team.unregister();
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
         plugin.getServer().getScheduler().runTaskTimer(plugin, this::check, 20, 20);
-        plugin.getServer().getScheduler().runTaskTimer(plugin, () -> dressed.values().forEach(Dressed::follow), 1, 1);
     }
 
-    /** Off: everything is taken off at once and stays so. */
+    /** Off: every nickname is plain at once and stays so. */
     public void enable(boolean value) {
         enabled = value;
         if (value) return;
         known = Map.of();
-        trying.clear();
         check();
     }
 
@@ -54,9 +49,9 @@ public final class Wardrobe implements Listener, AutoCloseable {
         return enabled;
     }
 
-    /** The codes of the things a player has on now. */
-    public Set<String> worn(UUID player) {
-        return shown.getOrDefault(player, Look.NOTHING).worn();
+    /** The name of a player as the chat shows it now. */
+    public Component name(Player player) {
+        return shown.getOrDefault(player.getUniqueId(), Look.NOTHING).chatName(player.getName());
     }
 
     /** The answer of the site to the signal of the server. */
@@ -68,38 +63,19 @@ public final class Wardrobe implements Listener, AutoCloseable {
         check();
     }
 
-    /** @param things null to go back to what the site says */
-    void tryOn(Player player, Set<String> things) {
-        UUID id = player.getUniqueId();
-        if (things == null) trying.remove(id);
-        else trying.put(id, things);
-        undress(id);
-        shown.computeIfPresent(id, (same, look) -> look.wearing(Set.of()));
-        check();
-    }
-
     private void check() {
         for (Player player : plugin.getServer().getOnlinePlayers()) {
             UUID id = player.getUniqueId();
             Look look = playing.test(id) ? known.getOrDefault(id, Look.NOTHING) : Look.NOTHING;
-            Set<String> tried = trying.get(id);
-            if (tried != null) look = look.wearing(tried);
-            Look before = shown.getOrDefault(id, Look.NOTHING);
-            if (look.equals(before)) continue;
+            if (look.equals(shown.getOrDefault(id, Look.NOTHING))) continue;
             shown.put(id, look);
-            name(player, look);
-            if (!look.worn().equals(before.worn())) {
-                undress(id);
-                if (!look.worn().isEmpty()) {
-                    dressed.put(id, new Dressed(plugin, player, look.worn(), tried != null));
-                }
-            }
+            show(player, look);
         }
     }
 
-    /** In the chat, in the list of players and above the head. */
-    private void name(Player player, Look look) {
-        player.displayName(look.plain() ? null : look.name(player.getName()));
+    private void show(Player player, Look look) {
+        // the chat of the game writes the display name before the words
+        player.displayName(look.plain() ? null : look.chatName(player.getName()));
         player.playerListName(look.plain() ? null : look.name(player.getName()));
         Team own = scoreboard().getTeam(team(player));
         Team other = scoreboard().getEntryTeam(player.getName());
@@ -121,18 +97,10 @@ public final class Wardrobe implements Listener, AutoCloseable {
         return TEAM + player.getUniqueId();
     }
 
-    private void undress(UUID id) {
-        Dressed things = dressed.remove(id);
-        if (things != null) things.remove();
-    }
-
     private void forget(Player player) {
-        undress(player.getUniqueId());
-        trying.remove(player.getUniqueId());
-        if (shown.remove(player.getUniqueId()) != null) {
-            Team own = scoreboard().getTeam(team(player));
-            if (own != null) own.unregister();
-        }
+        if (shown.remove(player.getUniqueId()) == null) return;
+        Team own = scoreboard().getTeam(team(player));
+        if (own != null) own.unregister();
     }
 
     @EventHandler

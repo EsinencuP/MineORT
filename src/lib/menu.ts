@@ -134,7 +134,7 @@ export const ACCOUNT: MenuItem[] = [
     label: "Достижения",
     href: "/dashboard/progress",
     flag: "ff_community_progress",
-    words: "титул теги награды крылья подвиги статистика сезоны",
+    words: "титул тег цвет ника награды подвиги статистика сезоны",
     icon: "trophy",
   },
   {

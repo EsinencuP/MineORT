@@ -22,6 +22,7 @@ import { EmptyState } from "@/components/ui/states";
 import { StatusBadge } from "@/components/ui/status-badge";
 import {
   ACHIEVEMENTS,
+  inkOf,
   type AchievementCode,
   type Look,
 } from "@/lib/community/achievements";
@@ -176,7 +177,15 @@ function LastWords({ messages }: { messages: ChatMessage[] }) {
         <span className="grid gap-1.5">
           {messages.map((m) => (
             <span key={m.id} className="block truncate">
-              <b className="font-semibold">{m.name}:</b> {m.text}
+              <b
+                className="font-semibold"
+                style={
+                  m.look?.color ? { color: inkOf(m.look.color) } : undefined
+                }
+              >
+                {m.name}:
+              </b>{" "}
+              {m.text}
             </span>
           ))}
         </span>
@@ -358,7 +367,7 @@ export function MeTab(p: MeProps) {
   return (
     <>
       <div className="flex items-center gap-4">
-        <Figure nick={p.nick} worn={p.look.worn} width={90} />
+        <Figure nick={p.nick} width={48} />
         <div className="min-w-0">
           <h1 className={TITLE}>
             <PlayerName name={p.nick ?? p.name} look={p.look} />

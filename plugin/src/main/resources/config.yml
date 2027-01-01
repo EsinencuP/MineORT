@@ -10,7 +10,7 @@ key-secret: ""
 # Commands of the site are accepted only with a signature of one of these keys.
 public-keys: {}
 
-# Tags, colours of nicknames and things to wear for the heavy achievements of the site.
+# Tags and colours of nicknames: in the chat, in the list of players and above the head.
 looks-enabled: true
 
 # One chat for the game, the site and Telegram. Commands and private messages stay in the game.

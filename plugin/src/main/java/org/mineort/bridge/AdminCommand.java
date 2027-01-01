@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -25,7 +24,7 @@ import org.mineort.bridge.access.Rights;
 import org.mineort.bridge.access.Rights.Right;
 import org.mineort.bridge.community.GameChat;
 import org.mineort.bridge.map.export.MapExporter;
-import org.mineort.bridge.wardrobe.Wardrobe;
+import org.mineort.bridge.looks.Looks;
 
 /** /mineortadmin: the state of everything, settings without a restart and the rights of helpers. */
 final class AdminCommand implements TabExecutor {
@@ -44,8 +43,8 @@ final class AdminCommand implements TabExecutor {
         /mineortadmin status: всё ли работает
         /mineortadmin sync: сверить с сайтом сейчас
         /mineortadmin player <ник>: что с этим игроком
-        /mineortadmin rights [ник] [map | look | admin] [on | off]: права без оператора
-        /mineortadmin looks <on | off>: награды на игроках
+        /mineortadmin rights [ник] [map | admin] [on | off]: права без оператора
+        /mineortadmin looks <on | off>: теги и цвета ников
         /mineortadmin chat <on | off>: общий чат с сайтом и Telegram
         /mineortadmin reload: перечитать config.yml
         /mineortmap render <радиус>: перерисовать карту вокруг себя
@@ -55,7 +54,7 @@ final class AdminCommand implements TabExecutor {
     private final HeartbeatReporter heartbeat;
     private final AccessControl access;
     private final LoginControl login;
-    private final Wardrobe wardrobe;
+    private final Looks looks;
     private final GameChat chat;
     private final MapExporter map;
     private final Rights rights;
@@ -63,12 +62,12 @@ final class AdminCommand implements TabExecutor {
 
     /** @param map null when the map is off */
     AdminCommand(JavaPlugin plugin, HeartbeatReporter heartbeat, AccessControl access, LoginControl login,
-                 Wardrobe wardrobe, GameChat chat, MapExporter map, Rights rights, Settings settings) {
+                 Looks looks, GameChat chat, MapExporter map, Rights rights, Settings settings) {
         this.plugin = plugin;
         this.heartbeat = heartbeat;
         this.access = access;
         this.login = login;
-        this.wardrobe = wardrobe;
+        this.looks = looks;
         this.chat = chat;
         this.map = map;
         this.rights = rights;
@@ -118,7 +117,7 @@ final class AdminCommand implements TabExecutor {
         lines.add(line(null, "Игроков в игре: " + server.getOnlinePlayers().size() + ", из них подтвердили ник: " + confirmed));
         lines.add(!chat.enabled() ? line(null, "Общий чат выключен")
             : line(chat.problem() == null, "Общий чат включён" + (chat.problem() == null ? "" : ", но " + chat.problem())));
-        lines.add(line(wardrobe.enabled() ? true : null, wardrobe.enabled() ? "Награды на игроках включены" : "Награды на игроках выключены"));
+        lines.add(line(looks.enabled() ? true : null, looks.enabled() ? "Теги и цвета ников включены" : "Теги и цвета ников выключены"));
         lines.add(line(null, map == null ? "Карта выключена в config.yml" : map.describe()));
         double tick = server.getAverageTickTime();
         lines.add(line(tick < 45, String.format(Locale.ROOT, "Тик сервера %.1f мс, TPS %.1f", tick, Math.min(20, server.getTPS()[0]))));
@@ -164,11 +163,7 @@ final class AdminCommand implements TabExecutor {
             boolean playing = login.playing(id);
             lines.add(line(playing, playing ? "Ник подтверждён"
                 : login.entered(id) ? "Ник не подтверждён: игрок видит код для сайта" : "Ещё не ввёл пароль"));
-            Set<String> worn = wardrobe.worn(id);
-            if (!worn.isEmpty()) {
-                lines.add(line(null, "Надето: " + worn.stream().map(code -> code.replace("feat_", "")).sorted()
-                    .collect(Collectors.joining(", "))));
-            }
+            lines.add(line(null, "В чате: ").append(looks.name(player.getPlayer())));
         }
         Set<Right> own = rights.of(id);
         lines.add(line(null, player.isOp() ? "Оператор: доступны все команды"
@@ -190,7 +185,7 @@ final class AdminCommand implements TabExecutor {
         Right right = Right.of(args[2]);
         if (args.length != 4 || right == null || !SWITCH.contains(args[3].toLowerCase(Locale.ROOT))) {
             sender.sendMessage("Например: /mineortadmin rights " + args[1] + " map on. Права: "
-                + "map (карта), look (примерка наград), admin (эти команды).");
+                + "map (карта), admin (эти команды).");
             return;
         }
         // a helper with the right "admin" cannot make other helpers
@@ -223,7 +218,7 @@ final class AdminCommand implements TabExecutor {
         }
         boolean on = args[1].equalsIgnoreCase("on");
         String refusal = settings.set(name, on);
-        String title = name.equals("chat") ? "Общий чат" : "Награды на игроках";
+        String title = name.equals("chat") ? "Общий чат" : "Теги и цвета ников";
         sender.sendMessage(refusal != null ? line(false, refusal) : line(true, title + ": " + (on ? "включено" : "выключено")));
     }
 

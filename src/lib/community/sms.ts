@@ -5,6 +5,7 @@ import { isEnabled } from "@/lib/flags";
 import { SocialError } from "@/lib/social/errors";
 import { EVENT_ID } from "@/lib/social/events";
 import { authorsOf } from "@/lib/social/authors";
+import { NO_LOOK } from "./achievements";
 
 const NICK = /^[A-Za-z0-9_]{3,16}$/;
 export const smsEnabled = () => isEnabled("ff_community_sms");
@@ -124,8 +125,12 @@ export async function smsMessage(userId: string, id: string, recheck = false) {
       throw new Error(`sms delivery permissions: ${permissionError.message}`);
     if (allowed !== true) return null;
   }
-  const names = await authorsOf([row.sender_id]);
-  return { ...row, sender: names.get(row.sender_id)?.nick ?? "Игрок" };
+  const sender = (await authorsOf([row.sender_id])).get(row.sender_id);
+  return {
+    ...row,
+    sender: sender?.nick ?? "Игрок",
+    look: sender?.look ?? NO_LOOK,
+  };
 }
 
 export async function smsReplyToken(notificationId: string, userId: string) {

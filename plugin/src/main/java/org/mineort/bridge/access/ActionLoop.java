@@ -22,7 +22,7 @@ final class ActionLoop {
     static final String LEASE = "/api/bridge/v1/actions/lease";
     /** Small portions: each result is a request, and the site limits requests per minute. */
     private static final int PORTION = 5;
-    private static final int IDLE_SECONDS = 5;
+    static final int IDLE_SECONDS = 5;
     private static final int PAUSED_SECONDS = 30;
     private static final int EXECUTION_SECONDS = 20;
 

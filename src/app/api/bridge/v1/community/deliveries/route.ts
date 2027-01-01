@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { authenticateBridge, bridgeJson, isAuthError } from "@/lib/bridge/auth";
-import { FEATS, isFeat } from "@/lib/community/achievements";
+import { FEATS, gameLook, isFeat } from "@/lib/community/achievements";
 import {
   achievementOf,
   mutedScopes,
@@ -99,7 +99,12 @@ export async function POST(req: NextRequest) {
       const base = { player: out_player, lease: out_lease };
       const code = achievementOf(item);
       return sms
-        ? { ...base, from: sms.sender, text: sms.body }
+        ? {
+            ...base,
+            from: sms.sender,
+            look: gameLook(sms.look),
+            text: sms.body,
+          }
         : {
             ...base,
             text: `${notificationLabels[item.kind] ?? "MineOrt"}: ${target.title}`,

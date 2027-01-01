@@ -16,7 +16,7 @@ const chat = vi.hoisted(() => ({
     {
       id: 1,
       name: "Kai_Stone",
-      look: null,
+      look: { title: "feat_dragon", color: null },
       source: "game",
       text: "Кто <у> портала?",
       at: "2026-12-31T12:00:00Z",
@@ -50,7 +50,9 @@ describe("the common chat in the bot", () => {
     const answer = await botCommand(7, "/chat", 1);
     expect(bot.setBotChat).toHaveBeenCalledWith("u1", true);
     expect(answer).toMatchObject({
-      text: expect.stringContaining("Кто &lt;у&gt; портала?"),
+      text: expect.stringContaining(
+        "[Dragonborn] <b>Kai_Stone</b>: Кто &lt;у&gt; портала?",
+      ),
     });
     expect(chat.say).not.toHaveBeenCalled();
   });

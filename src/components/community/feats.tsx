@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { wearAction } from "@/app/actions/looks";
-import { Figure } from "@/components/players/figure";
 import { PlayerName, Tag } from "@/components/players/player-name";
 import { PendingButton } from "@/components/social/pending-button";
 import { Card } from "@/components/ui/card";
@@ -9,6 +8,7 @@ import {
   ACHIEVEMENTS,
   FEAT_CODES,
   FEATS,
+  gameLook,
   inkOf,
   isFeat,
   type AchievementCode,
@@ -20,7 +20,7 @@ import type { Holders } from "@/lib/community/looks";
 import { formatMetric } from "@/lib/community/metrics";
 import { plural } from "@/lib/site/plural";
 
-/** Puts a thing on or takes it off at once, without leaving the page. */
+/** Puts a tag or a colour on or takes it off at once, without leaving the page. */
 export function WearButton({
   code,
   part,
@@ -58,14 +58,12 @@ function rarity(code: FeatCode, holders: Holders) {
 
 function Feat({
   code,
-  nick,
   value,
   earned,
   look,
   holders,
 }: {
   code: FeatCode;
-  nick: string | null;
   value: number;
   earned: boolean;
   look: Look;
@@ -77,7 +75,14 @@ function Feat({
     <li
       className={`rounded-card bg-surface flex gap-4 border p-4 ${earned ? "border-brand-600" : "border-line"}`}
     >
-      <Figure nick={nick} worn={[code]} width={90} className="self-center" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={`/map/ui/markers/${feat.icon}.png`}
+        alt=""
+        width={48}
+        height={48}
+        className="pixelated size-12 shrink-0"
+      />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-lg">
           <span style={{ color: inkOf(code) }}>{feat.title}</span>
@@ -86,9 +91,6 @@ function Feat({
         <p className="leading-snug">{feat.rule}</p>
         {earned ? (
           <div className="flex flex-wrap gap-2">
-            <WearButton code={code} part="worn" on={look.worn.includes(code)}>
-              {feat.item}
-            </WearButton>
             <WearButton code={code} part="title" on={look.title === code}>
               Тег
             </WearButton>
@@ -134,48 +136,51 @@ export type FeatsProps = {
   holders: Holders;
 };
 
-/** The player as others see them, and the heavy achievements with what each of them gives. */
+/** The line as the game writes it in its chat. */
+function GameLine({ nick, look }: { nick: string; look: Look }) {
+  const game = gameLook(look);
+  return (
+    <p className="rounded-md bg-[#0b0e11] px-3 py-2 text-left text-white">
+      {game?.tag && (
+        <span style={{ color: game.tag_color ?? "#aaaaaa" }}>
+          [{game.tag}]{" "}
+        </span>
+      )}
+      <span style={{ color: game?.color ?? undefined }}>{nick}</span>: Всем
+      привет!
+    </p>
+  );
+}
+
+/** The nickname as others see it, and the heavy achievements with what each of them gives. */
 export function Feats({ nick, earned, totals, look, holders }: FeatsProps) {
   const share = (code: FeatCode) =>
     earned.has(code) ? 2 : (totals[FEATS[code].metric] ?? 0) / FEATS[code].goal;
   const codes = [...FEAT_CODES].sort((a, b) => share(b) - share(a));
-  const dressed = look.title || look.color || look.worn.length > 0;
+  const name = nick ?? "Ваш ник";
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[17rem_minmax(0,1fr)]">
       <Card
         aria-label="Как меня видят"
-        className="flex items-center gap-4 lg:sticky lg:top-24 lg:flex-col lg:text-center"
+        className="flex flex-col gap-3 lg:sticky lg:top-24"
       >
-        <Figure
-          nick={nick}
-          worn={look.worn}
-          width={162}
-          label="Мой персонаж"
-          className="w-28! sm:w-40!"
-        />
-        <div className="min-w-0">
-          <p className="text-lg font-semibold">
-            <PlayerName
-              name={nick ?? "Ваш ник"}
-              look={look}
-              className="lg:justify-center"
-            />
-          </p>
-          <p className="text-ink-muted mt-1 text-sm">
-            {dressed
-              ? "Так вас видят на сайте и в игре."
-              : FEAT_CODES.some((code) => earned.has(code))
-                ? "Нажмите на вещь, тег или цвет, чтобы надеть."
-                : "За каждый подвиг дают вещь, тег и цвет ника. Их видят на сайте и в игре."}
-          </p>
-        </div>
+        <p className="text-lg font-semibold">
+          <PlayerName name={name} look={look} />
+        </p>
+        <GameLine nick={name} look={look} />
+        <p className="text-ink-muted text-sm">
+          {look.title || look.color
+            ? "Так вас видят на сайте и в чате игры."
+            : FEAT_CODES.some((code) => earned.has(code))
+              ? "Нажмите на тег или цвет ника, чтобы надеть."
+              : "За каждый подвиг дают тег и цвет ника. Их видят на сайте и в чате игры."}
+        </p>
       </Card>
       <ul className="grid gap-4 xl:grid-cols-2">
         {codes.map((code) => (
           <Feat
             key={code}
             code={code}
-            nick={nick}
             value={totals[FEATS[code].metric] ?? 0}
             earned={earned.has(code)}
             look={look}

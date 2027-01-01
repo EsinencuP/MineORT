@@ -20,7 +20,7 @@ import { Icon } from "@/components/ui/icon";
 import { PlayerName } from "@/components/players/player-name";
 import { RowList } from "@/components/ui/row";
 import { StatLine } from "@/components/ui/stat-line";
-import type { NameLook } from "@/lib/community/achievements";
+import type { Look } from "@/lib/community/achievements";
 import { DIM_NAMES, type Dim } from "@/lib/map/dims";
 import { shortDate } from "@/lib/site/dates";
 import type { ServerOverviewInfo } from "@/lib/site/server-status";
@@ -44,7 +44,7 @@ export type HomeProps = NextStepProps & {
     id: string;
     name: string;
     nick: string | null;
-    look?: NameLook;
+    look?: Look;
     body: string;
     createdAt: string;
     image: string | null;

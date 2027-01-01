@@ -4,7 +4,7 @@ import {
   inkOf,
   isFeat,
   type AchievementCode,
-  type NameLook,
+  type Look,
 } from "@/lib/community/achievements";
 
 /** The tag of an achievement next to a name. A heavy one has its own colour. */
@@ -27,7 +27,7 @@ export function PlayerName({
   className = "",
 }: {
   name: string;
-  look?: NameLook | null;
+  look?: Look | null;
   href?: string;
   className?: string;
 }) {

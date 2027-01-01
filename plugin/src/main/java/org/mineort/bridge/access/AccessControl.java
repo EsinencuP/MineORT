@@ -17,6 +17,8 @@ import org.mineort.bridge.BridgeHttp;
 public final class AccessControl implements AutoCloseable {
     private static final String RECONCILE = "/api/bridge/v1/reconcile";
     private static final int COMPARE_SECONDS = 15 * 60;
+    /** Nobody waits for a command on an empty server, and the free plan of the site counts requests. */
+    private static final int EMPTY_SECONDS = 15;
     /** Time for the site to close the refused command before the comparison creates a new one. */
     private static final int SOON_SECONDS = 5;
 
@@ -52,7 +54,10 @@ public final class AccessControl implements AutoCloseable {
     }
 
     private void fetch() {
-        loop.round().thenAccept(seconds -> later(seconds, this::fetch));
+        loop.round().thenAccept(seconds -> {
+            boolean empty = plugin.getServer().getOnlinePlayers().isEmpty();
+            later(empty && seconds == ActionLoop.IDLE_SECONDS ? EMPTY_SECONDS : seconds, this::fetch);
+        });
     }
 
     private void compareSoon() {

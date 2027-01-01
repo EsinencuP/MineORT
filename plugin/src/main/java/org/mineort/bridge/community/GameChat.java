@@ -1,6 +1,7 @@
 package org.mineort.bridge.community;
 
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import java.util.List;
 import java.util.Queue;
@@ -17,6 +18,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.mineort.bridge.Backoff;
 import org.mineort.bridge.BridgeHttp;
+import org.mineort.bridge.looks.Look;
 
 /**
  * One chat for the game, the site and Telegram. One request carries what the players have written and
@@ -139,16 +141,24 @@ public final class GameChat implements Listener {
     private void show(BridgeHttp.Reply reply) {
         if (!(reply.body().get("messages") instanceof JsonElement list) || !list.isJsonArray()) return;
         for (JsonElement element : list.getAsJsonArray()) {
-            BridgeHttp.Reply message = new BridgeHttp.Reply(200, element.getAsJsonObject());
-            Component line = line(message.text("source"), message.text("from"), message.text("text"));
+            Component line = line(new BridgeHttp.Reply(200, element.getAsJsonObject()));
             players().forEach(player -> player.sendMessage(line));
             plugin.getServer().getConsoleSender().sendMessage(line);
         }
     }
 
-    static Component line(String source, String from, String text) {
-        boolean telegram = "telegram".equals(source);
-        return Component.text(telegram ? "[Telegram] " : "[Сайт] ", telegram ? NamedTextColor.AQUA : NamedTextColor.GREEN)
-            .append(Component.text(from + ": " + text, NamedTextColor.WHITE));
+    /** @param message {source, from, look, text} */
+    static Component line(BridgeHttp.Reply message) {
+        boolean telegram = "telegram".equals(message.text("source"));
+        return Component.empty()
+            .append(Component.text(telegram ? "[Telegram] " : "[Сайт] ", telegram ? NamedTextColor.AQUA : NamedTextColor.GREEN))
+            .append(author(message))
+            .append(Component.text(": " + message.text("text"), NamedTextColor.WHITE));
+    }
+
+    /** Who has written it, with the tag and the colour of that player. */
+    static Component author(BridgeHttp.Reply message) {
+        return Look.of(message.body().get("look") instanceof JsonObject look ? look : new JsonObject())
+            .chatName(message.text("from"));
     }
 }

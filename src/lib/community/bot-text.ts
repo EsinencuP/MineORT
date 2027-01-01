@@ -3,6 +3,7 @@ import type { ServerStatus } from "@/lib/site/server-status";
 import { plural } from "@/lib/site/plural";
 import { eventState } from "@/lib/social/event-rules";
 import type { EventView } from "@/lib/social/events";
+import { ACHIEVEMENTS } from "./achievements";
 import type { ChatMessage } from "./chat-rules";
 import {
   channelEnabled,
@@ -71,7 +72,8 @@ export const chatText = (messages: ChatMessage[], open: Open): Reply => ({
     "",
     ...(messages.length
       ? messages.map(
-          (m) => `<b>${esc(m.name)}</b>${CHAT_MARK[m.source]}: ${esc(m.text)}`,
+          (m) =>
+            `${m.look?.title ? `[${ACHIEVEMENTS[m.look.title].wear}] ` : ""}<b>${esc(m.name)}</b>${CHAT_MARK[m.source]}: ${esc(m.text)}`,
         )
       : ["Пока тихо."]),
     "",

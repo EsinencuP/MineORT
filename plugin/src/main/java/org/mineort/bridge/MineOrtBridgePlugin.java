@@ -13,20 +13,19 @@ import org.mineort.bridge.community.GameChat;
 import org.mineort.bridge.community.GameMessages;
 import org.mineort.bridge.community.MineOrtCommand;
 import org.mineort.bridge.community.SmsCommand;
+import org.mineort.bridge.looks.Looks;
 import org.mineort.bridge.map.MapDimensions;
 import org.mineort.bridge.map.MarkerCommand;
 import org.mineort.bridge.map.PositionReporter;
 import org.mineort.bridge.map.export.MapCommand;
 import org.mineort.bridge.map.export.MapExporter;
-import org.mineort.bridge.wardrobe.LookCommand;
-import org.mineort.bridge.wardrobe.Wardrobe;
 
 public final class MineOrtBridgePlugin extends JavaPlugin {
     private BridgeHttp bridge;
     private AccessControl access;
     private ActivityReporter activity;
     private MapExporter map;
-    private Wardrobe wardrobe;
+    private Looks looks;
     private GameChat chat;
     private MapDimensions dimensions;
     /** The settings in use; the connection in them is the one made at the start. */
@@ -53,12 +52,12 @@ public final class MineOrtBridgePlugin extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
-        wardrobe = new Wardrobe(this, login::playing);
+        looks = new Looks(this, login::playing);
         chat = new GameChat(this, bridge, login::playing);
         apply(config);
-        wardrobe.start();
+        looks.start();
         chat.start();
-        var heartbeat = new HeartbeatReporter(this, bridge, access.journalEpoch(), wardrobe::update);
+        var heartbeat = new HeartbeatReporter(this, bridge, access.journalEpoch(), looks::update);
         heartbeat.start();
         access.start();
         login.start();
@@ -66,11 +65,10 @@ public final class MineOrtBridgePlugin extends JavaPlugin {
         new GameMessages(this, bridge, login::playing).start();
         Objects.requireNonNull(getCommand("sms")).setExecutor(new SmsCommand(this, bridge));
         Objects.requireNonNull(getCommand("mineort")).setExecutor(new MineOrtCommand(this, bridge));
-        Objects.requireNonNull(getCommand("mineortlook")).setExecutor(new LookCommand(wardrobe));
         var rights = new Rights(this, getDataPath().resolve("rights.yml"));
         rights.start();
         Objects.requireNonNull(getCommand("mineortadmin")).setExecutor(new AdminCommand(this, heartbeat, access, login,
-            wardrobe, chat, map, rights, new LiveSettings(heartbeat)));
+            looks, chat, map, rights, new LiveSettings(heartbeat)));
 
         var marker = Objects.requireNonNull(getCommand("marker"));
         var export = Objects.requireNonNull(getCommand("mineortmap"));
@@ -87,7 +85,7 @@ public final class MineOrtBridgePlugin extends JavaPlugin {
 
     /** What can change without a restart. */
     private void apply(BridgeConfig fresh) {
-        if (wardrobe.enabled() != fresh.looksEnabled()) wardrobe.enable(fresh.looksEnabled());
+        if (looks.enabled() != fresh.looksEnabled()) looks.enable(fresh.looksEnabled());
         if (chat.enabled() != fresh.chatEnabled()) chat.enable(fresh.chatEnabled());
         dimensions.use(fresh.worlds());
     }
@@ -141,7 +139,7 @@ public final class MineOrtBridgePlugin extends JavaPlugin {
     public void onDisable() {
         if (activity != null) activity.close();
         if (map != null) map.close();
-        if (wardrobe != null) wardrobe.close();
+        if (looks != null) looks.close();
         if (bridge != null) bridge.close();
         if (access != null) access.close();
     }

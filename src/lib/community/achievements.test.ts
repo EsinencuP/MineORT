@@ -5,6 +5,7 @@ import {
   dress,
   FEAT_CODES,
   FEATS,
+  gameLook,
   isAchievement,
   isFeat,
   NO_LOOK,
@@ -48,23 +49,34 @@ describe("heavy achievements", () => {
 });
 
 describe("dress", () => {
-  it("keeps one thing for a place and mixes the rest", () => {
-    let look = dress(NO_LOOK, "feat_dragon", "worn", true);
-    look = dress(look, "feat_bee", "worn", true);
-    look = dress(look, "feat_miner", "worn", true); // also on the back
+  it("mixes the tag of one achievement with the colour of another", () => {
+    let look = dress(NO_LOOK, "feat_dragon", "title", true);
     look = dress(look, "marker", "title", true);
     look = dress(look, "feat_fish", "color", true);
-    expect(look).toEqual({
-      title: "marker",
-      color: "feat_fish",
-      worn: ["feat_bee", "feat_miner"],
-    });
-    expect(dress(look, "feat_miner", "worn", false).worn).toEqual(["feat_bee"]);
+    expect(look).toEqual({ title: "marker", color: "feat_fish" });
     expect(dress(look, "marker", "title", false).title).toBeNull();
+    expect(dress(look, "feat_fish", "color", false).color).toBeNull();
   });
 
   it("a small achievement gives only a tag", () => {
-    expect(dress(NO_LOOK, "marker", "worn", true)).toEqual(NO_LOOK);
     expect(dress(NO_LOOK, "marker", "color", true)).toEqual(NO_LOOK);
+  });
+});
+
+describe("the look for the game", () => {
+  it("says it in words and in the colours for a dark chat", () => {
+    expect(gameLook({ title: "feat_dragon", color: "feat_fish" })).toEqual({
+      tag: "Dragonborn",
+      tag_color: "#c9a2ff",
+      tag_about: "Победить дракона Края 10 раз",
+      color: "#7db4ff",
+    });
+    expect(gameLook({ title: "marker", color: null })).toEqual({
+      tag: "Следопыт",
+      tag_color: null,
+      tag_about: "Первая одобренная публичная метка",
+      color: null,
+    });
+    expect(gameLook(NO_LOOK)).toBeNull();
   });
 });

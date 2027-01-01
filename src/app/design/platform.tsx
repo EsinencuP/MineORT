@@ -85,11 +85,7 @@ const open = (): Profile => ({
   rank_name: "Мастер",
   rank_level: 4,
   bio: "Строю мосты и всё, что с них видно. Ищу напарников на железную дорогу.",
-  look: {
-    title: "feat_dragon",
-    color: "feat_dragon",
-    worn: ["feat_dragon", "feat_bee"],
-  },
+  look: { title: "feat_dragon", color: "feat_dragon" },
   lastSeenAt: inDays(0),
   stats: [
     { metric: "play_seconds", label: "Время в игре", text: "42 ч 15 мин" },
@@ -147,11 +143,7 @@ const comment = (n: number, author: string, body: string) => ({
 });
 
 const records = (): GameRecord[] => {
-  const dragon = {
-    title: "feat_dragon",
-    color: "feat_dragon",
-    worn: ["feat_dragon"],
-  } as Look;
+  const dragon: Look = { title: "feat_dragon", color: "feat_dragon" };
   const row = (
     metric: string,
     label: string,
@@ -172,11 +164,7 @@ const records = (): GameRecord[] => {
       ["Alex_B", "201 050", dragon],
     ]),
     row("fish_caught", "Поймано рыб", [
-      [
-        "Noor_K",
-        "1 204",
-        { title: null, color: "feat_fish", worn: ["feat_fish"] },
-      ],
+      ["Noor_K", "1 204", { title: null, color: "feat_fish" }],
       ["SunnyDay", "310"],
       ["demo", "12"],
     ]),
@@ -939,11 +927,7 @@ export const platformScreens: Record<string, () => React.ReactNode> = {
         },
       }}
       nick="Kai_Stone"
-      look={{
-        title: "feat_dragon",
-        color: "feat_dragon",
-        worn: ["feat_dragon", "feat_bee"],
-      }}
+      look={{ title: "feat_dragon", color: "feat_dragon" }}
       holders={{
         feat_dragon: { count: 2, first: "Alex_B" },
         feat_bee: { count: 1, first: "Kai_Stone" },

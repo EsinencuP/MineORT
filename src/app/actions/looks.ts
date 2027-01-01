@@ -4,7 +4,7 @@ import { wear } from "@/lib/community/looks";
 import type { LookPart } from "@/lib/community/achievements";
 import { runInPlace, str } from "./run";
 
-const PARTS: LookPart[] = ["title", "color", "worn"];
+const PARTS: LookPart[] = ["title", "color"];
 
 export async function wearAction(formData: FormData) {
   await runInPlace(

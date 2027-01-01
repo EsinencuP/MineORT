@@ -6,7 +6,6 @@ import { SocialError } from "@/lib/social/errors";
 import { authorsOf } from "@/lib/social/authors";
 import type { Viewer } from "@/lib/social/viewer";
 import { db } from "@/lib/supabase-admin";
-import type { NameLook } from "./achievements";
 
 export const discussionsEnabled = () => isEnabled("ff_social_comments");
 const THREADS = [
@@ -134,7 +133,7 @@ export async function getThread(
       ...row,
       author: authors.get(row.author_id)?.name ?? "Игрок",
       nick: authors.get(row.author_id)?.nick ?? null,
-      look: authors.get(row.author_id)?.look as NameLook | undefined,
+      look: authors.get(row.author_id)?.look,
       unread: !read.data || row.created_at > read.data.read_at,
     })),
   };

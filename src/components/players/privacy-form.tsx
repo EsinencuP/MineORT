@@ -146,7 +146,7 @@ export function PrivacyForm({
               className="text-brand-700 inline-flex min-h-11 items-center gap-2 font-semibold"
             >
               <Icon name="trophy" />
-              Тег, цвет ника и вещи
+              Тег и цвет ника
             </Link>
           )}
         </Card>

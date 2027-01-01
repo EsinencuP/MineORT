@@ -4,7 +4,7 @@ import { looksOf } from "@/lib/community/looks";
 import { safely } from "@/lib/safe";
 import { db } from "@/lib/supabase-admin";
 
-/** Names to show for these users (the nickname, else the display name, else the Telegram name) and what is worn. */
+/** Names to show for these users (the nickname, else the display name, else the Telegram name) and their looks. */
 export async function authorsOf(ids: string[]) {
   const map = new Map<
     string,

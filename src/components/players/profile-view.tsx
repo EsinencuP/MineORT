@@ -160,10 +160,8 @@ export function ProfileView({
         <div className="flex min-w-0 flex-1 basis-80 items-start gap-4 sm:gap-6">
           <Figure
             nick={p.nickname}
-            worn={p.look.worn}
-            width={126}
+            width={64}
             label={`Персонаж ${p.nickname}`}
-            className="w-24! sm:w-32!"
           />
           <div className="min-w-0">
             <h1>

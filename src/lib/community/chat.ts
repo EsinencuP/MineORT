@@ -8,6 +8,7 @@ import { SocialError } from "@/lib/social/errors";
 import { EVENT_ID } from "@/lib/social/events";
 import type { Viewer } from "@/lib/social/viewer";
 import { db } from "@/lib/supabase-admin";
+import { gameLook } from "./achievements";
 import {
   CHAT_PAGE,
   CHAT_TOPIC,
@@ -28,10 +29,10 @@ const PER_MINUTE: Record<ChatSource, number> = {
   site: 15,
   telegram: 15,
 };
-/** While people talk, the game asks for news more often. */
+/** While people talk, the game asks for news more often. The free plan of Vercel counts requests. */
 const LIVELY_MS = 3 * 60_000;
 const LIVELY_INTERVAL_MS = 2_000;
-const QUIET_INTERVAL_MS = 4_000;
+const QUIET_INTERVAL_MS = 8_000;
 /** Somebody who enters an empty server is not told what was said an hour ago. */
 const GAME_REMEMBERS_MS = 10 * 60_000;
 const GAME_PORTION = 20;
@@ -51,9 +52,7 @@ async function dress(rows: Row[]): Promise<ChatMessage[]> {
     return {
       id: r.id,
       name: author?.name ?? "Игрок",
-      look: author
-        ? { title: author.look.title, color: author.look.color }
-        : null,
+      look: author?.look ?? null,
       source: r.source,
       text: r.body,
       at: r.created_at,
@@ -166,6 +165,7 @@ export async function chatForGame(seen: number | null) {
     ...answer,
     messages: messages.map((m) => ({
       from: m.name,
+      look: m.look && gameLook(m.look),
       source: m.source,
       text: m.text,
     })),

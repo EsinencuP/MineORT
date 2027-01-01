@@ -26,7 +26,6 @@ import org.bukkit.plugin.java.JavaPlugin;
 public final class Rights implements Listener {
     public enum Right {
         MAP("mineort.map.admin", "карта"),
-        LOOK("mineort.look.try", "примерка наград"),
         ADMIN("mineort.admin", "управление");
 
         private final String permission;

@@ -305,7 +305,7 @@ export async function notificationTarget(
       title: !code
         ? "Ваши достижения"
         : isFeat(code)
-          ? `${FEATS[code].title}. Награда: ${FEATS[code].item.toLowerCase()}, тег и цвет ника`
+          ? `${FEATS[code].title}. Награда: тег «${FEATS[code].wear}» и цвет ника`
           : ACHIEVEMENTS[code].title,
       href: "/dashboard/progress",
       deadline: null,
